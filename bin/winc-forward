@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""winc-forward —— 正向搜索：让 Atril 的 PDF 视图跳到源码某行并高亮。
+
+用法: winc-forward <line> [texfile]
+依赖: synctex；Atril 已打开对应 PDF；已生成 *.synctex.gz（带 -synctex=1 编译）。
+原理: 调用 Atril 窗口 D-Bus 方法 org.mate.atril.Window.SyncView(uri,(line,col),ts)。
+"""
+import sys, os, subprocess
+import gi
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio, GLib
+
+WIN_IFACE = "org.mate.atril.Window"
+T = 2000  # 每次 D-Bus 调用超时(ms)
+
+
+def _call(bus, name, path, iface, method, params=None):
+    return bus.call_sync(name, path, iface, method, params, None,
+                         Gio.DBusCallFlags.NONE, T, None)
+
+
+def atril_names(bus):
+    """返回属于 atril 进程的连接名（含唯一名 :1.x）。"""
+    apids = set()
+    try:
+        out = subprocess.run(["pgrep", "-f", "atril"], capture_output=True, text=True)
+        apids = {p for p in out.stdout.split()}
+    except Exception:
+        pass
+    names = _call(bus, "org.freedesktop.DBus", "/org/freedesktop/DBus",
+                  "org.freedesktop.DBus", "ListNames").unpack()[0]
+    hit = []
+    for n in names:
+        try:
+            pid = str(_call(bus, "org.freedesktop.DBus", "/org/freedesktop/DBus",
+                            "org.freedesktop.DBus",
+                            "GetConnectionUnixProcessID",
+                            GLib.Variant("(s)", (n,))).unpack()[0])
+        except GLib.Error:
+            continue
+        if pid in apids:
+            hit.append(n)
+    return hit
+
+
+def find_window(bus):
+    for n in atril_names(bus):
+        for k in range(0, 4):
+            path = f"/org/mate/atril/Window/{k}"
+            try:
+                xml = _call(bus, n, path, "org.freedesktop.DBus.Introspectable",
+                            "Introspect").unpack()[0]
+            except GLib.Error:
+                continue
+            if f'interface name="{WIN_IFACE}"' in xml and "SyncView" in xml:
+                return n, path
+    return None, None
+
+
+def main():
+    if len(sys.argv) < 2:
+        print(__doc__)
+        return 2
+    line = int(sys.argv[1])
+    tex = os.path.abspath(sys.argv[2]) if len(sys.argv) > 2 else None
+    if not tex:
+        for cand in ("main.tex",):
+            if os.path.exists(cand):
+                tex = os.path.abspath(cand)
+                break
+    if not tex or not os.path.exists(tex):
+        print("找不到 tex 文件", file=sys.stderr)
+        return 2
+
+    pdf = tex[:-4] + ".pdf"
+    out = subprocess.run(["synctex", "view", "-i", f"{line}:0:{tex}", "-o", pdf],
+                         capture_output=True, text=True)
+    page = None
+    for ln in out.stdout.splitlines():
+        if ln.startswith("Page:"):
+            page = ln.split(":", 1)[1]
+    if not page:
+        print(f"synctex 未找到第 {line} 行映射（PDF 需带 -synctex=1 编译）", file=sys.stderr)
+        return 1
+
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+    name, path = find_window(bus)
+    if not name:
+        print("Atril 未运行，或未打开与该 tex 同目录的 PDF", file=sys.stderr)
+        return 1
+
+    uri = GLib.filename_to_uri(tex, None)
+    _call(bus, name, path, WIN_IFACE, "SyncView",
+          GLib.Variant("(s(ii)u)", (uri, (line, 1), 0)))
+    print(f"Atril → {os.path.basename(tex)}:{line}  (PDF 第 {page} 页)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,17 @@
+{
+  // Winc 配置示例：只演示与 LaTeX 相关的项。
+  // 全局放 ~/.config/winc/config.json；项目放 <项目根>/.winc/config.json（项目优先）。
+  //
+  // latex.path —— 指定编译用的程序；省略则自动查找（顺序：latexmk → tectonic → pdflatex/xelatex/lualatex）。
+  //   取值为「PATH 里的程序名」或「可执行文件路径」（支持 ~ 指主目录）：
+  //     含 "tectonic"          → 用 Tectonic
+  //     pdflatex|xelatex|lualatex → 直接用该引擎（不经 latexmk）
+  //     其它（如 latexmk）     → 按 latexmk 处理
+  // 例：强制用 xelatex：  "path": "xelatex"
+  // 例：指定绝对路径：    "path": "~/texlive/2025/bin/x86_64-linux/latexmk"
+  // 例：留空/删掉本项：    自动查找
+  // 源码：crates/winc-editor/src/tools/latex.rs 的 find()；配置字段 latex.path。
+  "latex": {
+    "path": ""
+  }
+}

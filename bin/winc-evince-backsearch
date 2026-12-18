@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+winc-evince-backsearch —— Evince 反向搜索 → Winc 跳转桥接
+
+Evince 的 SyncTeX 反向搜索（在 PDF 里 Ctrl+点击）不会自己启动编辑器，
+而是向会话 D-Bus 广播一个信号：
+    接口   org.gnome.evince.Window
+    信号   SyncSource
+    参数   (s uri, (ii line col), u timestamp)
+本程序监听该信号，把它转成 `winc --goto 文件:行`，从而在正在运行的 Winc
+实例里跳到对应行（Winc 默认复用已运行实例）。
+
+用法：
+    winc-evince-backsearch            运行监听（前台）
+    winc-evince-backsearch --selftest 用一条假信号验证解析与命令拼接
+"""
+import os
+import sys
+import time
+import shutil
+import urllib.parse
+
+import gi
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio, GLib
+
+# 这些查看器的反向搜索都只广播 D-Bus 信号（接口.成员 + 参数 (s(ii)u)）：
+#   Evince: org.gnome.evince.Window.SyncSource
+#   Atril : org.mate.atril.Window.SyncSource   （MATE，签名同上）
+# 任一命中即跳回 Winc。
+IFACES = ("org.gnome.evince.Window", "org.mate.atril.Window")
+MEMBER = "SyncSource"
+DEDUP_SECONDS = 1.0
+
+
+def find_winc():
+    return shutil.which("winc") or "/usr/bin/winc"
+
+
+def uri_to_path(uri):
+    if uri.startswith("file://"):
+        rest = uri[len("file://"):]
+        # 去掉可能的 ?query / #fragment
+        rest = rest.split("#", 1)[0].split("?", 1)[0]
+        # 去掉可能的 host 段（file://host/path）
+        if rest.startswith("/") or "://" not in rest:
+            path = rest
+        else:
+            path = rest
+        return urllib.parse.unquote(path)
+    # 已是普通路径
+    return urllib.parse.unquote(uri)
+
+
+def build_command(uri, line, col):
+    path = uri_to_path(uri)
+    win = find_winc()
+    if line and line > 0:
+        arg = f"{path}:{line}" + (f":{col}" if col and col > 0 else "")
+        return [win, "--goto", arg]
+    return [win, path]
+
+
+def handle_params(params):
+    """params 为 GVariant (s(ii)u)。返回 (uri, line, col)。"""
+    uri, (line, col), _ts = params.unpack()
+    return uri, line, col
+
+
+class Bridge:
+    def __init__(self):
+        self.bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        self._seen = {}
+        # 通配订阅：任意发送者，匹配上述接口的 SyncSource（兼容 Evince / Atril）
+        for iface in IFACES:
+            self.bus.signal_subscribe(
+                None,                        # client_name：任意
+                iface,                       # interface
+                MEMBER,                      # member
+                None,                        # object_path：任意
+                None,                        # arg0：任意
+                Gio.DBusSignalFlags.NONE,    # flags
+                self._on_signal,
+                None,
+            )
+
+    def _on_signal(self, conn, sender, path, iface, member, params, _user_data):
+        try:
+            uri, line, col = handle_params(params)
+        except Exception as e:  # 参数结构异常直接忽略
+            print(f"[warn] 解析 SyncSource 失败: {e}", file=sys.stderr)
+            return
+        src_path = uri_to_path(uri)
+        now = time.monotonic()
+        key = (src_path, line)
+        if now - self._seen.get(key, 0.0) < DEDUP_SECONDS:
+            return  # evince 新旧接口可能各发一次，去重
+        self._seen[key] = now
+
+        argv = build_command(uri, line, col)
+        try:
+            Gio.Subprocess.new(argv, Gio.SubprocessFlags.NONE)
+            print(f"[jump] {' '.join(argv)}", flush=True)
+        except Exception as e:
+            print(f"[error] 启动失败 {argv}: {e}", file=sys.stderr, flush=True)
+
+
+def selftest():
+    samples = [
+        ("file:///home/chuck/GitDir/minimal/main.tex", 42, 3),
+        ("file:///home/chuck/GitDir/minimal/main.tex", 7, -1),
+        ("file:///tmp/a%20b/c%20d.tex", 100, 0),
+    ]
+    for uri, line, col in samples:
+        print("uri=%r line=%s col=%s -> %r" % (uri, line, col, build_command(uri, line, col)))
+
+
+def main():
+    if "--selftest" in sys.argv:
+        selftest()
+        return 0
+    if not os.path.exists(find_winc()):
+        print("找不到 winc 可执行文件", file=sys.stderr)
+        return 2
+    Bridge()
+    print(
+        "已监听 " + "、".join(f"{i}.{MEMBER}" for i in IFACES)
+        + f" → {find_winc()} --goto 文件:行（Ctrl+点击 PDF 即跳转）。Ctrl+C 退出。",
+        flush=True,
+    )
+    GLib.MainLoop().run()
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        pass

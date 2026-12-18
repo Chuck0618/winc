@@ -1,0 +1,69 @@
+{
+  // 用法：把本文件复制成「LaTeX 项目根目录」下的 .winc/run.json
+  //   mkdir -p .winc && cp ~/GitDir/winc/run.json.example .winc/run.json
+  // 在 Winc 里通过命令面板 “Run Configuration / 运行配置” 或运行按钮触发；
+  // 每个配置第一次运行（或内容改动后）会弹出确认。
+  //
+  // 字段（Winc 源码 crates/winc-config/src/run.rs 的 RunConfig）：
+  //   name    必填、文件内唯一
+  //   command 必填，交给 shell 执行的命令行（可用 && 、管道等）
+  //   args    追加在 command 之后的参数，逐项加引号原样传给程序
+  //   cwd     工作目录，相对路径相对打开的目录；省略即打开的目录
+  //   env     额外环境变量，对象 {"键":"值"}
+  // 顶层只允许一个键："configurations"。
+  //
+  // 说明：这些是在“项目目录内”构建，会生成 main.pdf 与 main.synctex.gz，
+  // 供策略 B（外部 Atril/Evince 阅读）使用。Winc 内置预览（策略 A）是
+  // 另在缓存目录里自动构建的，二者互不影响。参数与 Winc 内置编译保持一致：
+  // -synctex=1 -interaction=nonstopmode -file-line-error。
+  "configurations": [
+    {
+      "name": "LaTeX 编译（latexmk）",
+      "command": "latexmk",
+      "args": ["-pdf", "-synctex=1", "-interaction=nonstopmode", "-file-line-error", "main.tex"],
+      "cwd": "."
+    },
+    {
+      "name": "LaTeX 编译（XeLaTeX）",
+      "command": "latexmk",
+      "args": ["-xelatex", "-synctex=1", "-interaction=nonstopmode", "-file-line-error", "main.tex"],
+      "cwd": "."
+    },
+    {
+      "name": "LaTeX 编译（LuaLaTeX）",
+      "command": "latexmk",
+      "args": ["-lualatex", "-synctex=1", "-interaction=nonstopmode", "-file-line-error", "main.tex"],
+      "cwd": "."
+    },
+    {
+      "name": "LaTeX 增量编译（latexmk -pvc 持续监听）",
+      "command": "latexmk",
+      "args": ["-pdf", "-pvc", "-synctex=1", "-interaction=nonstopmode", "-file-line-error", "main.tex"],
+      "cwd": "."
+    },
+    {
+      "name": "打开 PDF（默认阅读器）",
+      "command": "xdg-open",
+      "args": ["main.pdf"],
+      "cwd": "."
+    },
+    {
+      "name": "字数统计（texcount）",
+      "command": "texcount",
+      "args": ["main.tex"],
+      "cwd": "."
+    },
+    {
+      "name": "清理辅助文件（latexmk -c，保留 PDF）",
+      "command": "latexmk",
+      "args": ["-c", "main.tex"],
+      "cwd": "."
+    },
+    {
+      "name": "彻底清理（latexmk -C，删除 PDF）",
+      "command": "latexmk",
+      "args": ["-C", "main.tex"],
+      "cwd": "."
+    }
+  ]
+}
