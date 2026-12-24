@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, utimes, writeFile } from "node:fs/promises"
+import { chmod, mkdir, mkdtemp, readFile, rm, utimes, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 
 export async function withTempDir(
@@ -24,4 +24,65 @@ export async function writeTex(
   await writeFile(path, contents)
   await utimes(path, mtimeSeconds, mtimeSeconds)
   return path
+}
+
+export async function writeProjectConfig(projectRoot: string, raw: string): Promise<string> {
+  const path = join(projectRoot, ".winc", "latex.json")
+  await mkdir(dirname(path), { recursive: true })
+  await writeFile(path, raw)
+  return path
+}
+
+export interface FakePrograms {
+  latexLog: string
+  wincLog: string
+}
+
+export async function withFakePrograms(
+  projectRoot: string,
+  options: { latexExit?: number; createPdf?: string },
+  run: (programs: FakePrograms) => Promise<void>,
+): Promise<void> {
+  const directory = join(projectRoot, ".fake")
+  const bin = join(directory, "bin")
+  await mkdir(bin, { recursive: true })
+  const latexLog = join(directory, "latexmk.ndjson")
+  const wincLog = join(directory, "winc.ndjson")
+  const latexExit = options.latexExit ?? 0
+  const createPdf = options.createPdf
+
+  const latexSource = `#!/usr/bin/env bun
+import { appendFile, mkdir, writeFile } from "node:fs/promises"
+import { dirname } from "node:path"
+await appendFile(${JSON.stringify(latexLog)}, JSON.stringify({ argv: Bun.argv.slice(2), cwd: process.cwd() }) + "\\n")
+const pdf = ${JSON.stringify(createPdf)}
+if (pdf) {
+  await mkdir(dirname(pdf), { recursive: true })
+  await writeFile(pdf, "%PDF-1.4\\n% fake\\n")
+}
+process.exit(${latexExit})
+`
+  const wincSource = `#!/usr/bin/env bun
+import { appendFile } from "node:fs/promises"
+await appendFile(${JSON.stringify(wincLog)}, JSON.stringify({ argv: Bun.argv.slice(2), cwd: process.cwd() }) + "\\n")
+`
+  const latexmk = join(bin, "latexmk")
+  const winc = join(bin, "winc")
+  await writeFile(latexmk, latexSource)
+  await writeFile(winc, wincSource)
+  await chmod(latexmk, 0o755)
+  await chmod(winc, 0o755)
+
+  const oldPath = process.env.PATH ?? ""
+  process.env.PATH = `${bin}:${dirname(process.execPath)}:${oldPath}`
+  try {
+    await run({ latexLog, wincLog })
+  } finally {
+    process.env.PATH = oldPath
+  }
+}
+
+export async function readFakeLog(path: string): Promise<Array<{ argv: string[]; cwd: string }>> {
+  const raw = await readFile(path, "utf8").catch(() => "")
+  return raw.trim().split("\n").filter(Boolean).map((line) => JSON.parse(line))
 }
