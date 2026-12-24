@@ -1,0 +1,164 @@
+import { expect, test } from "bun:test"
+import { mkdir, readFile, writeFile } from "node:fs/promises"
+import { join, resolve } from "node:path"
+import {
+  ensureEvinceBridge,
+  stopEvinceBridge,
+  type BridgeOptions,
+} from "../plugins/latex/scripts/bridge"
+import { withTempDir } from "./latex-helpers"
+
+const pluginBridge = resolve(import.meta.dir, "../plugins/latex/scripts/evince_backsearch.py")
+const metadataName = "winc-latex-evince-bridge.json"
+
+async function exists(path: string): Promise<boolean> {
+  return Bun.file(path).exists()
+}
+
+async function withBridgeOptions(
+  run: (options: BridgeOptions) => Promise<void>,
+  scriptPath = pluginBridge,
+): Promise<void> {
+  await withTempDir(async (root) => {
+    const runtimeDir = join(root, "runtime")
+    const stateDir = join(root, "state")
+    await mkdir(runtimeDir, { recursive: true })
+    await mkdir(stateDir, { recursive: true })
+
+    const daemon = Bun.spawnSync([
+      "dbus-daemon",
+      "--session",
+      "--fork",
+      "--print-address=1",
+      "--print-pid=1",
+      `--address=unix:path=${join(root, "bus")}`,
+    ])
+    const [address, pidText] = daemon.stdout.toString().trim().split("\n")
+    const dbusPid = Number(pidText)
+    const options = { runtimeDir, stateDir, scriptPath }
+    const oldBus = process.env.DBUS_SESSION_BUS_ADDRESS
+    process.env.DBUS_SESSION_BUS_ADDRESS = address
+    try {
+      await run(options)
+    } finally {
+      await stopEvinceBridge(options).catch(() => false)
+      if (oldBus === undefined) delete process.env.DBUS_SESSION_BUS_ADDRESS
+      else process.env.DBUS_SESSION_BUS_ADDRESS = oldBus
+      process.kill(dbusPid, "SIGTERM")
+    }
+  })
+}
+
+function spawnOtherProcess() {
+  return Bun.spawn(["python3", "-c", "import time; time.sleep(30)"], {
+    env: process.env,
+    stdin: "ignore",
+    stdout: "ignore",
+    stderr: "ignore",
+  })
+}
+
+function assertAlive(pid: number): void {
+  expect(() => process.kill(pid, 0)).not.toThrow()
+}
+
+test("start creates one bridge and repeated start reuses it", async () => {
+  await withBridgeOptions(async (options) => {
+    const raw = '{"root":"main.tex"}\n'
+    const configPath = join(options.stateDir, "..", ".winc", "latex.json")
+    await mkdir(join(options.stateDir, "..", ".winc"), { recursive: true })
+    await writeFile(configPath, raw)
+
+    const first = await ensureEvinceBridge(options)
+    const second = await ensureEvinceBridge(options)
+    expect(first.alreadyRunning).toBe(false)
+    expect(second).toEqual({ pid: first.pid, alreadyRunning: true })
+    assertAlive(first.pid)
+
+    expect(await stopEvinceBridge(options)).toBe(true)
+    expect(await stopEvinceBridge(options)).toBe(false)
+    expect(await readFile(configPath, "utf8")).toBe(raw)
+  })
+})
+
+test("stale metadata is handled without killing another process", async () => {
+  await withBridgeOptions(async (options) => {
+    const other = spawnOtherProcess()
+    const metadata = join(options.runtimeDir, metadataName)
+    await writeFile(metadata, JSON.stringify({
+      pid: other.pid,
+      scriptPath: options.scriptPath,
+      startTime: 0,
+    }))
+
+    expect(await stopEvinceBridge(options)).toBe(false)
+    assertAlive(other.pid)
+    expect(await exists(metadata)).toBe(false)
+    other.kill()
+    await other.exited
+  })
+})
+
+test("wrong script path or process start identity is never killed", async () => {
+  await withBridgeOptions(async (options) => {
+    for (const metadataValue of [
+      { scriptPath: "/tmp/not-the-plugin-bridge.py", startTime: 0 },
+      { scriptPath: options.scriptPath, startTime: 0 },
+    ]) {
+      const other = spawnOtherProcess()
+      const metadata = join(options.runtimeDir, metadataName)
+      await writeFile(metadata, JSON.stringify({ pid: other.pid, ...metadataValue }))
+
+      expect(await stopEvinceBridge(options)).toBe(false)
+      assertAlive(other.pid)
+      other.kill()
+      await other.exited
+    }
+  })
+})
+
+test("failed startup returns an error and leaves no live metadata", async () => {
+  await withTempDir(async (root) => {
+    const options = {
+      runtimeDir: join(root, "runtime"),
+      stateDir: join(root, "state"),
+      scriptPath: join(root, "missing.py"),
+    }
+    await mkdir(options.runtimeDir, { recursive: true })
+    await mkdir(options.stateDir, { recursive: true })
+    await expect(ensureEvinceBridge(options)).rejects.toThrow(/bridge|start|exit|metadata/i)
+    expect(await exists(join(options.runtimeDir, metadataName))).toBe(false)
+  })
+})
+
+test("start and stop never create or modify .winc/latex.json", async () => {
+  await withBridgeOptions(async (options) => {
+    const project = join(options.stateDir, "..", "project")
+    const configPath = join(project, ".winc", "latex.json")
+    const raw = '{"root":"main.tex"}\n'
+    await mkdir(join(project, ".winc"), { recursive: true })
+    await writeFile(configPath, raw)
+
+    await ensureEvinceBridge(options)
+    expect(await stopEvinceBridge(options)).toBe(true)
+    expect(await readFile(configPath, "utf8")).toBe(raw)
+  })
+})
+
+test("CLI evince start and stop need no project or engine arguments", async () => {
+  await withBridgeOptions(async (options) => {
+    const cli = resolve(import.meta.dir, "../plugins/latex/scripts/latex.ts")
+    for (const action of ["evince-start", "evince-stop"]) {
+      const child = Bun.spawn([process.execPath, cli, action], {
+        env: {
+          ...process.env,
+          XDG_RUNTIME_DIR: options.runtimeDir,
+          XDG_STATE_HOME: options.stateDir,
+        },
+        stdout: "pipe",
+        stderr: "pipe",
+      })
+      expect(await child.exited).toBe(0)
+    }
+  })
+})

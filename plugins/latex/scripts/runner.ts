@@ -1,6 +1,7 @@
 import { watch } from "node:fs"
 import { mkdir, stat } from "node:fs/promises"
 import { basename, dirname, resolve } from "node:path"
+import { ensureEvinceBridge, stopEvinceBridge } from "./bridge"
 import {
   ensureProjectConfig,
   type Engine,
@@ -40,8 +41,14 @@ async function stablePdf(path: string): Promise<boolean> {
   return second?.size === first.size && second.mtimeMs === first.mtimeMs
 }
 
-async function openPdf(projectRoot: string, path: string, viewer: Viewer): Promise<void> {
+async function openPdf(
+  projectRoot: string,
+  path: string,
+  viewer: Viewer,
+  ensureBridge: typeof ensureEvinceBridge,
+): Promise<void> {
   if (viewer === "evince") {
+    await ensureBridge()
     const child = Bun.spawn(["evince", path], {
       cwd: projectRoot,
       env: process.env,
@@ -76,9 +83,10 @@ async function watchPdf(
   projectRoot: string,
   config: ProjectConfig,
   pdfPath: string,
+  ensureBridge: typeof ensureEvinceBridge,
 ): Promise<() => Promise<void>> {
   if (await validPdf(pdfPath)) {
-    await openPdf(projectRoot, pdfPath, config.viewer)
+    await openPdf(projectRoot, pdfPath, config.viewer, ensureBridge)
     return async () => {}
   }
 
@@ -89,7 +97,7 @@ async function watchPdf(
     if (opened) return
     opening ??= (async () => {
       if (!(await stablePdf(pdfPath))) return
-      await openPdf(projectRoot, pdfPath, config.viewer)
+      await openPdf(projectRoot, pdfPath, config.viewer, ensureBridge)
       opened = true
     })()
     try {
@@ -110,7 +118,11 @@ async function watchPdf(
   }
 }
 
-export async function runAction(action: LatexAction, input: EnsureInput): Promise<number> {
+export async function runAction(
+  action: LatexAction,
+  input: EnsureInput,
+  ensureBridge: typeof ensureEvinceBridge = ensureEvinceBridge,
+): Promise<number> {
   const ensured = await ensureProjectConfig(input)
   if (ensured.created) {
     console.log(`Created ${ensured.configPath}`)
@@ -121,7 +133,7 @@ export async function runAction(action: LatexAction, input: EnsureInput): Promis
   const rootDirectory = resolve(input.projectRoot, dirname(config.root))
   const pdfPath = resolve(input.projectRoot, config.pdf)
   const finishOpening = action === "watch"
-    ? await watchPdf(input.projectRoot, config, pdfPath)
+    ? await watchPdf(input.projectRoot, config, pdfPath, ensureBridge)
     : async () => {}
 
   const child = Bun.spawn(["latexmk", ...latexArguments(action, config)], {
@@ -139,7 +151,7 @@ export async function runAction(action: LatexAction, input: EnsureInput): Promis
         console.error(`latexmk succeeded but PDF is missing or incomplete: ${pdfPath}`)
         return 1
       }
-      await openPdf(input.projectRoot, pdfPath, config.viewer)
+      await openPdf(input.projectRoot, pdfPath, config.viewer, ensureBridge)
     }
     return code
   } finally {
@@ -148,12 +160,23 @@ export async function runAction(action: LatexAction, input: EnsureInput): Promis
 }
 
 function usage(): string {
-  return "Usage: latex.ts <build|watch|clean> --project <directory> [--current <file>] --engine <pdf|xelatex|lualatex>"
+  return "Usage: latex.ts <build|watch|clean> --project <directory> [--current <file>] --engine <pdf|xelatex|lualatex>; or latex.ts <evince-start|evince-stop>"
 }
 
 export async function main(argv: string[]): Promise<number> {
   try {
     const action = argv[2]
+    if (action === "evince-start" || action === "evince-stop") {
+      if (argv.length !== 3) throw new Error(usage())
+      if (action === "evince-start") {
+        const bridge = await ensureEvinceBridge()
+        console.log(`Evince reverse-search bridge running as PID ${bridge.pid}`)
+      } else {
+        const stopped = await stopEvinceBridge()
+        console.log(stopped ? "Evince reverse-search bridge stopped" : "Evince reverse-search bridge was not running")
+      }
+      return 0
+    }
     if (action !== "build" && action !== "watch" && action !== "clean") {
       throw new Error(usage())
     }
