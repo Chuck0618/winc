@@ -9,14 +9,15 @@
 
 ---
 
-## 1. 两条"编译"路径，别混淆
+## 1. 三条"编译"路径，别混淆
 
 | 路径 | 触发 | 产物位置 | 用途 |
 |------|------|----------|------|
+| **官方 LaTeX 插件** | 工具栏或命令面板中的“编译 PDF” | 当前源文件所在目录 | 编译成功后由 Winc 打开项目 PDF；实现见 `LATEX-PLUGIN.md` |
 | **内置预览构建**（策略 A） | 打开 LaTeX 预览 / 保存 `.tex` 时**自动** | Winc 的**缓存目录**（`-outdir=`/`-output-directory=`） | 给内置预览渲染 + 双向同步，不污染项目 |
 | **run.json 构建**（手动） | 命令面板"运行配置"/运行按钮 | **项目目录**（`cwd:"."`），生成项目里的 `main.pdf`+`main.synctex.gz` | 外部阅读器（策略 B）读的就是这套产物 |
 
-两者都用同样的关键参数：`-synctex=1 -interaction=nonstopmode -file-line-error`。
+三条路径都使用 `-synctex=1 -interaction=nonstopmode -file-line-error` 这类关键参数，但触发方式、主文件判定和安全处理并不相同。
 
 ---
 

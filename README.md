@@ -93,6 +93,16 @@ bash /home/chuck/GitDir/winc/uninstall.sh    # 卸载（移除链接与自启、
 - `winc-evince-backsearch`   反向桥（前台运行；自启会自动拉起；日志 `/tmp/winc-evince-backsearch.log`）
 - `winc-forward <行> [tex]`  正向跳 Atril
 
+## 官方 LaTeX 插件源码
+
+`plugins/latex/` 收录了 `gmk` 实际使用的官方 LaTeX 插件 1.1.1（`winc.latex`）完整目录，包含 `plugin.json`、中英文文案、图标、说明与许可证。
+
+插件本身不含可执行后端：Winc 读取声明式清单并启动 `latexmk`，编译成功后打开同目录的 PDF；`latexmk` 负责排版流程，Winc 内置预览负责阅读。命令展开、权限、错误解析、监视与清理的详细说明见 **`LATEX-PLUGIN.md`**。
+
+- 插件清单：[`plugins/latex/plugin.json`](plugins/latex/plugin.json)
+- 实现原理：[`LATEX-PLUGIN.md`](LATEX-PLUGIN.md)
+- 实际编译与 PDF 阅读截图：[`screenshots/gmk-latex-main-pdf.png`](screenshots/gmk-latex-main-pdf.png)
+
 ## 一键编译：`.winc/run.json`
 
 Winc 自动检测**不含 LaTeX**，所以在项目根手写 `.winc/run.json` 即可"一键 latexmk 编译/增量/打开/清理/字数"：
@@ -110,8 +120,11 @@ mkdir -p .winc && cp ~/GitDir/winc/run.json.example .winc/run.json
 
 ```
 winc/
-├── README.md                          # 本文件：两种策略 + 一键编译
+├── README.md                          # 本文件：插件源码、两种策略与一键编译
 ├── LATEX.md                           # Winc LaTeX 工具详解（源码依据）
+├── LATEX-PLUGIN.md                    # 官方 LaTeX 插件实现原理
+├── plugins/latex/                     # 官方插件 1.1.1 完整源码目录
+├── screenshots/gmk-latex-main-pdf.png # 插件编译并打开 PDF 的验证截图
 ├── run.json.example                   # .winc/run.json 模板（一键 latexmk 等）→ 复制到项目 .winc/run.json
 ├── config.json.example                # latex.path 等设置示例 → 复制到 ~/.config/winc/ 或项目 .winc/
 ├── bin/
