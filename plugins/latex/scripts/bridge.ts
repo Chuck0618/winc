@@ -18,7 +18,7 @@ export function defaultBridgeOptions(): BridgeOptions {
   const uid = process.getuid?.() ?? 1000
   return {
     runtimeDir: process.env.XDG_RUNTIME_DIR ?? `/run/user/${uid}`,
-    stateDir: process.env.XDG_STATE_HOME ?? join(homedir(), ".local", "state", "winc"),
+    stateDir: join(process.env.XDG_STATE_HOME ?? join(homedir(), ".local", "state"), "winc"),
     scriptPath: resolve(import.meta.dir, "evince_backsearch.py"),
   }
 }

@@ -2,6 +2,7 @@ import { expect, test } from "bun:test"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import {
+  defaultBridgeOptions,
   ensureEvinceBridge,
   stopEvinceBridge,
   type BridgeOptions,
@@ -143,6 +144,17 @@ test("start and stop never create or modify .winc/latex.json", async () => {
     expect(await stopEvinceBridge(options)).toBe(true)
     expect(await readFile(configPath, "utf8")).toBe(raw)
   })
+})
+
+test("default bridge options append winc to XDG_STATE_HOME", () => {
+  const old = process.env.XDG_STATE_HOME
+  process.env.XDG_STATE_HOME = "/tmp/opencode/custom-state"
+  try {
+    expect(defaultBridgeOptions().stateDir).toBe("/tmp/opencode/custom-state/winc")
+  } finally {
+    if (old === undefined) delete process.env.XDG_STATE_HOME
+    else process.env.XDG_STATE_HOME = old
+  }
 })
 
 test("CLI evince start and stop need no project or engine arguments", async () => {
