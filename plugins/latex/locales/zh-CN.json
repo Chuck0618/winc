@@ -1,12 +1,17 @@
 {
   "plugin.name": "LaTeX",
-  "plugin.description": "使用 latexmk 将 LaTeX 文档编译为 PDF，在每次保存后重新编译，以及清理辅助文件。",
+  "plugin.description": "使用 latexmk 编译项目配置的 LaTeX 主入口，支持监视、清理辅助文件，并在 Winc 中阅读 PDF。",
 
   "setting.engine.title": "TeX 引擎",
-  "setting.engine.description": "latexmk 所使用的引擎。XeLaTeX 与 LuaLaTeX 支持 Unicode 文本和系统字体，包括中文、日文与韩文。",
+  "setting.engine.description": "首次创建项目 .winc/latex.json 时写入的默认引擎。已有项目配置优先，且绝不会被改写。",
   "setting.engine.pdf": "pdfLaTeX",
   "setting.engine.xelatex": "XeLaTeX",
   "setting.engine.lualatex": "LuaLaTeX",
+  "setting.bunPath.title": "Bun 程序",
+  "setting.bunPath.description": "Bun 1.5 或更高版本的程序名或绝对路径。项目配置辅助程序会启动 latexmk，并通过 winc 打开 PDF。",
+
+  "require.bun": "需要 Bun 1.5 或更高版本来生成并运行项目级 LaTeX 配置。",
+  "require.latexmk": "需要 latexmk 和 TeX 发行版来编译 LaTeX 文档。",
 
   "command.buildPdf": "LaTeX：编译 PDF",
   "command.watch": "LaTeX：监视并重新编译",

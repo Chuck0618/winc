@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0
+
+- Add project-level `.winc/latex.json` for the root file, engine, PDF path, and latexmk arguments.
+- Create the config atomically on first use, choosing the newest modified `.tex` and preferring the current file on equal mtimes.
+- Never modify an existing config, including malformed or incomplete configs.
+- Move config preparation and process orchestration to a Bun helper; add the `bunPath` setting.
+- Build, watch, and clean now share the configured root; build and watch open the configured PDF in Winc.
+
 ## 1.1.1
 
 - Adopt the versioned plugin manifest and repository layout.

@@ -1,95 +1,100 @@
-# Winc 官方 LaTeX 插件：实现原理
+# Winc LaTeX 插件：实现原理与项目配置
 
-本仓库的 [`plugins/latex/`](plugins/latex/) 是 `gmk` 实际使用的 **Winc LaTeX 插件 1.1.1**（插件 ID：`winc.latex`）的完整插件目录。官方源码仓库为 [DEEIX-AI/winc-plugins](https://github.com/DEEIX-AI/winc-plugins)，插件位于其中的 `plugins/latex/`。
+本仓库的 [`plugins/latex/`](plugins/latex/) 是基于官方 `winc.latex` 1.1.1 修改的项目配置版插件，当前版本为 **1.2.0**。官方基础源码来自 [DEEIX-AI/winc-plugins](https://github.com/DEEIX-AI/winc-plugins) 的 `plugins/latex/`。
 
 ## 一句话原理
 
-**插件只负责声明“何时显示命令、怎样启动 latexmk、成功后打开哪个文件”；`latexmk` 负责编译，Winc 负责进程管理、错误解析和 PDF 阅读。**
+**Winc 清单负责界面与权限，Bun 辅助程序负责项目配置和进程调度，latexmk 负责编译，Winc 内置预览负责 PDF 阅读。**
 
-它是纯声明式插件，没有自己的后台服务，也没有 TypeScript、Rust 或其他可执行程序。核心文件是 [`plugins/latex/plugin.json`](plugins/latex/plugin.json)。
+插件入口仍是声明式 `plugin.json`，但“扫描最新文件、生成 JSON、读取配置、计算 PDF 路径”不是声明式清单能完成的工作，因此由 [`scripts/latex.ts`](plugins/latex/scripts/latex.ts) 和它的辅助模块实现。
 
-## 目录各文件的作用
+## 源码结构
 
-| 文件 | 作用 |
+| 文件 | 职责 |
 |------|------|
-| `plugin.json` | 插件元数据、进程权限、编译命令、按钮、菜单和报错正则 |
-| `locales/en-US.json`、`locales/zh-CN.json` | 命令、按钮和设置项的中英文文案 |
+| `plugin.json` | 命令、按钮、菜单、设置、依赖、权限和诊断正则 |
+| `scripts/config.ts` | 扫描项目、首次原子生成配置、已有配置只读解析与校验 |
+| `scripts/runner.ts` | build/watch/clean、启动 latexmk、打开 PDF、CLI 参数解析 |
+| `scripts/latex.ts` | Bun 可执行入口，把退出码交给 Winc |
+| `locales/*.json` | 插件、命令、设置和依赖的中英文文案 |
 | `icons/build.svg` | “编译 PDF”工具栏图标 |
-| `README.md`、`README.zh-CN.md` | 安装、使用和限制说明 |
-| `CHANGELOG.md` | 版本历史 |
-| `LICENSE` | 插件许可证 |
+| `README*.md`、`CHANGELOG.md`、`LICENSE` | 使用说明、版本历史与许可证 |
 
-## 启动与显示条件
+## 项目配置
 
-1. Winc 读取插件清单；用户启用插件并确认权限后，清单中的贡献项生效。
-2. `permissions` 只允许插件启动一个程序：`latexmk`。
-3. 命令、按钮和菜单都有 `when: { "extensions": ["tex"] }`，所以它们只在 `.tex` 文件上下文中出现。
-4. “编译 PDF”出现在插件工具栏、文件/标签/编辑区菜单和命令面板中。
-
-这里的权限不是任意 shell 权限。清单为编译命令设置了 `shell: false`，Winc 直接启动 `latexmk` 并逐项传递参数，不经过 shell 拼接。
-
-## 编译 PDF 的执行流程
-
-`build-pdf` 命令声明的关键字段如下：
+插件要求在 Winc 中打开项目目录。首次执行 build、watch 或 clean 时，会在项目根生成 `.winc/latex.json`：
 
 ```json
 {
-  "command": "latexmk",
+  "version": 1,
+  "root": "path/to/main.tex",
+  "engine": "pdf",
+  "pdf": "path/to/main.pdf",
   "args": [
-    "-${setting:engine}",
     "-interaction=nonstopmode",
     "-file-line-error",
-    "-synctex=1",
-    "./${file:name}"
-  ],
-  "cwd": "${file:dir}",
-  "in": "background",
-  "save": "all",
-  "output": {
-    "to": "open",
-    "path": "${file:dir}/${file:stem}.pdf"
-  },
-  "problemPattern": "build"
+    "-synctex=1"
+  ]
 }
 ```
 
-执行顺序：
+- `root`：项目内的主 `.tex` 相对路径，必须存在。
+- `engine`：`pdf`、`xelatex` 或 `lualatex`。
+- `pdf`：项目内的 PDF 相对路径；省略时由 `root` 换扩展名得到。
+- `args`：latexmk 参数字符串数组。
+- `version`：当前固定为 `1`。
 
-1. **保存文件**：`save: "all"` 先保存全部打开的文档，避免编译旧内容。
-2. **替换变量**：`engine` 默认为 `pdf`，所以引擎参数为 `-pdf`；也可在插件设置中改为 `-xelatex` 或 `-lualatex`。
-3. **确定目录和输入文件**：在当前 `.tex` 文件所在目录运行，输入为 `./当前文件名`。本插件编译的是当前文件；多文件项目应从主文件执行。
-4. **后台编译**：Winc 启动 `latexmk`。`latexmk` 根据依赖关系自动重复调用 TeX 引擎，并按需运行 BibTeX/Biber，直到引用和交叉引用稳定。
-5. **解析错误**：`-file-line-error` 让 TeX 输出 `文件:行: 内容`；清单中的 `problemPatterns.build` 用正则把文件、行号和消息提取为 Winc 诊断。
-6. **生成同步数据**：`-synctex=1` 生成 `.synctex.gz`，供支持 SyncTeX 的预览功能使用。
-7. **打开 PDF**：只有命令成功后，Winc 才根据 `output` 打开同目录、同主文件名的 `.pdf`。例如 `main.tex` 对应 `main.pdf`。
+已有配置缺少可选字段时只在内存中补默认值，不回写。未知字段、错误类型、非法引擎、绝对路径、`..` 越界及真实路径逃到项目外的主文件符号链接都会被拒绝。
 
-在本例中，对 `main.tex` 使用默认引擎时，实际命令等价于：
+## 首次生成怎样选主文件
 
-```bash
-cd /home/gmk/latex/minimal
-latexmk -pdf -interaction=nonstopmode -file-line-error -synctex=1 ./main.tex
-```
+1. 从 Winc 的 `${project:root}` 取得项目根，从 `${file:path}` 取得当前文件，从 `${setting:engine}` 取得默认引擎。
+2. 递归查找 `.tex`，跳过 `.git`、`.winc`、`node_modules`、`dist`、`build`、`out` 和符号链接。
+3. 严格按 `mtimeMs` 选择最新文件；并列时优先当前 `.tex`，再按项目相对路径字典序。
+4. 根据 `root` 推导 `pdf`。
+5. 使用 `writeFile(..., { flag: "wx" })` 原子创建；如果并发运行中配置已被创建，就读取已有文件而不覆盖。
 
-## 监视与清理
+没有 `.tex` 或项目目录不存在时直接报错，不创建 `.winc` 或配置文件。插件不按 `\documentclass` 猜测主文件，因为用户明确指定的是“最新修改的 `.tex`”。
 
-- **监视并重新编译**：在 Winc 终端中执行 `latexmk -pvc -view=none ...`。`latexmk` 监视依赖文件并自动重编；Winc 会重新载入已打开的 PDF。
-- **清理辅助文件**：执行 `latexmk -c ...`，删除辅助文件但保留 PDF。
-- `-c` 与 `-C` 不同：`-C` 会进一步删除 PDF 等最终产物，因此它不是“编译”命令。
+## 已有配置为什么不会被改
 
-## 插件不负责什么
+配置路径命中已有文件后，代码只执行读取、JSON 解析和校验。生成路径使用排他的 `wx` 写入，因此重复运行、并发运行、配置损坏或字段缺失都不会触发覆盖、格式化、修复或迁移。
 
-- **不负责 TeX 排版**：实际排版由 pdfLaTeX、XeLaTeX 或 LuaLaTeX 完成。
-- **不负责 PDF 渲染**：PDF 页面由 Winc 内置预览器显示，插件只在成功后发出打开文件的请求。
-- **不实现 SyncTeX 跳转**：插件只生成同步数据；预览和跳转由 Winc 内置功能或本仓库的外部阅读器桥完成。
-- **不自动寻找主文件**：它不识别 `% !TEX root`，多文件项目需从主文件运行。
-- **不替代 latexmk 的安全审查**：`latexmk` 可能读取并执行项目中的 `latexmkrc`/`.latexmkrc` Perl 配置，所以只应编译信任的文档。
+后续修改插件设置中的 `engine`，只影响尚未创建配置的项目；已有项目始终以自己的 `engine` 为准。
 
-## 与本仓库其他 LaTeX 路径的关系
+## 编译与 PDF 打开
 
-| 路径 | 触发方式 | 输出位置 | 阅读方式 |
-|------|----------|----------|----------|
-| 官方 LaTeX 插件 | “编译 PDF”按钮或命令 | 当前源文件目录 | 成功后由 Winc 打开项目 PDF |
-| Winc 内置 LaTeX 预览 | 打开预览或保存 | Winc 缓存目录 | 内置分栏预览 |
-| 本仓库 `run.json` 模板 | 运行配置 | 项目目录 | 可用于 Atril/Evince 与外部 SyncTeX 桥 |
+Winc 的三个命令 ID 保持 `build-pdf`、`watch`、`clean`，所以原按钮和菜单不变。它们都直接启动 `bunPath` 指定的 Bun，并把 action、项目根、当前文件和默认引擎传给辅助程序。
 
-三条路径可以共存，但它们的触发方式和输出目录不要混淆。
+辅助程序从配置计算主文件目录和 PDF 绝对路径：
+
+- **build**：在主文件目录运行 `latexmk -<engine> <args> ./<主文件名>`。退出码为 0 且 PDF 确实存在时，运行 `winc <PDF绝对路径>`；失败或 PDF 缺失时不打开。
+- **watch**：增加 `-pvc -view=none`。已有 PDF 立即打开；不存在时用 `fs.watch` 等待首次生成，打开一次。
+- **clean**：运行 `latexmk -c -<engine> ./<主文件名>`，保留 PDF，不执行打开操作。
+
+把主文件目录作为工作目录，使嵌套入口默认在同目录生成 PDF。若 `args` 使用 `-outdir` 等自定义输出位置，必须同时正确设置 `pdf`。
+
+`-file-line-error` 产生 `文件:行: 内容`，清单中的 `problemPatterns.build` 用正则把文件、行号和消息映射成 Winc 诊断。`-synctex=1` 只负责生成同步数据；PDF 渲染和 SyncTeX 跳转仍由 Winc 内置功能或本仓库的外部阅读器桥负责。
+
+## 权限与安全
+
+- `bunPath` 默认为 `~/.bun/bin/bun`，Winc 会展开开头的 `~/`；`gmk` 也可显式使用 `/home/gmk/.bun/bin/bun`。
+- 因为运行时设置可以是绝对路径，清单声明通用 `process` 权限。
+- Bun 辅助程序会直接启动 latexmk，并在需要阅读时启动 `winc`。Winc 对 Bun 的审批不能限制这些子进程，所以只应安装和运行信任的本插件源码。
+- 配置不能指定任意编译程序或 shell 字符串；编译程序固定为 latexmk。
+- `latexmkrc` 是可执行 Perl 配置，只编译信任的项目。
+
+## 与其他 LaTeX 路径的关系
+
+| 路径 | 主入口来源 | 输出位置 | 阅读方式 |
+|------|------------|----------|----------|
+| 本项目配置版插件 | `.winc/latex.json` | 配置的项目内 PDF 路径 | Bun 调用 Winc 打开 |
+| Winc 内置 LaTeX 预览 | `% !TEX root` 等内置判定 | Winc 缓存目录 | 内置分栏预览 |
+| 本仓库 `run.json` 模板 | 运行配置中的固定命令 | 项目目录 | 可用于 Atril/Evince 与外部 SyncTeX 桥 |
+
+三条路径可以共存，但配置来源、输出目录和安全模型不要混淆。
+
+## 清理参数区别
+
+- `latexmk -c`：清理辅助文件，保留 PDF。
+- `latexmk -C`：进一步删除 PDF 等最终产物，不是编译命令。

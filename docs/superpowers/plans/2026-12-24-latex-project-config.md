@@ -162,7 +162,7 @@ git commit -m "实现 LaTeX 项目配置驱动的编译监视与 PDF 打开"
 
 **Interfaces:**
 - 三个现有命令 ID 保持 `build-pdf`、`watch`、`clean`，按钮和菜单无需改目标。
-- 新增插件设置 `bunPath: string`，默认 `bun`；现有 `engine` 保持默认 `pdf`。
+- 新增插件设置 `bunPath: file`，默认 `~/.bun/bin/bun`；现有 `engine` 保持默认 `pdf`。
 - 插件版本升为 `1.2.0`。
 
 - [ ] **Step 1: 写清单接线失败测试**

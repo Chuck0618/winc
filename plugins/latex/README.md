@@ -1,62 +1,64 @@
 # LaTeX
 
-English · [简体中文](README.zh-CN.md)
+[简体中文](README.zh-CN.md) · English
 
-Build LaTeX documents to PDF with `latexmk`, rebuild them whenever they change, and clean the
-auxiliary files. This is a tool plugin: it adds commands to the command palette, the file, tab and
-editor menus, and the plugin toolbar of `.tex` files. It has no key binding.
+Build the LaTeX entry point configured by a project's `.winc/latex.json`, read the resulting PDF in Winc, watch for rebuilds, and clean auxiliary files with `latexmk`.
 
 ## Requirements
 
-The plugin starts only `latexmk`, which runs the TeX engine and BibTeX or Biber as needed. Install
-a TeX distribution that includes latexmk:
+- Winc `0.3.978` or later.
+- Bun `1.5` or later. The `bunPath` setting defaults to `~/.bun/bin/bun` (Winc expands `~/`) and also accepts another absolute path such as `/home/gmk/.bun/bin/bun`.
+- `latexmk` and a TeX distribution containing the selected engine.
 
-- **macOS:** MacTeX, for example `brew install --cask mactex-no-gui`. It includes latexmk.
-- **Linux:** TeX Live from the distribution, for example
-  `sudo apt install latexmk texlive-latex-extra` on Debian and Ubuntu. XeLaTeX needs
-  `texlive-xetex` and LuaLaTeX needs `texlive-luatex`.
-- **Windows:** TeX Live from tug.org/texlive, which includes latexmk and the Perl it needs, or
-  MiKTeX. latexmk in MiKTeX needs Perl, for example `winget install StrawberryPerl.StrawberryPerl`.
+The Bun helper starts `latexmk` and starts `winc` when a PDF needs to be opened. Install and run only copies of this plugin whose source you trust.
+
+## Project configuration
+
+With a project folder open, the first LaTeX command creates `.winc/latex.json`:
+
+```json
+{
+  "version": 1,
+  "root": "path/to/main.tex",
+  "engine": "pdf",
+  "pdf": "path/to/main.pdf",
+  "args": [
+    "-interaction=nonstopmode",
+    "-file-line-error",
+    "-synctex=1"
+  ]
+}
+```
+
+On first creation, the plugin recursively finds `.tex` files and chooses the one with the **latest modification time** as `root`. It prefers the currently open `.tex` on equal mtimes, then uses relative-path lexical order. The initial `engine` comes from the plugin setting, and `pdf` defaults to `root` with a `.pdf` extension.
+
+The scan skips `.git`, `.winc`, `node_modules`, `dist`, `build`, `out`, and symbolic links. It creates no config when the project has no `.tex` or no project folder is open.
+
+**An existing `.winc/latex.json` is never modified by running the plugin.** It is not formatted, repaired, backfilled, or migrated; invalid content only produces an error. Changing the default engine later does not overwrite a project config.
+
+| Field | Meaning |
+| ---- | ---- |
+| `root` | Required project-relative path to the main `.tex` file. |
+| `engine` | `pdf`, `xelatex`, or `lualatex`. |
+| `pdf` | Project-relative PDF path; derived from `root` when omitted. |
+| `args` | String arguments passed to latexmk; the defaults above are used when omitted. |
+| `version` | Currently fixed at `1`. |
 
 ## Commands
 
-| Command | What it does |
-| ------- | ------------ |
-| LaTeX: Build PDF | Saves all files and runs `latexmk -<engine> -interaction=nonstopmode -file-line-error -synctex=1 <file>` in the background, in the file's folder. When it succeeds, the PDF opens in Winc. |
-| LaTeX: Watch and Rebuild | Runs the same build with `-pvc -view=none` in the terminal. latexmk rebuilds the PDF whenever the document or a file it uses changes, for example when you save. Press Ctrl+C to stop. |
-| LaTeX: Clean Auxiliary Files | Runs `latexmk -c <file>` in the background, which removes the auxiliary files latexmk generated, such as `.aux` and `.log`, and keeps the PDF. |
+| Command | Behavior |
+| ---- | ---- |
+| LaTeX: Build PDF | Saves all documents, builds in the root file's directory, and opens the configured PDF in Winc after success. |
+| LaTeX: Watch and Rebuild | Saves all documents and runs `-pvc -view=none`; opens an existing PDF immediately or the first newly generated PDF. |
+| LaTeX: Clean Auxiliary Files | Runs `latexmk -c` in the root file's directory, preserving the PDF. |
 
-**Where they appear.** The commands are available for `.tex` files and are in the file, tab and
-editor menus. A `.tex` file also shows two plugin toolbar buttons: Build PDF, which opens the PDF in
-Winc when the build succeeds, and Watch and Rebuild.
+With `-file-line-error`, output such as `./main.tex:12: Undefined control sequence.` becomes an editor diagnostic or a terminal link.
 
-**Watching.** Watch and Rebuild does not start a separate PDF viewer. Open the PDF in Winc, for
-example with Build PDF. Winc reloads an open PDF when the file changes, so the preview follows each
-rebuild.
+## Security and limitations
 
-**Problems.** With `-file-line-error`, TeX reports errors as `./main.tex:12: Undefined control
-sequence.`. Build PDF shows these errors as diagnostics in the files. A new run replaces the
-previous results. In the terminal output of Watch and Rebuild the same lines become links. Hold ⌘
-(Ctrl on Windows and Linux) and click to open the file at that line.
-
-## Settings
-
-| Setting | Values | Default |
-| ------- | ------ | ------- |
-| TeX engine | pdfLaTeX, XeLaTeX, LuaLaTeX | pdfLaTeX |
-
-XeLaTeX and LuaLaTeX handle Unicode text and system fonts. Use one of them for Chinese, Japanese or
-Korean documents, for example with the `ctex` package.
-
-## Known limits
-
-- The commands build the current file. In a document split into several files, run them from the
-  main file. `% !TEX root` comments are not followed.
-- Warnings such as undefined references and overfull boxes are not shown as diagnostics, because
-  TeX prints them without a file name. They are in the `.log` file.
-- TeX wraps its output at 79 characters, so an error with a long path can be split over two lines
-  and not be recognized.
-- When the build fails, the PDF is not opened and the notification shows the end of the output.
-- latexmk reads a `latexmkrc` or `.latexmkrc` file in the document's folder. Such a file is a Perl
-  program that latexmk executes, so build only documents you trust.
-- In a remote project the commands run on the remote host, which needs TeX installed.
+- Because `bunPath` accepts an absolute path, the plugin requires general `process` permission. The helper directly starts `latexmk` and `winc`; Winc's approval of Bun cannot constrain its child processes.
+- `latexmk` may read executable Perl configuration from `latexmkrc` or `.latexmkrc`. Build only projects you trust.
+- `root` and `pdf` must be project-relative. Absolute paths, `..` escapes, and main-file symlinks resolving outside the project are rejected.
+- This version supports latexmk only, not arbitrary build commands or Tectonic.
+- Builds run in the root file's directory. If `args` changes the output location with `-outdir` or similar, update `pdf` accordingly.
+- `-c` preserves the PDF; `-C` removes final outputs including the PDF. They are not interchangeable.

@@ -2,54 +2,65 @@
 
 [English](README.md) · 简体中文
 
-使用 `latexmk` 将 LaTeX 文档编译为 PDF，在文档改变时重新编译，以及清理辅助文件。本插件为工具插件，在命令
-面板、文件、标签与编辑区的右键菜单以及 `.tex` 文件的插件栏中提供命令，不提供快捷键。
+使用 `latexmk` 编译项目级 `.winc/latex.json` 中配置的 LaTeX 主入口，在 Winc 中阅读生成的 PDF，并支持监视重编与清理辅助文件。
 
 ## 所需程序
 
-本插件只启动 `latexmk`，再由它按需运行 TeX 引擎以及 BibTeX 或 Biber。请安装包含 latexmk 的 TeX 发行版：
+- Winc `0.3.978` 或更高版本。
+- Bun `1.5` 或更高版本。插件设置 `bunPath` 默认为 `~/.bun/bin/bun`（Winc 会展开 `~/`），也可写其他绝对路径，例如 `/home/gmk/.bun/bin/bun`。
+- `latexmk` 及包含所选引擎的 TeX 发行版。
 
-- **macOS：** 安装 MacTeX，例如执行 `brew install --cask mactex-no-gui`。其中已包含 latexmk。
-- **Linux：** 使用发行版提供的 TeX Live，例如在 Debian 与 Ubuntu 上执行
-  `sudo apt install latexmk texlive-latex-extra`。XeLaTeX 还需要 `texlive-xetex`，LuaLaTeX 还需要
-  `texlive-luatex`。
-- **Windows：** 安装 tug.org/texlive 提供的 TeX Live，其中已包含 latexmk 及其所需的 Perl，或者安装 MiKTeX。
-  MiKTeX 中的 latexmk 需要 Perl，例如执行 `winget install StrawberryPerl.StrawberryPerl`。
+Bun 辅助程序会启动 `latexmk`，并在需要阅读时启动 `winc`。请只安装和运行你信任的本插件源码。
+
+## 项目配置
+
+在 Winc 中打开项目目录后，首次执行任一 LaTeX 命令会创建 `.winc/latex.json`：
+
+```json
+{
+  "version": 1,
+  "root": "path/to/main.tex",
+  "engine": "pdf",
+  "pdf": "path/to/main.pdf",
+  "args": [
+    "-interaction=nonstopmode",
+    "-file-line-error",
+    "-synctex=1"
+  ]
+}
+```
+
+首次生成时，插件递归查找项目中的 `.tex` 文件，选择**修改时间最新**的文件作为 `root`。修改时间相同时优先当前打开的 `.tex`；仍并列时按相对路径字典序选择。`engine` 来自插件设置，`pdf` 默认由 `root` 换扩展名得到。
+
+扫描跳过 `.git`、`.winc`、`node_modules`、`dist`、`build`、`out` 和符号链接。没有 `.tex` 或未打开项目目录时不会创建配置。
+
+**已有 `.winc/latex.json` 绝不因运行插件而修改。** 插件不会格式化、修复、补齐或迁移它；配置无效时只报错。之后修改插件的默认引擎也不会覆盖项目配置。
+
+字段：
+
+| 字段 | 含义 |
+| ---- | ---- |
+| `root` | 必填，项目内的主 `.tex` 相对路径。 |
+| `engine` | `pdf`、`xelatex` 或 `lualatex`。 |
+| `pdf` | 项目内的 PDF 相对路径；省略时由 `root` 推导。 |
+| `args` | 传给 latexmk 的参数字符串数组；省略时使用上图默认值。 |
+| `version` | 当前固定为 `1`。 |
 
 ## 命令
 
-| 命令 | 作用 |
+| 命令 | 行为 |
 | ---- | ---- |
-| LaTeX：编译 PDF | 保存全部文件，在后台于文件所在目录执行 `latexmk -<引擎> -interaction=nonstopmode -file-line-error -synctex=1 <文件>`。成功后在 Winc 中打开 PDF。 |
-| LaTeX：监视并重新编译 | 在终端中以 `-pvc -view=none` 执行同样的编译。文档或其使用的文件改变时，例如保存后，latexmk 会重新编译 PDF。按 Ctrl+C 停止。 |
-| LaTeX：清理辅助文件 | 在后台执行 `latexmk -c <文件>`，删除 latexmk 生成的 `.aux`、`.log` 等辅助文件，保留 PDF。 |
+| LaTeX：编译 PDF | 保存全部文档，在主文件目录编译；成功后用 Winc 打开配置的 PDF。 |
+| LaTeX：监视并重新编译 | 保存全部文档，以 `-pvc -view=none` 持续监视；已有 PDF 立即打开，否则首次生成后打开。 |
+| LaTeX：清理辅助文件 | 在主文件目录执行 `latexmk -c`，保留 PDF。 |
 
-**可用范围。** 这些命令适用于 `.tex` 文件，并位于文件、标签与编辑区的右键菜单中。`.tex` 文件的插件栏上还显示
-两个按钮：「编译 PDF」在编译成功后于 Winc 中打开 PDF，以及「监视并重新编译」。
+编译使用 `-file-line-error` 时，形如 `./main.tex:12: Undefined control sequence.` 的输出会成为编辑器诊断或终端链接。
 
-**监视。** 「监视并重新编译」不会另外启动 PDF 阅读器。请在 Winc 中打开 PDF，例如使用「编译 PDF」。Winc 会在
-文件改变后重新载入已打开的 PDF，因此预览会随每次编译更新。
+## 安全与限制
 
-**问题。** 使用 `-file-line-error` 时，TeX 以 `./main.tex:12: Undefined control sequence.` 的形式报告错误。
-「编译 PDF」将这些错误作为诊断显示在相应文件中，再次运行时替换上一次的结果。在「监视并重新编译」的终端输出中，
-同样的行会成为链接。按住 ⌘（Windows 与 Linux 上为 Ctrl）点击即可打开文件并跳转到该行。
-
-## 设置
-
-| 设置 | 可选值 | 默认值 |
-| ---- | ------ | ------ |
-| TeX 引擎 | pdfLaTeX、XeLaTeX、LuaLaTeX | pdfLaTeX |
-
-XeLaTeX 与 LuaLaTeX 支持 Unicode 文本和系统字体。编写中文、日文或韩文文档时，请选用其中之一，例如配合
-`ctex` 宏包使用。
-
-## 已知限制
-
-- 这些命令编译当前文件。文档分为多个文件时，请从主文件运行命令。本插件不识别 `% !TEX root` 注释。
-- 未定义的引用、过满的盒子等警告不作为诊断显示，因为 TeX 输出这类警告时不附带文件名。这些警告记录在 `.log`
-  文件中。
-- TeX 的输出每 79 个字符换行，因此路径较长的错误可能被拆成两行而无法识别。
-- 编译失败时不会打开 PDF，通知中显示输出的末尾部分。
-- latexmk 会读取文档所在目录中的 `latexmkrc` 或 `.latexmkrc` 文件。这类文件是由 latexmk 执行的 Perl 程序，
-  因此请只编译您信任的文档。
-- 在远程项目中，命令在远程主机上运行，远程主机须安装 TeX。
+- `bunPath` 支持绝对路径，因此插件需要通用 `process` 权限。辅助程序会直接启动 `latexmk` 和 `winc`；Winc 对 Bun 的审批不能限制其子进程。
+- `latexmk` 会读取项目中的 `latexmkrc` 或 `.latexmkrc` Perl 配置。只编译你信任的项目。
+- `root`、`pdf` 必须是项目内相对路径；插件拒绝绝对路径、`..` 越界及逃到项目外的主文件符号链接。
+- 首版只支持 latexmk，不支持任意编译命令或 Tectonic。
+- 默认在主文件所在目录编译。若 `args` 自定义 `-outdir` 等输出参数，请同时正确设置 `pdf`。
+- `-c` 保留 PDF；`-C` 会删除 PDF 等最终产物，二者不要混淆。

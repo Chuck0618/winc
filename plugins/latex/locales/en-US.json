@@ -1,12 +1,17 @@
 {
   "plugin.name": "LaTeX",
-  "plugin.description": "Build LaTeX documents to PDF with latexmk, rebuild them on every save, and clean auxiliary files.",
+  "plugin.description": "Build a project's configured LaTeX entry point with latexmk, watch it, clean auxiliary files, and read the PDF in Winc.",
 
   "setting.engine.title": "TeX engine",
-  "setting.engine.description": "The engine latexmk uses. XeLaTeX and LuaLaTeX handle Unicode text and system fonts, including Chinese, Japanese and Korean.",
+  "setting.engine.description": "The default engine written when a project's .winc/latex.json is first created. Existing project files take precedence and are never rewritten.",
   "setting.engine.pdf": "pdfLaTeX",
   "setting.engine.xelatex": "XeLaTeX",
   "setting.engine.lualatex": "LuaLaTeX",
+  "setting.bunPath.title": "Bun executable",
+  "setting.bunPath.description": "Program name or absolute path of Bun 1.5 or later. The project-config helper starts latexmk and opens the PDF with winc.",
+
+  "require.bun": "Bun 1.5 or later is required to prepare and run the project-level LaTeX configuration.",
+  "require.latexmk": "latexmk and a TeX distribution are required to build LaTeX documents.",
 
   "command.buildPdf": "LaTeX: Build PDF",
   "command.watch": "LaTeX: Watch and Rebuild",
