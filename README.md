@@ -105,6 +105,8 @@ bash /home/chuck/GitDir/winc/uninstall.sh    # 卸载（移除链接与自启、
 - 项目配置生成截图：[`screenshots/gmk-latex-project-config.png`](screenshots/gmk-latex-project-config.png)
 - 配置驱动编译与 PDF 阅读截图：[`screenshots/gmk-latex-project-pdf.png`](screenshots/gmk-latex-project-pdf.png)
 - 本机 Evince Ctrl+点击反向追踪验证：[`screenshots/evince-reverse-search.png`](screenshots/evince-reverse-search.png)
+- `gmk` 插件管理 Evince 的真实跳转：[`screenshots/gmk-evince-reverse-search.png`](screenshots/gmk-evince-reverse-search.png)
+- `gmk` 的 Evince 项目配置：[`screenshots/gmk-evince-viewer-config.png`](screenshots/gmk-evince-viewer-config.png)
 
 ## 一键编译：`.winc/run.json`
 

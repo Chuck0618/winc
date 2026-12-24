@@ -75,6 +75,8 @@ test("start creates one bridge and repeated start reuses it", async () => {
     expect(first.alreadyRunning).toBe(false)
     expect(second).toEqual({ pid: first.pid, alreadyRunning: true })
     assertAlive(first.pid)
+    const log = await readFile(join(options.stateDir, "evince-backsearch.log"), "utf8")
+    expect(log).not.toContain("PyGIDeprecationWarning")
 
     expect(await stopEvinceBridge(options)).toBe(true)
     expect(await stopEvinceBridge(options)).toBe(false)

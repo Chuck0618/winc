@@ -12,7 +12,7 @@ import urllib.parse
 import gi
 
 gi.require_version("Gio", "2.0")
-from gi.repository import Gio, GLib
+from gi.repository import Gio, GLib, GLibUnix
 
 IFACES = ("org.gnome.evince.Window", "org.mate.atril.Window")
 MEMBER = "SyncSource"
@@ -156,7 +156,7 @@ def main():
         + f"; metadata {METADATA_PATH}",
         flush=True,
     )
-    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, loop.quit)
+    GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, loop.quit)
     try:
         loop.run()
     finally:

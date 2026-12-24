@@ -97,6 +97,8 @@ Winc 的三个编译命令 ID 保持 `build-pdf`、`watch`、`clean`，所以原
 
 2026-12-24 在本机以 Evince 48.5 做了真实点击验证：修改版 helper 编译隔离项目并生成 SyncTeX 数据，Evince 点击唯一标记后，桥日志新增 `/usr/bin/winc --goto /tmp/opencode/evince-winc-test/main.tex:8`，Winc 跳回对应源码行。截图见 [`screenshots/evince-reverse-search.png`](screenshots/evince-reverse-search.png)。
 
+2026-12-25 又在 `gmk` 以 **Evince 48.6 + Winc 0.3.1030 + 插件 1.3.0** 验证：Evince 模式由插件自动启动唯一后台桥，真实 Ctrl+点击跳到 `main.tex:8`；重复 Build 不增加桥，已有配置 SHA-256 不变。启停使用同一真实 CLI 入口验证；命令在清单中的注册由 Bun 测试和 Winc 原生检查覆盖，未把无窗口管理器环境中的命令面板自动化点击列为独立验证范围。截图见 [`screenshots/gmk-evince-reverse-search.png`](screenshots/gmk-evince-reverse-search.png) 与 [`screenshots/gmk-evince-viewer-config.png`](screenshots/gmk-evince-viewer-config.png)。
+
 版本边界：本机 Winc 是 0.2.991，实测的是 **helper + Winc CLI + Evince 桥**；本机旧版不能加载要求 Winc `>=0.3.978` 的 1.3.0 插件清单。如果要在本机直接使用修改版插件按钮，需要先升级 Winc。`gmk` 的 0.3.1030 已完成插件 GUI 验证。
 
 ## 与其他 LaTeX 路径的关系
