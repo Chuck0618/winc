@@ -5,7 +5,7 @@
   "license": "MIT",
   "id": "winc.latex",
   "name": "%plugin.name%",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "winc": ">=0.3.978",
   "description": "%plugin.description%",
   "permissions": ["process"],
@@ -42,6 +42,15 @@
         "default": "pdf"
       },
       {
+        "key": "pdfViewer",
+        "title": "%setting.pdfViewer.title%",
+        "description": "%setting.pdfViewer.description%",
+        "type": "choice",
+        "options": ["inline", "evince"],
+        "optionLabels": ["%setting.pdfViewer.inline%", "%setting.pdfViewer.evince%"],
+        "default": "inline"
+      },
+      {
         "key": "bunPath",
         "title": "%setting.bunPath.title%",
         "description": "%setting.bunPath.description%",
@@ -63,7 +72,9 @@
           "--current",
           "${file:path}",
           "--engine",
-          "${setting:engine}"
+          "${setting:engine}",
+          "--viewer",
+          "${setting:pdfViewer}"
         ],
         "in": "background",
         "save": "all",
@@ -83,7 +94,9 @@
           "--current",
           "${file:path}",
           "--engine",
-          "${setting:engine}"
+          "${setting:engine}",
+          "--viewer",
+          "${setting:pdfViewer}"
         ],
         "in": "terminal",
         "save": "all",
@@ -103,11 +116,29 @@
           "--current",
           "${file:path}",
           "--engine",
-          "${setting:engine}"
+          "${setting:engine}",
+          "--viewer",
+          "${setting:pdfViewer}"
         ],
         "in": "background",
         "when": { "extensions": ["tex"] },
         "problemPattern": "build"
+      },
+      {
+        "id": "evince-start",
+        "title": "%command.evinceStart%",
+        "shell": false,
+        "command": "${setting:bunPath}",
+        "args": ["${plugin:dir}/scripts/latex.ts", "evince-start"],
+        "in": "background"
+      },
+      {
+        "id": "evince-stop",
+        "title": "%command.evinceStop%",
+        "shell": false,
+        "command": "${setting:bunPath}",
+        "args": ["${plugin:dir}/scripts/latex.ts", "evince-stop"],
+        "in": "background"
       }
     ],
     "buttons": [

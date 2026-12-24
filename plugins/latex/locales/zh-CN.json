@@ -1,14 +1,18 @@
 {
   "plugin.name": "LaTeX",
-  "plugin.description": "使用 latexmk 编译项目配置的 LaTeX 主入口，支持监视、清理辅助文件，并在 Winc 中阅读 PDF。",
+  "plugin.description": "使用 latexmk 编译项目配置的 LaTeX 主入口，可选择在 Winc 内或 Evince 阅读 PDF，并无需自启即可管理 Evince 反向跳转。",
 
   "setting.engine.title": "TeX 引擎",
   "setting.engine.description": "首次创建项目 .winc/latex.json 时写入的默认引擎。已有项目配置优先，且绝不会被改写。",
   "setting.engine.pdf": "pdfLaTeX",
   "setting.engine.xelatex": "XeLaTeX",
   "setting.engine.lualatex": "LuaLaTeX",
+  "setting.pdfViewer.title": "PDF 阅读器",
+  "setting.pdfViewer.description": "首次生成项目配置或已有配置缺少 viewer 字段时使用的默认阅读器。项目中的 viewer 始终优先，且不会被改写。",
+  "setting.pdfViewer.inline": "Winc 内置预览",
+  "setting.pdfViewer.evince": "Evince（支持 SyncTeX 反向跳转）",
   "setting.bunPath.title": "Bun 程序",
-  "setting.bunPath.description": "Bun 1.5 或更高版本的程序名或绝对路径。项目配置辅助程序会启动 latexmk，并通过 winc 打开 PDF。",
+  "setting.bunPath.description": "Bun 1.5 或更高版本的程序名或绝对路径。辅助程序按需启动 latexmk、winc、Evince 和 Python 反向跳转桥。",
 
   "require.bun": "需要 Bun 1.5 或更高版本来生成并运行项目级 LaTeX 配置。",
   "require.latexmk": "需要 latexmk 和 TeX 发行版来编译 LaTeX 文档。",
@@ -16,6 +20,8 @@
   "command.buildPdf": "LaTeX：编译 PDF",
   "command.watch": "LaTeX：监视并重新编译",
   "command.clean": "LaTeX：清理辅助文件",
+  "command.evinceStart": "LaTeX：启用 Evince 反向跳转",
+  "command.evinceStop": "LaTeX：停用 Evince 反向跳转",
 
   "button.buildPdf": "编译 PDF",
   "button.watch": "监视并重新编译",

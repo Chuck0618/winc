@@ -160,7 +160,7 @@ export async function runAction(
 }
 
 function usage(): string {
-  return "Usage: latex.ts <build|watch|clean> --project <directory> [--current <file>] --engine <pdf|xelatex|lualatex>; or latex.ts <evince-start|evince-stop>"
+  return "Usage: latex.ts <build|watch|clean> --project <directory> [--current <file>] --engine <pdf|xelatex|lualatex> [--viewer <inline|evince>]; or latex.ts <evince-start|evince-stop>"
 }
 
 export async function main(argv: string[]): Promise<number> {
@@ -184,6 +184,7 @@ export async function main(argv: string[]): Promise<number> {
     let projectRoot: string | undefined
     let currentFile: string | undefined
     let defaultEngine: Engine | undefined
+    let defaultViewer: Viewer | undefined
     for (let index = 3; index < argv.length; index += 2) {
       const flag = argv[index]
       const value = argv[index + 1]
@@ -195,6 +196,11 @@ export async function main(argv: string[]): Promise<number> {
           throw new Error(`Invalid engine: ${value}`)
         }
         defaultEngine = value
+      } else if (flag === "--viewer") {
+        if (value !== "inline" && value !== "evince") {
+          throw new Error(`Invalid viewer: ${value}`)
+        }
+        defaultViewer = value
       } else {
         throw new Error(`Unknown argument: ${flag}\n${usage()}`)
       }
@@ -202,7 +208,7 @@ export async function main(argv: string[]): Promise<number> {
     if (projectRoot === undefined) throw new Error(`Missing --project\n${usage()}`)
     if (defaultEngine === undefined) throw new Error(`Missing --engine\n${usage()}`)
 
-    return await runAction(action, { projectRoot, currentFile, defaultEngine })
+    return await runAction(action, { projectRoot, currentFile, defaultEngine, defaultViewer })
   } catch (error) {
     console.error(`LaTeX: ${(error as Error).message}`)
     return 2

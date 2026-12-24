@@ -1,6 +1,6 @@
 # Winc LaTeX 插件：实现原理与项目配置
 
-本仓库的 [`plugins/latex/`](plugins/latex/) 是基于官方 `winc.latex` 1.1.1 修改的项目配置版插件，当前版本为 **1.2.0**。官方基础源码来自 [DEEIX-AI/winc-plugins](https://github.com/DEEIX-AI/winc-plugins) 的 `plugins/latex/`。
+本仓库的 [`plugins/latex/`](plugins/latex/) 是基于官方 `winc.latex` 1.1.1 修改的项目配置版插件，当前版本为 **1.3.0**。官方基础源码来自 [DEEIX-AI/winc-plugins](https://github.com/DEEIX-AI/winc-plugins) 的 `plugins/latex/`。
 
 ## 一句话原理
 
@@ -14,7 +14,9 @@
 |------|------|
 | `plugin.json` | 命令、按钮、菜单、设置、依赖、权限和诊断正则 |
 | `scripts/config.ts` | 扫描项目、首次排他生成配置、已有配置只读解析与校验 |
-| `scripts/runner.ts` | build/watch/clean、启动 latexmk、打开 PDF、CLI 参数解析 |
+| `scripts/runner.ts` | build/watch/clean、inline/Evince 阅读路由、CLI 参数解析 |
+| `scripts/bridge.ts` | Evince 桥的按需启动、单实例复用与身份核验停用 |
+| `scripts/evince_backsearch.py` | Evince/Atril SyncSource 监听和 `winc --goto` 跳转 |
 | `scripts/latex.ts` | Bun 可执行入口，把退出码交给 Winc |
 | `locales/*.json` | 插件、命令、设置和依赖的中英文文案 |
 | `icons/build.svg` | “编译 PDF”工具栏图标 |
@@ -30,6 +32,7 @@
   "root": "path/to/main.tex",
   "engine": "pdf",
   "pdf": "path/to/main.pdf",
+  "viewer": "inline",
   "args": [
     "-interaction=nonstopmode",
     "-file-line-error",
@@ -41,6 +44,7 @@
 - `root`：项目内的主 `.tex` 相对路径，必须存在。
 - `engine`：`pdf`、`xelatex` 或 `lualatex`。
 - `pdf`：项目内的 PDF 相对路径；省略时由 `root` 换扩展名得到。
+- `viewer`：`inline` 或 `evince`；省略时只在内存中使用插件 `pdfViewer` 默认值。
 - `args`：latexmk 参数字符串数组。
 - `version`：当前固定为 `1`。
 
@@ -48,7 +52,7 @@
 
 ## 首次生成怎样选主文件
 
-1. 从 Winc 的 `${project:root}` 取得项目根，从 `${file:path}` 取得当前文件，从 `${setting:engine}` 取得默认引擎。
+1. 从 Winc 的 `${project:root}` 取得项目根，从 `${file:path}` 取得当前文件，从 `${setting:engine}` 和 `${setting:pdfViewer}` 取得默认引擎与阅读器。
 2. 递归查找 `.tex`，跳过 `.git`、`.winc`、`node_modules`、`dist`、`build`、`out` 和符号链接。
 3. 严格按 `mtimeMs` 选择最新文件；并列时优先当前 `.tex`，再按项目相对路径字典序。
 4. 根据 `root` 推导 `pdf`。
@@ -60,16 +64,16 @@
 
 配置路径命中已有文件后，代码只执行读取、JSON 解析和校验。生成路径使用排他的 `wx` 写入，因此重复运行、并发运行、配置损坏或字段缺失都不会触发覆盖、格式化、修复或迁移。
 
-后续修改插件设置中的 `engine`，只影响尚未创建配置的项目；已有项目始终以自己的 `engine` 为准。
+后续修改插件设置中的 `engine` 或 `pdfViewer`，只影响尚未创建配置的项目；已有项目始终以自己的 `engine`、`viewer` 为准。
 
 ## 编译与 PDF 打开
 
-Winc 的三个命令 ID 保持 `build-pdf`、`watch`、`clean`，所以原按钮和菜单不变。它们都直接启动 `bunPath` 指定的 Bun，并把 action、项目根、当前文件和默认引擎传给辅助程序。
+Winc 的三个编译命令 ID 保持 `build-pdf`、`watch`、`clean`，所以原按钮和菜单不变。它们都直接启动 `bunPath` 指定的 Bun，并把 action、项目根、当前文件、默认引擎和默认阅读器传给辅助程序。另有 `evince-start`、`evince-stop` 两个不带项目或 TeX 条件的命令，只管理桥且不创建配置。
 
 辅助程序从配置计算主文件目录和 PDF 绝对路径：
 
-- **build**：在主文件目录运行 `latexmk -<engine> <args> ./<主文件名>`。退出码为 0 且 PDF 存在并具有 `%PDF-` 头与 `%%EOF` 尾时，运行 `winc <PDF绝对路径>`；失败或 PDF 缺失/不完整时不打开。
-- **watch**：增加 `-pvc -view=none`。已有有效 PDF 立即打开；不存在时用 `fs.watch` 等待首次生成，并要求头部/尾部完整且大小与 mtime 在 75ms 稳定窗口中不变，再打开一次。分段写入或失败后留下的残缺 PDF 不会触发打开。
+- **build**：在主文件目录运行 `latexmk -<engine> <args> ./<主文件名>`。退出码为 0 且 PDF 存在并具有 `%PDF-` 头与 `%%EOF` 尾时才阅读；inline 运行 `winc <PDF绝对路径>`，Evince 模式先确保后台桥再启动 `evince <PDF绝对路径>`。失败或 PDF 缺失/不完整时两种阅读器都不打开。
+- **watch**：增加 `-pvc -view=none`，使用同一 viewer 路由。已有有效 PDF 立即打开；不存在时用 `fs.watch` 等待首次生成，并要求头部/尾部完整且大小与 mtime 在 75ms 稳定窗口中不变，再打开一次。分段写入或失败后留下的残缺 PDF 不会触发打开。
 - **clean**：运行 `latexmk -c -<engine> ./<主文件名>`，保留 PDF，不执行打开操作，也不读取自定义 `args` 或推导自定义输出目录。
 
 把主文件目录作为工作目录，使嵌套入口默认在同目录生成 PDF。若 `args` 使用 `-outdir` 等自定义输出位置，必须同时正确设置 `pdf`。
@@ -83,15 +87,17 @@ Winc 的三个命令 ID 保持 `build-pdf`、`watch`、`clean`，所以原按钮
 - Bun 辅助程序会直接启动 latexmk，并在需要阅读时启动 `winc`。Winc 对 Bun 的审批不能限制这些子进程，所以只应安装和运行信任的本插件源码。
 - 配置不能指定任意编译程序或 shell 字符串；编译程序固定为 latexmk。
 - `latexmkrc` 是可执行 Perl 配置，只编译信任的项目。`args` 是有意提供的高级 latexmk 参数，不另做允许列表，它与 latexmkrc 一样属于受信任项目的一部分。
-- 本修改版只验证和支持本机项目；SSH 远端项目的自动 PDF 打开请使用官方 1.1.1 插件。
+- 本修改版只验证和支持本机项目；SSH 远端项目的自动 PDF 打开请使用官方 1.1.1 插件。Evince 桥只支持有 Python GI/Gio 的 Linux。
 
 ## 与 Evince 反向追踪配合
 
-可以配合，而且不需要插件与 Evince 直接通信。默认 `args` 中的 `-synctex=1` 会在项目 PDF 旁生成 `.synctex.gz`。在 Evince 中打开同一份项目 PDF 后，Ctrl+点击会广播 `org.gnome.evince.Window.SyncSource`；本机已自启的 `winc-evince-backsearch` 监听该信号并执行 `winc --goto 文件:行`，跳回 Winc 源码。
+可以配合。默认 `args` 中的 `-synctex=1` 会在项目 PDF 旁生成 `.synctex.gz`。当 `viewer` 为 `evince` 时，插件在打开 PDF 前自动启动随插件发布的 `evince_backsearch.py`，无需桌面自启。Evince Ctrl+点击广播 `org.gnome.evince.Window.SyncSource`，桥执行 `winc --goto 文件:行`，跳回 Winc 源码。
+
+后台桥通过 `$XDG_RUNTIME_DIR/winc-latex-evince-bridge.lock` 的文件锁保持单实例，元数据记录 PID、脚本 realpath 和进程启动时间。「停用 Evince 反向跳转」只在三项身份核验通过时向该 PID 发 SIGTERM；「启用」命令可恢复服务。inline 模式不会启动桥，start/stop 也不会创建或修改 `.winc/latex.json`。日志位于 `$XDG_STATE_HOME/winc/evince-backsearch.log`，默认是 `~/.local/state/winc/evince-backsearch.log`。
 
 2026-12-24 在本机以 Evince 48.5 做了真实点击验证：修改版 helper 编译隔离项目并生成 SyncTeX 数据，Evince 点击唯一标记后，桥日志新增 `/usr/bin/winc --goto /tmp/opencode/evince-winc-test/main.tex:8`，Winc 跳回对应源码行。截图见 [`screenshots/evince-reverse-search.png`](screenshots/evince-reverse-search.png)。
 
-版本边界：本机 Winc 是 0.2.991，实测的是 **helper + Winc CLI + Evince 桥**；本机旧版不能加载要求 Winc `>=0.3.978` 的 1.2.0 插件清单。如果要在本机直接使用修改版插件按钮，需要先升级 Winc。`gmk` 的 0.3.1030 已完成插件 GUI 验证。
+版本边界：本机 Winc 是 0.2.991，实测的是 **helper + Winc CLI + Evince 桥**；本机旧版不能加载要求 Winc `>=0.3.978` 的 1.3.0 插件清单。如果要在本机直接使用修改版插件按钮，需要先升级 Winc。`gmk` 的 0.3.1030 已完成插件 GUI 验证。
 
 ## 与其他 LaTeX 路径的关系
 

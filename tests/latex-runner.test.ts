@@ -79,7 +79,13 @@ test("evince opens the configured pdf through evince", async () => {
     const pdf = join(projectRoot, "main.pdf")
 
     await withFakePrograms(projectRoot, { createPdf: pdf }, async ({ wincLog, evinceLog }) => {
-      expect(await runAction("build", { projectRoot, defaultEngine: "pdf" })).toBe(0)
+      let bridgeStarts = 0
+      const ensureBridge = async () => {
+        bridgeStarts++
+        return { pid: 123, alreadyRunning: true }
+      }
+      expect(await runAction("build", { projectRoot, defaultEngine: "pdf" }, ensureBridge)).toBe(0)
+      expect(bridgeStarts).toBe(1)
       expect(await readFakeLog(wincLog)).toEqual([])
       expect(await eventuallyReadFakeLog(evinceLog)).toEqual([{ argv: [pdf], cwd: projectRoot }])
     })
@@ -97,7 +103,8 @@ test("evince reader is not awaited for its whole viewer lifetime", async () => {
       { createPdf: pdf, evinceStayAlive: true },
       async ({ evinceLog }) => {
         const started = Date.now()
-        expect(await runAction("build", { projectRoot, defaultEngine: "pdf" })).toBe(0)
+        const ensureBridge = async () => ({ pid: 123, alreadyRunning: true })
+        expect(await runAction("build", { projectRoot, defaultEngine: "pdf" }, ensureBridge)).toBe(0)
         expect(Date.now() - started).toBeLessThan(900)
         expect((await eventuallyReadFakeLog(evinceLog))[0]?.argv).toEqual([pdf])
       },
@@ -211,6 +218,43 @@ test("all actions leave an existing config byte-for-byte unchanged", async () =>
           expect(await runAction(action, { projectRoot, defaultEngine: "xelatex" })).toBe(0)
           expect(await readFile(configPath, "utf8")).toBe(raw)
         }
+      },
+    )
+  })
+})
+
+test("CLI accepts viewer default while an existing config keeps its own viewer", async () => {
+  await withTempDir(async (projectRoot) => {
+    await writeTex(projectRoot, "main.tex", 100)
+    const raw = config("main.tex", "pdf", "main.pdf", "inline")
+    const configPath = await writeProjectConfig(projectRoot, raw)
+    const cli = resolve(import.meta.dir, "../plugins/latex/scripts/latex.ts")
+
+    await withFakePrograms(
+      projectRoot,
+      { createPdf: join(projectRoot, "main.pdf") },
+      async ({ wincLog, evinceLog }) => {
+        const child = Bun.spawn([
+          process.execPath,
+          cli,
+          "build",
+          "--project",
+          projectRoot,
+          "--current",
+          join(projectRoot, "main.tex"),
+          "--engine",
+          "pdf",
+          "--viewer",
+          "evince",
+        ], {
+          env: process.env,
+          stdout: "pipe",
+          stderr: "pipe",
+        })
+        expect(await child.exited).toBe(0)
+        expect((await readFakeLog(wincLog)).length).toBe(1)
+        expect(await readFakeLog(evinceLog)).toEqual([])
+        expect(await readFile(configPath, "utf8")).toBe(raw)
       },
     )
   })

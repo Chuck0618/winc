@@ -2,15 +2,16 @@
 
 [简体中文](README.zh-CN.md) · English
 
-Build the LaTeX entry point configured by a project's `.winc/latex.json`, read the resulting PDF in Winc, watch for rebuilds, and clean auxiliary files with `latexmk`.
+Build the LaTeX entry point configured by a project's `.winc/latex.json`, read the PDF in Winc inline or in Evince, watch for rebuilds, clean auxiliary files, and use Evince reverse search without desktop autostart.
 
 ## Requirements
 
 - Winc `0.3.978` or later.
 - Bun `1.5` or later. The `bunPath` setting defaults to `~/.bun/bin/bun` (Winc expands `~/`) and also accepts another absolute path such as `/home/gmk/.bun/bin/bun`.
 - `latexmk` and a TeX distribution containing the selected engine.
+- Evince mode additionally requires Linux, Evince, Python 3, and Python GI/Gio. Inline mode needs none of these and starts no background bridge.
 
-The Bun helper starts `latexmk` and starts `winc` when a PDF needs to be opened. Install and run only copies of this plugin whose source you trust.
+The Bun helper starts `latexmk`, `winc`, Evince, and the bundled Python reverse-search bridge as configured. Install and run only copies of this plugin whose source you trust.
 
 ## Project configuration
 
@@ -22,6 +23,7 @@ With a project folder open, the first LaTeX command creates `.winc/latex.json`:
   "root": "path/to/main.tex",
   "engine": "pdf",
   "pdf": "path/to/main.pdf",
+  "viewer": "inline",
   "args": [
     "-interaction=nonstopmode",
     "-file-line-error",
@@ -30,7 +32,7 @@ With a project folder open, the first LaTeX command creates `.winc/latex.json`:
 }
 ```
 
-On first creation, the plugin recursively finds `.tex` files and chooses the one with the **latest modification time** as `root`. It prefers the currently open `.tex` on equal mtimes, then uses relative-path lexical order. The initial `engine` comes from the plugin setting, and `pdf` defaults to `root` with a `.pdf` extension.
+On first creation, the plugin recursively finds `.tex` files and chooses the one with the **latest modification time** as `root`. It prefers the currently open `.tex` on equal mtimes, then uses relative-path lexical order. Initial `engine` and `viewer` come from the `engine` and `pdfViewer` plugin settings, and `pdf` defaults to `root` with a `.pdf` extension. Set `viewer` to `evince` for Evince and reverse search.
 
 The scan skips `.git`, `.winc`, `node_modules`, `dist`, `build`, `out`, and symbolic links. It creates no config when the project has no `.tex` or no project folder is open.
 
@@ -41,6 +43,7 @@ The scan skips `.git`, `.winc`, `node_modules`, `dist`, `build`, `out`, and symb
 | `root` | Required project-relative path to the main `.tex` file. |
 | `engine` | `pdf`, `xelatex`, or `lualatex`. |
 | `pdf` | Project-relative PDF path; derived from `root` when omitted. |
+| `viewer` | `inline` or `evince`; an omitted value uses the plugin default in memory without backfilling. |
 | `args` | String arguments passed to latexmk by build/watch; the defaults above are used when omitted. Clean does not read this field. |
 | `version` | Currently fixed at `1`. |
 
@@ -51,15 +54,28 @@ The scan skips `.git`, `.winc`, `node_modules`, `dist`, `build`, `out`, and symb
 | LaTeX: Build PDF | Saves all documents, builds in the root file's directory, and opens an existing, complete configured PDF in Winc after success. |
 | LaTeX: Watch and Rebuild | Saves all documents and runs `-pvc -view=none`; opens an existing valid PDF immediately, or waits for a newly generated PDF to be complete and stable. |
 | LaTeX: Clean Auxiliary Files | Runs `latexmk -c` in the root file's directory, preserving the PDF. |
+| LaTeX: Enable Evince Reverse Search | Starts or reuses the plugin-managed singleton bridge without creating a project config. |
+| LaTeX: Disable Evince Reverse Search | Verifies PID, script realpath and start identity before stopping the plugin bridge, without creating a project config. |
+
+Evince mode starts the bridge automatically before opening the PDF, so no desktop autostart is needed. The bridge remains until the disable command or logout; repeated builds do not create duplicates. Inline mode never starts it. Start/stop do not require a current TeX file.
 
 With `-file-line-error`, output such as `./main.tex:12: Undefined control sequence.` becomes an editor diagnostic or a terminal link.
 
 ## Security and limitations
 
-- Because `bunPath` accepts an absolute path, the plugin requires general `process` permission. The helper directly starts `latexmk` and `winc`; Winc's approval of Bun cannot constrain its child processes.
+- Because `bunPath` accepts an absolute path, the plugin requires general `process` permission. The helper starts `latexmk`, `winc`, Evince, and the Python bridge as configured; Winc's approval of Bun cannot constrain its child processes.
 - `latexmk` may read executable Perl configuration from `latexmkrc` or `.latexmkrc`. Build only projects you trust.
 - `root` and `pdf` must be project-relative. Absolute paths, `..` escapes, and main-file/PDF symlinks resolving outside the project are rejected. `.winc` itself must not be a symlink.
 - This version supports latexmk only, not arbitrary build commands or Tectonic.
 - Builds run in the root file's directory. If `args` changes the output location with `-outdir` or similar, update `pdf` accordingly. Clean does not infer custom output directories; clean those manually.
 - This modified version supports local projects only. For automatic PDF opening from SSH remote projects, use the official 1.1.1 plugin.
 - `-c` preserves the PDF; `-C` removes final outputs including the PDF. They are not interchangeable.
+
+## Troubleshooting
+
+- **No `.winc/latex.json` is created:** open a project folder, ensure it contains a `.tex` file, and check that the project root is writable. Existing configs are never repaired or replaced.
+- **The wrong root was selected:** first creation follows the latest mtime. Edit `root` and adjust `pdf` accordingly; the plugin will not overwrite the file afterward.
+- **Evince does not open:** check `viewer: "evince"`, ensure Evince is on PATH, and inspect `$XDG_STATE_HOME/winc/evince-backsearch.log` (by default `~/.local/state/winc/evince-backsearch.log`).
+- **Ctrl+click does not jump:** ensure a `.synctex.gz` was produced, run **Enable Evince Reverse Search**, and look for `[jump]` in that log. Disable any older desktop-autostart bridge to avoid duplicate jumps.
+- **Stop the background bridge completely:** run **Disable Evince Reverse Search**. A later Evince-mode build restarts it on demand; inline builds never start it.
+- **Bun is not found:** set `bunPath` to its absolute path; `~/.bun/bin/bun` works on this machine and gmk.
