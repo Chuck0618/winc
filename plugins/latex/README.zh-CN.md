@@ -43,15 +43,15 @@ Bun 辅助程序会启动 `latexmk`，并在需要阅读时启动 `winc`。请�
 | `root` | 必填，项目内的主 `.tex` 相对路径。 |
 | `engine` | `pdf`、`xelatex` 或 `lualatex`。 |
 | `pdf` | 项目内的 PDF 相对路径；省略时由 `root` 推导。 |
-| `args` | 传给 latexmk 的参数字符串数组；省略时使用上图默认值。 |
+| `args` | build/watch 传给 latexmk 的参数字符串数组；省略时使用上图默认值。clean 不读取此字段。 |
 | `version` | 当前固定为 `1`。 |
 
 ## 命令
 
 | 命令 | 行为 |
 | ---- | ---- |
-| LaTeX：编译 PDF | 保存全部文档，在主文件目录编译；成功后用 Winc 打开配置的 PDF。 |
-| LaTeX：监视并重新编译 | 保存全部文档，以 `-pvc -view=none` 持续监视；已有 PDF 立即打开，否则首次生成后打开。 |
+| LaTeX：编译 PDF | 保存全部文档，在主文件目录编译；成功后用 Winc 打开存在且完整的配置 PDF。 |
+| LaTeX：监视并重新编译 | 保存全部文档，以 `-pvc -view=none` 持续监视；已有有效 PDF 立即打开，否则等首次生成的 PDF 完整且写入稳定后打开。 |
 | LaTeX：清理辅助文件 | 在主文件目录执行 `latexmk -c`，保留 PDF。 |
 
 编译使用 `-file-line-error` 时，形如 `./main.tex:12: Undefined control sequence.` 的输出会成为编辑器诊断或终端链接。
@@ -60,7 +60,8 @@ Bun 辅助程序会启动 `latexmk`，并在需要阅读时启动 `winc`。请�
 
 - `bunPath` 支持绝对路径，因此插件需要通用 `process` 权限。辅助程序会直接启动 `latexmk` 和 `winc`；Winc 对 Bun 的审批不能限制其子进程。
 - `latexmk` 会读取项目中的 `latexmkrc` 或 `.latexmkrc` Perl 配置。只编译你信任的项目。
-- `root`、`pdf` 必须是项目内相对路径；插件拒绝绝对路径、`..` 越界及逃到项目外的主文件符号链接。
+- `root`、`pdf` 必须是项目内相对路径；插件拒绝绝对路径、`..` 越界，以及真实路径逃到项目外的主文件/PDF 符号链接。`.winc` 本身也不能是符号链接。
 - 首版只支持 latexmk，不支持任意编译命令或 Tectonic。
-- 默认在主文件所在目录编译。若 `args` 自定义 `-outdir` 等输出参数，请同时正确设置 `pdf`。
+- 默认在主文件所在目录编译。若 `args` 自定义 `-outdir` 等输出参数，请同时正确设置 `pdf`；clean 不推导自定义输出目录，需要手动清理该目录。
+- 本修改版只支持本机项目；SSH 远端项目的自动 PDF 打开请使用官方 1.1.1 插件。
 - `-c` 保留 PDF；`-C` 会删除 PDF 等最终产物，二者不要混淆。

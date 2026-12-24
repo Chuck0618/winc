@@ -40,7 +40,13 @@ export interface FakePrograms {
 
 export async function withFakePrograms(
   projectRoot: string,
-  options: { latexExit?: number; createPdf?: string },
+  options: {
+    latexExit?: number
+    createPdf?: string
+    pdfContents?: string
+    pdfChunks?: string[]
+    checkPdf?: boolean
+  },
   run: (programs: FakePrograms) => Promise<void>,
 ): Promise<void> {
   const directory = join(projectRoot, ".fake")
@@ -50,6 +56,9 @@ export async function withFakePrograms(
   const wincLog = join(directory, "winc.ndjson")
   const latexExit = options.latexExit ?? 0
   const createPdf = options.createPdf
+  const pdfContents = options.pdfContents ?? "%PDF-1.4\n% fake\n%%EOF\n"
+  const pdfChunks = options.pdfChunks
+  const checkPdf = options.checkPdf === true
 
   const latexSource = `#!/usr/bin/env bun
 import { appendFile, mkdir, writeFile } from "node:fs/promises"
@@ -58,13 +67,27 @@ await appendFile(${JSON.stringify(latexLog)}, JSON.stringify({ argv: Bun.argv.sl
 const pdf = ${JSON.stringify(createPdf)}
 if (pdf) {
   await mkdir(dirname(pdf), { recursive: true })
-  await writeFile(pdf, "%PDF-1.4\\n% fake\\n")
+  const chunks = ${JSON.stringify(pdfChunks)}
+  if (chunks) {
+    await writeFile(pdf, chunks[0])
+    for (const chunk of chunks.slice(1)) {
+      await Bun.sleep(40)
+      await appendFile(pdf, chunk)
+    }
+  } else {
+    await writeFile(pdf, ${JSON.stringify(pdfContents)})
+  }
 }
 process.exit(${latexExit})
 `
   const wincSource = `#!/usr/bin/env bun
-import { appendFile } from "node:fs/promises"
-await appendFile(${JSON.stringify(wincLog)}, JSON.stringify({ argv: Bun.argv.slice(2), cwd: process.cwd() }) + "\\n")
+import { appendFile, readFile } from "node:fs/promises"
+const record = { argv: Bun.argv.slice(2), cwd: process.cwd() }
+if (${checkPdf}) {
+  const contents = await readFile(record.argv[0], "utf8").catch(() => "")
+  record.complete = contents.startsWith("%PDF-") && contents.includes("%%EOF")
+}
+await appendFile(${JSON.stringify(wincLog)}, JSON.stringify(record) + "\\n")
 `
   const latexmk = join(bin, "latexmk")
   const winc = join(bin, "winc")
@@ -82,7 +105,9 @@ await appendFile(${JSON.stringify(wincLog)}, JSON.stringify({ argv: Bun.argv.sli
   }
 }
 
-export async function readFakeLog(path: string): Promise<Array<{ argv: string[]; cwd: string }>> {
+export async function readFakeLog(
+  path: string,
+): Promise<Array<{ argv: string[]; cwd: string; complete?: boolean }>> {
   const raw = await readFile(path, "utf8").catch(() => "")
   return raw.trim().split("\n").filter(Boolean).map((line) => JSON.parse(line))
 }

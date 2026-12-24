@@ -1,4 +1,4 @@
-import { mkdir, readFile, readdir, realpath, stat, writeFile } from "node:fs/promises"
+import { lstat, mkdir, readFile, readdir, realpath, stat, writeFile } from "node:fs/promises"
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path"
 
 export type Engine = "pdf" | "xelatex" | "lualatex"
@@ -142,13 +142,25 @@ async function readExistingConfig(
     throw new Error(`LaTeX main symlink escapes the project: ${object.root as string}`)
   }
 
-  const engine = object.engine ?? input.defaultEngine
+  const engine = object.engine === undefined ? input.defaultEngine : object.engine
   if (engine !== "pdf" && engine !== "xelatex" && engine !== "lualatex") {
     throw new Error(`Invalid LaTeX engine: ${String(engine)}; expected pdf, xelatex or lualatex`)
   }
   const root = relative(input.projectRoot, rootPath).split(sep).join("/")
-  const pdfPath = projectPath(input.projectRoot, object.pdf ?? `${root.slice(0, -4)}.pdf`, "pdf")
-  const args = object.args ?? defaultArgs
+  const pdfPath = projectPath(
+    input.projectRoot,
+    object.pdf === undefined ? `${root.slice(0, -4)}.pdf` : object.pdf,
+    "pdf",
+  )
+  const pdfReal = await realpath(pdfPath).catch(() => null)
+  const pdfParentReal = await realpath(dirname(pdfPath)).catch(() => null)
+  if (
+    (pdfReal !== null && !insideProject(projectReal, pdfReal)) ||
+    (pdfParentReal !== null && !insideProject(projectReal, pdfParentReal))
+  ) {
+    throw new Error(`LaTeX PDF path or symlink escapes the project: ${String(object.pdf)}`)
+  }
+  const args = object.args === undefined ? defaultArgs : object.args
   if (
     !Array.isArray(args) ||
     args.some((argument) => typeof argument !== "string" || argument.includes("\0"))
@@ -177,7 +189,28 @@ export async function ensureProjectConfig(input: EnsureInput): Promise<EnsuredCo
     throw new Error(`LaTeX project path is not a directory: ${input.projectRoot}`)
   }
 
-  const configPath = join(input.projectRoot, ".winc", "latex.json")
+  const configDirectory = join(input.projectRoot, ".winc")
+  const configDirectoryStat = await lstat(configDirectory).catch((error) => {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null
+    throw error
+  })
+  if (configDirectoryStat?.isSymbolicLink()) {
+    throw new Error(`LaTeX config directory must not be a symlink: ${configDirectory}`)
+  }
+  if (configDirectoryStat && !configDirectoryStat.isDirectory()) {
+    throw new Error(`LaTeX config path is not a directory: ${configDirectory}`)
+  }
+  if (configDirectoryStat) {
+    const [projectReal, configDirectoryReal] = await Promise.all([
+      realpath(input.projectRoot),
+      realpath(configDirectory),
+    ])
+    if (!insideProject(projectReal, configDirectoryReal)) {
+      throw new Error(`LaTeX config directory escapes the project: ${configDirectory}`)
+    }
+  }
+
+  const configPath = join(configDirectory, "latex.json")
   try {
     const raw = await readFile(configPath, "utf8")
     return await readExistingConfig(raw, input, configPath)

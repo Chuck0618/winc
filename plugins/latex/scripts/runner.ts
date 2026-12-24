@@ -10,9 +10,33 @@ import {
 
 export type LatexAction = "build" | "watch" | "clean"
 
-async function readableFile(path: string): Promise<boolean> {
+interface PdfSnapshot {
+  size: number
+  mtimeMs: number
+}
+
+async function pdfSnapshot(path: string): Promise<PdfSnapshot | null> {
   const metadata = await stat(path).catch(() => null)
-  return metadata?.isFile() === true && metadata.size > 0
+  if (!metadata?.isFile() || metadata.size < 12) return null
+  const file = Bun.file(path)
+  const [header, trailer] = await Promise.all([
+    file.slice(0, 5).text(),
+    file.slice(Math.max(0, metadata.size - 1024), metadata.size).text(),
+  ])
+  if (header !== "%PDF-" || !trailer.includes("%%EOF")) return null
+  return { size: metadata.size, mtimeMs: metadata.mtimeMs }
+}
+
+async function validPdf(path: string): Promise<boolean> {
+  return (await pdfSnapshot(path)) !== null
+}
+
+async function stablePdf(path: string): Promise<boolean> {
+  const first = await pdfSnapshot(path)
+  if (first === null) return false
+  await Bun.sleep(75)
+  const second = await pdfSnapshot(path)
+  return second?.size === first.size && second.mtimeMs === first.mtimeMs
 }
 
 async function openPdf(projectRoot: string, path: string): Promise<void> {
@@ -36,7 +60,7 @@ function latexArguments(action: LatexAction, config: ProjectConfig): string[] {
 }
 
 async function watchPdf(projectRoot: string, pdfPath: string): Promise<() => Promise<void>> {
-  if (await readableFile(pdfPath)) {
+  if (await validPdf(pdfPath)) {
     await openPdf(projectRoot, pdfPath)
     return async () => {}
   }
@@ -47,7 +71,7 @@ async function watchPdf(projectRoot: string, pdfPath: string): Promise<() => Pro
   const attempt = async () => {
     if (opened) return
     opening ??= (async () => {
-      if (!(await readableFile(pdfPath))) return
+      if (!(await stablePdf(pdfPath))) return
       await openPdf(projectRoot, pdfPath)
       opened = true
     })()
@@ -94,8 +118,8 @@ export async function runAction(action: LatexAction, input: EnsureInput): Promis
   try {
     const code = await child.exited
     if (action === "build" && code === 0) {
-      if (!(await readableFile(pdfPath))) {
-        console.error(`latexmk succeeded but PDF is missing: ${pdfPath}`)
+      if (!(await validPdf(pdfPath))) {
+        console.error(`latexmk succeeded but PDF is missing or incomplete: ${pdfPath}`)
         return 1
       }
       await openPdf(input.projectRoot, pdfPath)

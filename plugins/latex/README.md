@@ -41,15 +41,15 @@ The scan skips `.git`, `.winc`, `node_modules`, `dist`, `build`, `out`, and symb
 | `root` | Required project-relative path to the main `.tex` file. |
 | `engine` | `pdf`, `xelatex`, or `lualatex`. |
 | `pdf` | Project-relative PDF path; derived from `root` when omitted. |
-| `args` | String arguments passed to latexmk; the defaults above are used when omitted. |
+| `args` | String arguments passed to latexmk by build/watch; the defaults above are used when omitted. Clean does not read this field. |
 | `version` | Currently fixed at `1`. |
 
 ## Commands
 
 | Command | Behavior |
 | ---- | ---- |
-| LaTeX: Build PDF | Saves all documents, builds in the root file's directory, and opens the configured PDF in Winc after success. |
-| LaTeX: Watch and Rebuild | Saves all documents and runs `-pvc -view=none`; opens an existing PDF immediately or the first newly generated PDF. |
+| LaTeX: Build PDF | Saves all documents, builds in the root file's directory, and opens an existing, complete configured PDF in Winc after success. |
+| LaTeX: Watch and Rebuild | Saves all documents and runs `-pvc -view=none`; opens an existing valid PDF immediately, or waits for a newly generated PDF to be complete and stable. |
 | LaTeX: Clean Auxiliary Files | Runs `latexmk -c` in the root file's directory, preserving the PDF. |
 
 With `-file-line-error`, output such as `./main.tex:12: Undefined control sequence.` becomes an editor diagnostic or a terminal link.
@@ -58,7 +58,8 @@ With `-file-line-error`, output such as `./main.tex:12: Undefined control sequen
 
 - Because `bunPath` accepts an absolute path, the plugin requires general `process` permission. The helper directly starts `latexmk` and `winc`; Winc's approval of Bun cannot constrain its child processes.
 - `latexmk` may read executable Perl configuration from `latexmkrc` or `.latexmkrc`. Build only projects you trust.
-- `root` and `pdf` must be project-relative. Absolute paths, `..` escapes, and main-file symlinks resolving outside the project are rejected.
+- `root` and `pdf` must be project-relative. Absolute paths, `..` escapes, and main-file/PDF symlinks resolving outside the project are rejected. `.winc` itself must not be a symlink.
 - This version supports latexmk only, not arbitrary build commands or Tectonic.
-- Builds run in the root file's directory. If `args` changes the output location with `-outdir` or similar, update `pdf` accordingly.
+- Builds run in the root file's directory. If `args` changes the output location with `-outdir` or similar, update `pdf` accordingly. Clean does not infer custom output directories; clean those manually.
+- This modified version supports local projects only. For automatic PDF opening from SSH remote projects, use the official 1.1.1 plugin.
 - `-c` preserves the PDF; `-C` removes final outputs including the PDF. They are not interchangeable.

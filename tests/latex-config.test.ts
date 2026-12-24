@@ -189,3 +189,46 @@ test("rejects unknown fields without changing the file", async () => {
     /unknown|field/i,
   )
 })
+
+test("rejects explicit null optional fields without changing the file", async () => {
+  for (const field of ["engine", "pdf", "args"] as const) {
+    const value: Record<string, unknown> = { root: "main.tex" }
+    value[field] = null
+    await expectRawConfigRejection(
+      JSON.stringify(value),
+      new RegExp(`${field}|invalid|path`, "i"),
+    )
+  }
+})
+
+test("rejects a symlinked .winc directory without writing outside the project", async () => {
+  await withTempDir(async (projectRoot) => {
+    await withTempDir(async (outside) => {
+      await writeTex(projectRoot, "main.tex", 100)
+      await symlink(outside, join(projectRoot, ".winc"), "dir")
+
+      await expect(ensureProjectConfig({ projectRoot, defaultEngine: "pdf" })).rejects.toThrow(
+        /symlink|\.winc|project/i,
+      )
+      expect(await exists(join(outside, "latex.json"))).toBe(false)
+    })
+  })
+})
+
+test("rejects a configured PDF symlink whose real path escapes the project", async () => {
+  await withTempDir(async (projectRoot) => {
+    await withTempDir(async (outside) => {
+      await writeTex(projectRoot, "main.tex", 100)
+      const external = join(outside, "outside.pdf")
+      await writeFile(external, "%PDF-1.4\n%%EOF\n")
+      await symlink(external, join(projectRoot, "main.pdf"))
+      const raw = '{"root":"main.tex","pdf":"main.pdf"}\n'
+      const path = await writeRawConfig(projectRoot, raw)
+
+      await expect(ensureProjectConfig({ projectRoot, defaultEngine: "pdf" })).rejects.toThrow(
+        /pdf|project|escape|symlink/i,
+      )
+      expect(await readFile(path, "utf8")).toBe(raw)
+    })
+  })
+})

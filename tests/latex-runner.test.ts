@@ -71,7 +71,7 @@ test("watch opens an existing pdf even when latexmk does not rewrite it", async 
   await withTempDir(async (projectRoot) => {
     await writeTex(projectRoot, "main.tex", 100)
     await writeProjectConfig(projectRoot, config())
-    await writeFile(join(projectRoot, "main.pdf"), "%PDF-1.4\n")
+    await writeFile(join(projectRoot, "main.pdf"), "%PDF-1.4\n%%EOF\n")
 
     await withFakePrograms(projectRoot, {}, async ({ latexLog, wincLog }) => {
       expect(await runAction("watch", { projectRoot, defaultEngine: "pdf" })).toBe(0)
@@ -99,6 +99,50 @@ test("watch opens a newly generated pdf only once", async () => {
       expect(winc.length).toBe(1)
       expect(winc[0]?.argv).toEqual([pdf])
     })
+  })
+})
+
+test("watch waits for a complete PDF before opening delayed chunk writes", async () => {
+  await withTempDir(async (projectRoot) => {
+    await writeTex(projectRoot, "main.tex", 100)
+    await writeProjectConfig(projectRoot, config())
+    const pdf = join(projectRoot, "main.pdf")
+
+    await withFakePrograms(
+      projectRoot,
+      {
+        createPdf: pdf,
+        pdfChunks: ["%PDF-1.4\n", "body\n", "%%EOF\n"],
+        checkPdf: true,
+      },
+      async ({ wincLog }) => {
+        expect(await runAction("watch", { projectRoot, defaultEngine: "pdf" })).toBe(0)
+        const winc = await readFakeLog(wincLog)
+        expect(winc.length).toBe(1)
+        expect(winc[0]?.complete).toBe(true)
+      },
+    )
+  })
+})
+
+test("watch does not open a partial PDF left by a failed producer", async () => {
+  await withTempDir(async (projectRoot) => {
+    await writeTex(projectRoot, "main.tex", 100)
+    await writeProjectConfig(projectRoot, config())
+
+    await withFakePrograms(
+      projectRoot,
+      {
+        latexExit: 1,
+        createPdf: join(projectRoot, "main.pdf"),
+        pdfContents: "%PDF-1.4\npartial without trailer\n",
+        checkPdf: true,
+      },
+      async ({ wincLog }) => {
+        expect(await runAction("watch", { projectRoot, defaultEngine: "pdf" })).toBe(1)
+        expect(await readFakeLog(wincLog)).toEqual([])
+      },
+    )
   })
 })
 
