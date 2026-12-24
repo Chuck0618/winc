@@ -95,13 +95,15 @@ bash /home/chuck/GitDir/winc/uninstall.sh    # 卸载（移除链接与自启、
 
 ## 官方 LaTeX 插件源码
 
-`plugins/latex/` 收录了 `gmk` 实际使用的官方 LaTeX 插件 1.1.1（`winc.latex`）完整目录，包含 `plugin.json`、中英文文案、图标、说明与许可证。
+`plugins/latex/` 收录了基于官方 1.1.1 修改的 LaTeX 插件 **1.2.0**（`winc.latex`）完整目录，包含项目配置、Bun 辅助程序、声明式清单、中英文文案、图标、说明与许可证。
 
-插件本身不含可执行后端：Winc 读取声明式清单并启动 `latexmk`，编译成功后打开同目录的 PDF；`latexmk` 负责排版流程，Winc 内置预览负责阅读。命令展开、权限、错误解析、监视与清理的详细说明见 **`LATEX-PLUGIN.md`**。
+插件首次运行会生成项目级 `.winc/latex.json`，以最新修改的 `.tex` 为主入口；已有配置只读且字节不变。Winc 负责界面，Bun 负责配置和进程调度，`latexmk` 负责排版，Winc 内置预览负责阅读。详见 **`LATEX-PLUGIN.md`**。
 
 - 插件清单：[`plugins/latex/plugin.json`](plugins/latex/plugin.json)
-- 实现原理：[`LATEX-PLUGIN.md`](LATEX-PLUGIN.md)
-- 实际编译与 PDF 阅读截图：[`screenshots/gmk-latex-main-pdf.png`](screenshots/gmk-latex-main-pdf.png)
+- 实现原理与配置字段：[`LATEX-PLUGIN.md`](LATEX-PLUGIN.md)
+- 原版插件编译截图：[`screenshots/gmk-latex-main-pdf.png`](screenshots/gmk-latex-main-pdf.png)
+- 项目配置生成截图：[`screenshots/gmk-latex-project-config.png`](screenshots/gmk-latex-project-config.png)
+- 配置驱动编译与 PDF 阅读截图：[`screenshots/gmk-latex-project-pdf.png`](screenshots/gmk-latex-project-pdf.png)
 
 ## 一键编译：`.winc/run.json`
 
@@ -123,8 +125,8 @@ winc/
 ├── README.md                          # 本文件：插件源码、两种策略与一键编译
 ├── LATEX.md                           # Winc LaTeX 工具详解（源码依据）
 ├── LATEX-PLUGIN.md                    # 官方 LaTeX 插件实现原理
-├── plugins/latex/                     # 官方插件 1.1.1 完整源码目录
-├── screenshots/gmk-latex-main-pdf.png # 插件编译并打开 PDF 的验证截图
+├── plugins/latex/                     # 项目配置版插件 1.2.0 完整源码目录
+├── screenshots/                       # 原版与项目配置版的编译、PDF 和配置验证截图
 ├── run.json.example                   # .winc/run.json 模板（一键 latexmk 等）→ 复制到项目 .winc/run.json
 ├── config.json.example                # latex.path 等设置示例 → 复制到 ~/.config/winc/ 或项目 .winc/
 ├── bin/
