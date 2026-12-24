@@ -51,8 +51,8 @@ The scan skips `.git`, `.winc`, `node_modules`, `dist`, `build`, `out`, and symb
 
 | Command | Behavior |
 | ---- | ---- |
-| LaTeX: Build PDF | Saves all documents, builds in the root file's directory, and opens an existing, complete configured PDF in Winc after success. |
-| LaTeX: Watch and Rebuild | Saves all documents and runs `-pvc -view=none`; opens an existing valid PDF immediately, or waits for a newly generated PDF to be complete and stable. |
+| LaTeX: Build PDF | Saves all documents, builds in the root file's directory, and opens an existing, complete PDF in the configured Winc inline or Evince viewer after success. |
+| LaTeX: Watch and Rebuild | Saves all documents and runs `-pvc -view=none`; opens an existing valid PDF in the configured viewer immediately, or waits for a newly generated PDF to be complete and stable. |
 | LaTeX: Clean Auxiliary Files | Runs `latexmk -c` in the root file's directory, preserving the PDF. |
 | LaTeX: Enable Evince Reverse Search | Starts or reuses the plugin-managed singleton bridge without creating a project config. |
 | LaTeX: Disable Evince Reverse Search | Verifies PID, script realpath and start identity before stopping the plugin bridge, without creating a project config. |

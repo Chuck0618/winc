@@ -6,6 +6,7 @@
 - Open Evince without waiting for the viewer's whole lifetime; inline behavior is unchanged.
 - Bundle the Python/Gio SyncTeX bridge and manage it without desktop autostart.
 - Add idempotent Evince start/stop commands with runtime locking and PID/script/start-time verification.
+- Use independent process groups for Evince and the bridge, serialize concurrent lifecycle changes, and preserve startup diagnostics for missing GI or Winc.
 - Reject invalid viewer values and preserve existing config bytes.
 - Document configuration, security, migration, and troubleshooting in English and Simplified Chinese.
 

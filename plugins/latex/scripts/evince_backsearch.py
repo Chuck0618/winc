@@ -9,11 +9,6 @@ import sys
 import time
 import urllib.parse
 
-import gi
-
-gi.require_version("Gio", "2.0")
-from gi.repository import Gio, GLib, GLibUnix
-
 IFACES = ("org.gnome.evince.Window", "org.mate.atril.Window")
 MEMBER = "SyncSource"
 DEDUP_SECONDS = 1.0
@@ -141,13 +136,21 @@ def main():
     if "--selftest" in sys.argv:
         selftest()
         return 0
-    if not os.path.exists(find_winc()):
-        print("winc executable not found", file=sys.stderr)
-        return 2
     lock = acquire_lock()
     if lock is None:
         return 0
     redirect_log()
+    global Gio, GLib, GLibUnix
+    try:
+        import gi
+        gi.require_version("Gio", "2.0")
+        from gi.repository import Gio, GLib, GLibUnix
+    except Exception as error:
+        print(f"Python GI/Gio unavailable: {error}", file=sys.stderr, flush=True)
+        return 1
+    if not os.path.exists(find_winc()):
+        print("winc executable not found", file=sys.stderr, flush=True)
+        return 2
     bridge = Bridge()
     write_metadata()
     loop = GLib.MainLoop()

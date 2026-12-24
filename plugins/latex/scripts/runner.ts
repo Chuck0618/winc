@@ -52,6 +52,7 @@ async function openPdf(
     const child = Bun.spawn(["evince", path], {
       cwd: projectRoot,
       env: process.env,
+      detached: true,
       stdin: "ignore",
       stdout: "ignore",
       stderr: "ignore",

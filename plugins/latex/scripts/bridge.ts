@@ -1,4 +1,4 @@
-import { mkdir, readFile, realpath, unlink } from "node:fs/promises"
+import { mkdir, readFile, realpath, rmdir, stat, unlink, writeFile } from "node:fs/promises"
 import { homedir } from "node:os"
 import { join, resolve } from "node:path"
 
@@ -73,14 +73,24 @@ async function verifyBridge(
   return metadata
 }
 
-async function removeMetadata(options: BridgeOptions, expectedRaw?: string): Promise<void> {
-  if (expectedRaw !== undefined) {
-    const current = await readFile(metadataPath(options), "utf8").catch(() => null)
-    if (current !== expectedRaw) return
-  }
+async function removeMetadata(options: BridgeOptions, expectedRaw: string | null): Promise<void> {
+  const current = await readFile(metadataPath(options), "utf8").catch(() => null)
+  if (current !== expectedRaw) return
   await unlink(metadataPath(options)).catch((error) => {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error
   })
+}
+
+async function startupFailure(options: BridgeOptions, code: number | null): Promise<Error> {
+  const logPath = join(options.stateDir, "evince-backsearch.log")
+  const size = await stat(logPath).then((metadata) => metadata.size).catch(() => 0)
+  const raw = size === 0
+    ? ""
+    : await Bun.file(logPath).slice(Math.max(0, size - 8000), size).text()
+  const detail = raw.trim().split("\n").filter(Boolean).at(-1) ?? "no startup log entry"
+  return new Error(
+    `Evince bridge startup failed (exit ${code ?? "timeout"}): ${detail}; log: ${logPath}`,
+  )
 }
 
 async function waitForBridge(
@@ -90,8 +100,8 @@ async function waitForBridge(
   for (let attempt = 0; attempt < 80; attempt++) {
     const metadata = await verifyBridge(options, await readMetadata(options))
     if (metadata !== null) return metadata
-    if (child.exitCode !== null) {
-      throw new Error(`Evince bridge exited before startup (exit ${child.exitCode})`)
+    if (child.exitCode !== null && child.exitCode !== 0) {
+      throw await startupFailure(options, child.exitCode)
     }
     await Bun.sleep(25)
   }
@@ -99,19 +109,71 @@ async function waitForBridge(
     child.kill()
     await child.exited
   }
-  throw new Error("Timed out waiting for Evince bridge metadata")
+  throw await startupFailure(options, child.exitCode)
 }
 
-export async function ensureEvinceBridge(
-  options: BridgeOptions = defaultBridgeOptions(),
+function managerLockPath(options: BridgeOptions): string {
+  return join(options.runtimeDir, "winc-latex-evince-bridge.manager")
+}
+
+async function releaseManagerLock(path: string): Promise<void> {
+  await unlink(join(path, "owner")).catch(() => {})
+  await rmdir(path).catch((error) => {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error
+  })
+}
+
+async function acquireManagerLock(options: BridgeOptions): Promise<() => Promise<void>> {
+  await mkdir(options.runtimeDir, { recursive: true, mode: 0o700 })
+  const path = managerLockPath(options)
+  for (let attempt = 0; attempt < 200; attempt++) {
+    try {
+      await mkdir(path)
+      await writeFile(join(path, "owner"), String(process.pid), { flag: "wx" })
+      return () => releaseManagerLock(path)
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error
+    }
+
+    const ownerPath = join(path, "owner")
+    const owner = Number(await readFile(ownerPath, "utf8").catch(() => ""))
+    if (Number.isInteger(owner) && owner > 0 && !(await isRunning(owner))) {
+      await releaseManagerLock(path)
+    } else if (owner === 0) {
+      const metadata = await stat(path).catch(() => null)
+      if (metadata !== null && Date.now() - metadata.mtimeMs > 5000) {
+        await releaseManagerLock(path)
+      }
+    }
+    await Bun.sleep(25)
+  }
+  throw new Error("Timed out waiting for the Evince bridge manager lock")
+}
+
+async function withManagerLock<T>(
+  options: BridgeOptions,
+  operation: () => Promise<T>,
+): Promise<T> {
+  const release = await acquireManagerLock(options)
+  try {
+    return await operation()
+  } finally {
+    await release()
+  }
+}
+
+async function ensureEvinceBridgeLocked(
+  options: BridgeOptions,
 ): Promise<{ pid: number; alreadyRunning: boolean }> {
+  const raw = await readFile(metadataPath(options), "utf8").catch(() => null)
   const existing = await verifyBridge(options, await readMetadata(options))
   if (existing !== null) return { pid: existing.pid, alreadyRunning: true }
 
-  await removeMetadata(options)
+  await removeMetadata(options, raw)
   await mkdir(options.runtimeDir, { recursive: true, mode: 0o700 })
   await mkdir(options.stateDir, { recursive: true })
   const child = Bun.spawn(["python3", options.scriptPath], {
+    detached: true,
     env: {
       ...process.env,
       XDG_RUNTIME_DIR: options.runtimeDir,
@@ -126,11 +188,18 @@ export async function ensureEvinceBridge(
     const metadata = await waitForBridge(options, child)
     return { pid: metadata.pid, alreadyRunning: child.exitCode === 0 }
   } catch (error) {
+    const raw = await readFile(metadataPath(options), "utf8").catch(() => null)
     if (await verifyBridge(options, await readMetadata(options)) === null) {
-      await removeMetadata(options)
+      await removeMetadata(options, raw)
     }
     throw error
   }
+}
+
+export async function ensureEvinceBridge(
+  options: BridgeOptions = defaultBridgeOptions(),
+): Promise<{ pid: number; alreadyRunning: boolean }> {
+  return withManagerLock(options, () => ensureEvinceBridgeLocked(options))
 }
 
 async function isRunning(pid: number): Promise<boolean> {
@@ -138,9 +207,7 @@ async function isRunning(pid: number): Promise<boolean> {
   return stat !== null && processState(stat) !== "Z"
 }
 
-export async function stopEvinceBridge(
-  options: BridgeOptions = defaultBridgeOptions(),
-): Promise<boolean> {
+async function stopEvinceBridgeLocked(options: BridgeOptions): Promise<boolean> {
   const path = metadataPath(options)
   const raw = await readFile(path, "utf8").catch(() => null)
   if (raw === null) return false
@@ -160,4 +227,10 @@ export async function stopEvinceBridge(
     await Bun.sleep(25)
   }
   throw new Error(`Evince bridge did not stop after SIGTERM: ${verified.pid}`)
+}
+
+export async function stopEvinceBridge(
+  options: BridgeOptions = defaultBridgeOptions(),
+): Promise<boolean> {
+  return withManagerLock(options, () => stopEvinceBridgeLocked(options))
 }

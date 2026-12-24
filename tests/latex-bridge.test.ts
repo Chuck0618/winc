@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { mkdir, readFile, writeFile } from "node:fs/promises"
+import { chmod, mkdir, readFile, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import {
   defaultBridgeOptions,
@@ -61,6 +61,11 @@ function spawnOtherProcess() {
 
 function assertAlive(pid: number): void {
   expect(() => process.kill(pid, 0)).not.toThrow()
+}
+
+async function processGroup(pid: number): Promise<number> {
+  const stat = await readFile(`/proc/${pid}/stat`, "utf8")
+  return Number(stat.slice(stat.lastIndexOf(")") + 1).trim().split(/\s+/)[2])
 }
 
 test("start creates one bridge and repeated start reuses it", async () => {
@@ -148,6 +153,40 @@ test("start and stop never create or modify .winc/latex.json", async () => {
   })
 })
 
+test("bridge runs outside the helper process group", async () => {
+  await withBridgeOptions(async (options) => {
+    const bridge = await ensureEvinceBridge(options)
+    expect(await processGroup(bridge.pid)).not.toBe(await processGroup(process.pid))
+    expect(await stopEvinceBridge(options)).toBe(true)
+  })
+})
+
+test("concurrent starts preserve one tracked bridge", async () => {
+  await withBridgeOptions(async (options) => {
+    const results = await Promise.all(
+      Array.from({ length: 8 }, () => ensureEvinceBridge(options)),
+    )
+    expect(new Set(results.map((result) => result.pid)).size).toBe(1)
+    expect(results.filter((result) => !result.alreadyRunning).length).toBe(1)
+    expect(await exists(join(options.runtimeDir, metadataName))).toBe(true)
+    expect(await stopEvinceBridge(options)).toBe(true)
+  })
+})
+
+test("start requested during stop leaves one running tracked bridge", async () => {
+  await withBridgeOptions(async (options) => {
+    await ensureEvinceBridge(options)
+    const stopping = stopEvinceBridge(options)
+    await Bun.sleep(10)
+    const starting = ensureEvinceBridge(options)
+    const [stopped, started] = await Promise.all([stopping, starting])
+    expect(stopped).toBe(true)
+    assertAlive(started.pid)
+    expect(await exists(join(options.runtimeDir, metadataName))).toBe(true)
+    expect(await stopEvinceBridge(options)).toBe(true)
+  })
+})
+
 test("default bridge options append winc to XDG_STATE_HOME", () => {
   const old = process.env.XDG_STATE_HOME
   process.env.XDG_STATE_HOME = "/tmp/opencode/custom-state"
@@ -157,6 +196,47 @@ test("default bridge options append winc to XDG_STATE_HOME", () => {
     if (old === undefined) delete process.env.XDG_STATE_HOME
     else process.env.XDG_STATE_HOME = old
   }
+})
+
+test("missing GI reports a dependency error and preserves the startup log", async () => {
+  await withBridgeOptions(async (options) => {
+    const bin = join(options.stateDir, "fake-bin")
+    await mkdir(bin, { recursive: true })
+    const python = join(bin, "python3")
+    await writeFile(python, "#!/bin/sh\nexec /usr/bin/python3 -S \"$@\"\n")
+    await chmod(python, 0o755)
+    const oldPath = process.env.PATH
+    process.env.PATH = `${bin}:/usr/bin`
+    try {
+      await expect(ensureEvinceBridge(options)).rejects.toThrow(/gi|gio|evince-backsearch\.log/i)
+      const log = await readFile(join(options.stateDir, "evince-backsearch.log"), "utf8")
+      expect(log).toMatch(/No module named.*gi|gi.*available|Gio/i)
+    } finally {
+      if (oldPath === undefined) delete process.env.PATH
+      else process.env.PATH = oldPath
+    }
+  })
+})
+
+test("missing Winc reports the reason and log location", async () => {
+  await withTempDir(async (fixtureRoot) => {
+    const source = await readFile(pluginBridge, "utf8")
+    const fixture = join(fixtureRoot, "evince_backsearch.py")
+    const modified = source.replace(
+      'return shutil.which("winc") or "/usr/bin/winc"',
+      'return "/nonexistent/winc"',
+    )
+    expect(modified).not.toBe(source)
+    await writeFile(fixture, modified)
+
+    await withBridgeOptions(async (options) => {
+      await expect(ensureEvinceBridge(options)).rejects.toThrow(
+        /winc.*(not found|exist)|evince-backsearch\.log/i,
+      )
+      const log = await readFile(join(options.stateDir, "evince-backsearch.log"), "utf8")
+      expect(log).toMatch(/winc.*(not found|exist)/i)
+    }, fixture)
+  })
 })
 
 test("CLI evince start and stop need no project or engine arguments", async () => {

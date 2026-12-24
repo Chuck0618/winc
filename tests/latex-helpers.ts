@@ -48,6 +48,7 @@ export async function withFakePrograms(
     pdfChunks?: string[]
     checkPdf?: boolean
     evinceStayAlive?: boolean
+    recordPgid?: boolean
   },
   run: (programs: FakePrograms) => Promise<void>,
 ): Promise<void> {
@@ -93,8 +94,13 @@ if (${checkPdf}) {
 await appendFile(${JSON.stringify(wincLog)}, JSON.stringify(record) + "\\n")
 `
   const evinceSource = `#!/usr/bin/env bun
-import { appendFile } from "node:fs/promises"
-await appendFile(${JSON.stringify(evinceLog)}, JSON.stringify({ argv: Bun.argv.slice(2), cwd: process.cwd() }) + "\\n")
+import { appendFile, readFile } from "node:fs/promises"
+const record = { argv: Bun.argv.slice(2), cwd: process.cwd() }
+if (${options.recordPgid === true}) {
+  const stat = await readFile("/proc/self/stat", "utf8")
+  record.pgid = Number(stat.slice(stat.lastIndexOf(")") + 1).trim().split(/\\s+/)[2])
+}
+await appendFile(${JSON.stringify(evinceLog)}, JSON.stringify(record) + "\\n")
 if (${options.evinceStayAlive === true}) await Bun.sleep(1000)
 `
   const latexmk = join(bin, "latexmk")
@@ -118,7 +124,7 @@ if (${options.evinceStayAlive === true}) await Bun.sleep(1000)
 
 export async function readFakeLog(
   path: string,
-): Promise<Array<{ argv: string[]; cwd: string; complete?: boolean }>> {
+): Promise<Array<{ argv: string[]; cwd: string; complete?: boolean; pgid?: number }>> {
   const raw = await readFile(path, "utf8").catch(() => "")
   return raw.trim().split("\n").filter(Boolean).map((line) => JSON.parse(line))
 }

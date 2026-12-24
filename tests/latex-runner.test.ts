@@ -12,6 +12,11 @@ import {
 
 const defaultArgs = ["-interaction=nonstopmode", "-file-line-error", "-synctex=1"]
 
+async function currentProcessGroup(): Promise<number> {
+  const stat = await readFile("/proc/self/stat", "utf8")
+  return Number(stat.slice(stat.lastIndexOf(")") + 1).trim().split(/\s+/)[2])
+}
+
 async function eventuallyReadFakeLog(path: string) {
   for (let attempt = 0; attempt < 50; attempt++) {
     const records = await readFakeLog(path)
@@ -107,6 +112,25 @@ test("evince reader is not awaited for its whole viewer lifetime", async () => {
         expect(await runAction("build", { projectRoot, defaultEngine: "pdf" }, ensureBridge)).toBe(0)
         expect(Date.now() - started).toBeLessThan(900)
         expect((await eventuallyReadFakeLog(evinceLog))[0]?.argv).toEqual([pdf])
+      },
+    )
+  })
+})
+
+test("evince reader runs outside the helper process group", async () => {
+  await withTempDir(async (projectRoot) => {
+    await writeTex(projectRoot, "main.tex", 100)
+    await writeProjectConfig(projectRoot, config("main.tex", "pdf", "main.pdf", "evince"))
+    const pdf = join(projectRoot, "main.pdf")
+
+    await withFakePrograms(
+      projectRoot,
+      { createPdf: pdf, evinceStayAlive: true, recordPgid: true },
+      async ({ evinceLog }) => {
+        const ensureBridge = async () => ({ pid: 123, alreadyRunning: true })
+        expect(await runAction("build", { projectRoot, defaultEngine: "pdf" }, ensureBridge)).toBe(0)
+        const record = (await eventuallyReadFakeLog(evinceLog))[0]
+        expect(record?.pgid).not.toBe(await currentProcessGroup())
       },
     )
   })
