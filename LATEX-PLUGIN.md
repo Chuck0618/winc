@@ -85,6 +85,14 @@ Winc 的三个命令 ID 保持 `build-pdf`、`watch`、`clean`，所以原按钮
 - `latexmkrc` 是可执行 Perl 配置，只编译信任的项目。`args` 是有意提供的高级 latexmk 参数，不另做允许列表，它与 latexmkrc 一样属于受信任项目的一部分。
 - 本修改版只验证和支持本机项目；SSH 远端项目的自动 PDF 打开请使用官方 1.1.1 插件。
 
+## 与 Evince 反向追踪配合
+
+可以配合，而且不需要插件与 Evince 直接通信。默认 `args` 中的 `-synctex=1` 会在项目 PDF 旁生成 `.synctex.gz`。在 Evince 中打开同一份项目 PDF 后，Ctrl+点击会广播 `org.gnome.evince.Window.SyncSource`；本机已自启的 `winc-evince-backsearch` 监听该信号并执行 `winc --goto 文件:行`，跳回 Winc 源码。
+
+2026-12-24 在本机以 Evince 48.5 做了真实点击验证：修改版 helper 编译隔离项目并生成 SyncTeX 数据，Evince 点击唯一标记后，桥日志新增 `/usr/bin/winc --goto /tmp/opencode/evince-winc-test/main.tex:8`，Winc 跳回对应源码行。截图见 [`screenshots/evince-reverse-search.png`](screenshots/evince-reverse-search.png)。
+
+版本边界：本机 Winc 是 0.2.991，实测的是 **helper + Winc CLI + Evince 桥**；本机旧版不能加载要求 Winc `>=0.3.978` 的 1.2.0 插件清单。如果要在本机直接使用修改版插件按钮，需要先升级 Winc。`gmk` 的 0.3.1030 已完成插件 GUI 验证。
+
 ## 与其他 LaTeX 路径的关系
 
 | 路径 | 主入口来源 | 输出位置 | 阅读方式 |
