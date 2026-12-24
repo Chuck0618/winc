@@ -2,12 +2,14 @@ import { lstat, mkdir, readFile, readdir, realpath, stat, writeFile } from "node
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path"
 
 export type Engine = "pdf" | "xelatex" | "lualatex"
+export type Viewer = "inline" | "evince"
 
 export interface ProjectConfig {
   version: 1
   root: string
   engine: Engine
   pdf: string
+  viewer: Viewer
   args: string[]
 }
 
@@ -15,6 +17,7 @@ export interface EnsureInput {
   projectRoot: string
   currentFile?: string
   defaultEngine: Engine
+  defaultViewer?: Viewer
 }
 
 export interface EnsuredConfig {
@@ -115,7 +118,7 @@ async function readExistingConfig(
     throw new Error(`LaTeX config must be a JSON object: ${configPath}`)
   }
   const object = value as Record<string, unknown>
-  const allowed = new Set(["version", "root", "engine", "pdf", "args"])
+  const allowed = new Set(["version", "root", "engine", "pdf", "viewer", "args"])
   const unknown = Object.keys(object).filter((key) => !allowed.has(key))
   if (unknown.length > 0) {
     throw new Error(`Unknown field in LaTeX config: ${unknown.join(", ")}`)
@@ -160,6 +163,12 @@ async function readExistingConfig(
   ) {
     throw new Error(`LaTeX PDF path or symlink escapes the project: ${String(object.pdf)}`)
   }
+  const viewer = object.viewer === undefined
+    ? (input.defaultViewer ?? "inline")
+    : object.viewer
+  if (viewer !== "inline" && viewer !== "evince") {
+    throw new Error(`Invalid LaTeX viewer: ${String(viewer)}; expected inline or evince`)
+  }
   const args = object.args === undefined ? defaultArgs : object.args
   if (
     !Array.isArray(args) ||
@@ -174,6 +183,7 @@ async function readExistingConfig(
       root,
       engine,
       pdf: relative(input.projectRoot, pdfPath).split(sep).join("/"),
+      viewer,
       args: [...args],
     },
     configPath,
@@ -228,6 +238,7 @@ export async function ensureProjectConfig(input: EnsureInput): Promise<EnsuredCo
     root: selected.relativePath,
     engine: input.defaultEngine,
     pdf: `${selected.relativePath.slice(0, -4)}.pdf`,
+    viewer: input.defaultViewer ?? "inline",
     args: [...defaultArgs],
   }
 

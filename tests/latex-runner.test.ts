@@ -12,8 +12,24 @@ import {
 
 const defaultArgs = ["-interaction=nonstopmode", "-file-line-error", "-synctex=1"]
 
-function config(root = "main.tex", engine = "pdf", pdf = "main.pdf"): string {
-  return `${JSON.stringify({ version: 1, root, engine, pdf, args: defaultArgs }, null, 2)}\n`
+async function eventuallyReadFakeLog(path: string) {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const records = await readFakeLog(path)
+    if (records.length > 0) return records
+    await Bun.sleep(10)
+  }
+  return readFakeLog(path)
+}
+
+function config(
+  root = "main.tex",
+  engine = "pdf",
+  pdf = "main.pdf",
+  viewer?: "inline" | "evince",
+): string {
+  const value: Record<string, unknown> = { version: 1, root, engine, pdf, args: defaultArgs }
+  if (viewer !== undefined) value.viewer = viewer
+  return `${JSON.stringify(value, null, 2)}\n`
 }
 
 test("build uses root directory and opens configured pdf after success", async () => {
@@ -26,7 +42,7 @@ test("build uses root directory and opens configured pdf after success", async (
     const before = await readFile(configPath)
     const pdf = join(projectRoot, "nested", "main.pdf")
 
-    await withFakePrograms(projectRoot, { createPdf: pdf }, async ({ latexLog, wincLog }) => {
+    await withFakePrograms(projectRoot, { createPdf: pdf }, async ({ latexLog, wincLog, evinceLog }) => {
       expect(await runAction("build", { projectRoot, defaultEngine: "pdf" })).toBe(0)
       const latex = await readFakeLog(latexLog)
       const winc = await readFakeLog(wincLog)
@@ -37,6 +53,7 @@ test("build uses root directory and opens configured pdf after success", async (
         },
       ])
       expect(winc).toEqual([{ argv: [pdf], cwd: projectRoot }])
+      expect(await readFakeLog(evinceLog)).toEqual([])
     })
     expect(await readFile(configPath)).toEqual(before)
   })
@@ -47,10 +64,44 @@ test("build failure does not open pdf", async () => {
     await writeTex(projectRoot, "main.tex", 100)
     await writeProjectConfig(projectRoot, config())
 
-    await withFakePrograms(projectRoot, { latexExit: 7 }, async ({ wincLog }) => {
+    await withFakePrograms(projectRoot, { latexExit: 7 }, async ({ wincLog, evinceLog }) => {
       expect(await runAction("build", { projectRoot, defaultEngine: "pdf" })).toBe(7)
       expect(await readFakeLog(wincLog)).toEqual([])
+      expect(await readFakeLog(evinceLog)).toEqual([])
     })
+  })
+})
+
+test("evince opens the configured pdf through evince", async () => {
+  await withTempDir(async (projectRoot) => {
+    await writeTex(projectRoot, "main.tex", 100)
+    await writeProjectConfig(projectRoot, config("main.tex", "pdf", "main.pdf", "evince"))
+    const pdf = join(projectRoot, "main.pdf")
+
+    await withFakePrograms(projectRoot, { createPdf: pdf }, async ({ wincLog, evinceLog }) => {
+      expect(await runAction("build", { projectRoot, defaultEngine: "pdf" })).toBe(0)
+      expect(await readFakeLog(wincLog)).toEqual([])
+      expect(await eventuallyReadFakeLog(evinceLog)).toEqual([{ argv: [pdf], cwd: projectRoot }])
+    })
+  })
+})
+
+test("evince reader is not awaited for its whole viewer lifetime", async () => {
+  await withTempDir(async (projectRoot) => {
+    await writeTex(projectRoot, "main.tex", 100)
+    await writeProjectConfig(projectRoot, config("main.tex", "pdf", "main.pdf", "evince"))
+    const pdf = join(projectRoot, "main.pdf")
+
+    await withFakePrograms(
+      projectRoot,
+      { createPdf: pdf, evinceStayAlive: true },
+      async ({ evinceLog }) => {
+        const started = Date.now()
+        expect(await runAction("build", { projectRoot, defaultEngine: "pdf" })).toBe(0)
+        expect(Date.now() - started).toBeLessThan(900)
+        expect((await eventuallyReadFakeLog(evinceLog))[0]?.argv).toEqual([pdf])
+      },
+    )
   })
 })
 

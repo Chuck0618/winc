@@ -6,6 +6,7 @@ import {
   type Engine,
   type EnsureInput,
   type ProjectConfig,
+  type Viewer,
 } from "./config"
 
 export type LatexAction = "build" | "watch" | "clean"
@@ -39,7 +40,19 @@ async function stablePdf(path: string): Promise<boolean> {
   return second?.size === first.size && second.mtimeMs === first.mtimeMs
 }
 
-async function openPdf(projectRoot: string, path: string): Promise<void> {
+async function openPdf(projectRoot: string, path: string, viewer: Viewer): Promise<void> {
+  if (viewer === "evince") {
+    const child = Bun.spawn(["evince", path], {
+      cwd: projectRoot,
+      env: process.env,
+      stdin: "ignore",
+      stdout: "ignore",
+      stderr: "ignore",
+    })
+    child.unref()
+    return
+  }
+
   const child = Bun.spawn(["winc", path], {
     cwd: projectRoot,
     env: process.env,
@@ -59,9 +72,13 @@ function latexArguments(action: LatexAction, config: ProjectConfig): string[] {
   return [...engineAndOptions, input]
 }
 
-async function watchPdf(projectRoot: string, pdfPath: string): Promise<() => Promise<void>> {
+async function watchPdf(
+  projectRoot: string,
+  config: ProjectConfig,
+  pdfPath: string,
+): Promise<() => Promise<void>> {
   if (await validPdf(pdfPath)) {
-    await openPdf(projectRoot, pdfPath)
+    await openPdf(projectRoot, pdfPath, config.viewer)
     return async () => {}
   }
 
@@ -72,7 +89,7 @@ async function watchPdf(projectRoot: string, pdfPath: string): Promise<() => Pro
     if (opened) return
     opening ??= (async () => {
       if (!(await stablePdf(pdfPath))) return
-      await openPdf(projectRoot, pdfPath)
+      await openPdf(projectRoot, pdfPath, config.viewer)
       opened = true
     })()
     try {
@@ -104,7 +121,7 @@ export async function runAction(action: LatexAction, input: EnsureInput): Promis
   const rootDirectory = resolve(input.projectRoot, dirname(config.root))
   const pdfPath = resolve(input.projectRoot, config.pdf)
   const finishOpening = action === "watch"
-    ? await watchPdf(input.projectRoot, pdfPath)
+    ? await watchPdf(input.projectRoot, config, pdfPath)
     : async () => {}
 
   const child = Bun.spawn(["latexmk", ...latexArguments(action, config)], {
@@ -122,7 +139,7 @@ export async function runAction(action: LatexAction, input: EnsureInput): Promis
         console.error(`latexmk succeeded but PDF is missing or incomplete: ${pdfPath}`)
         return 1
       }
-      await openPdf(input.projectRoot, pdfPath)
+      await openPdf(input.projectRoot, pdfPath, config.viewer)
     }
     return code
   } finally {

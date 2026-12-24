@@ -36,6 +36,7 @@ export async function writeProjectConfig(projectRoot: string, raw: string): Prom
 export interface FakePrograms {
   latexLog: string
   wincLog: string
+  evinceLog: string
 }
 
 export async function withFakePrograms(
@@ -46,6 +47,7 @@ export async function withFakePrograms(
     pdfContents?: string
     pdfChunks?: string[]
     checkPdf?: boolean
+    evinceStayAlive?: boolean
   },
   run: (programs: FakePrograms) => Promise<void>,
 ): Promise<void> {
@@ -54,6 +56,7 @@ export async function withFakePrograms(
   await mkdir(bin, { recursive: true })
   const latexLog = join(directory, "latexmk.ndjson")
   const wincLog = join(directory, "winc.ndjson")
+  const evinceLog = join(directory, "evince.ndjson")
   const latexExit = options.latexExit ?? 0
   const createPdf = options.createPdf
   const pdfContents = options.pdfContents ?? "%PDF-1.4\n% fake\n%%EOF\n"
@@ -89,17 +92,25 @@ if (${checkPdf}) {
 }
 await appendFile(${JSON.stringify(wincLog)}, JSON.stringify(record) + "\\n")
 `
+  const evinceSource = `#!/usr/bin/env bun
+import { appendFile } from "node:fs/promises"
+await appendFile(${JSON.stringify(evinceLog)}, JSON.stringify({ argv: Bun.argv.slice(2), cwd: process.cwd() }) + "\\n")
+if (${options.evinceStayAlive === true}) await Bun.sleep(1000)
+`
   const latexmk = join(bin, "latexmk")
   const winc = join(bin, "winc")
+  const evince = join(bin, "evince")
   await writeFile(latexmk, latexSource)
   await writeFile(winc, wincSource)
+  await writeFile(evince, evinceSource)
   await chmod(latexmk, 0o755)
   await chmod(winc, 0o755)
+  await chmod(evince, 0o755)
 
   const oldPath = process.env.PATH ?? ""
   process.env.PATH = `${bin}:${dirname(process.execPath)}:${oldPath}`
   try {
-    await run({ latexLog, wincLog })
+    await run({ latexLog, wincLog, evinceLog })
   } finally {
     process.env.PATH = oldPath
   }

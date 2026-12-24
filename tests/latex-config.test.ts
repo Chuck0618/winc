@@ -24,6 +24,7 @@ test("creates config for newest tex without modifying source files", async () =>
       root: "latest.tex",
       engine: "pdf",
       pdf: "latest.pdf",
+      viewer: "inline",
       args: defaultArgs,
     })
     const raw = await readFile(result.configPath, "utf8")
@@ -119,6 +120,7 @@ test("reads existing config without changing a single byte", async () => {
       root: "main.tex",
       engine: "xelatex",
       pdf: "custom.pdf",
+      viewer: "inline",
       args: [],
     })
     expect(second.config).toEqual(first.config)
@@ -138,6 +140,7 @@ test("accepts missing optional fields in memory without backfilling the file", a
       root: "main.tex",
       engine: "lualatex",
       pdf: "main.pdf",
+      viewer: "inline",
       args: defaultArgs,
     })
     expect(result.created).toBe(false)
@@ -231,4 +234,63 @@ test("rejects a configured PDF symlink whose real path escapes the project", asy
       expect(await readFile(path, "utf8")).toBe(raw)
     })
   })
+})
+
+test("generated config defaults viewer to inline", async () => {
+  await withTempDir(async (projectRoot) => {
+    await writeTex(projectRoot, "main.tex", 100)
+    const result = await ensureProjectConfig({ projectRoot, defaultEngine: "pdf" })
+    expect(result.config.viewer).toBe("inline")
+  })
+})
+
+test("generated viewer follows defaultViewer without changing the selection algorithm", async () => {
+  await withTempDir(async (projectRoot) => {
+    await writeTex(projectRoot, "old.tex", 100)
+    await writeTex(projectRoot, "latest.tex", 200)
+    const result = await ensureProjectConfig({
+      projectRoot,
+      defaultEngine: "pdf",
+      defaultViewer: "evince",
+    })
+    expect(result.config.root).toBe("latest.tex")
+    expect(result.config.viewer).toBe("evince")
+  })
+})
+
+test("existing viewer overrides defaultViewer without changing bytes", async () => {
+  await withTempDir(async (projectRoot) => {
+    await writeTex(projectRoot, "main.tex", 100)
+    const raw = '{"root":"main.tex","viewer":"evince"}\n'
+    const path = await writeRawConfig(projectRoot, raw)
+    const result = await ensureProjectConfig({
+      projectRoot,
+      defaultEngine: "pdf",
+      defaultViewer: "inline",
+    })
+    expect(result.config.viewer).toBe("evince")
+    expect(await readFile(path, "utf8")).toBe(raw)
+  })
+})
+
+test("missing viewer uses the default in memory without backfilling", async () => {
+  await withTempDir(async (projectRoot) => {
+    await writeTex(projectRoot, "main.tex", 100)
+    const raw = '{"root":"main.tex"}\n'
+    const path = await writeRawConfig(projectRoot, raw)
+    const result = await ensureProjectConfig({
+      projectRoot,
+      defaultEngine: "pdf",
+      defaultViewer: "evince",
+    })
+    expect(result.config.viewer).toBe("evince")
+    expect(await readFile(path, "utf8")).toBe(raw)
+  })
+})
+
+test("rejects null or unknown viewer without changing bytes", async () => {
+  for (const viewer of [null, "okular"]) {
+    const raw = JSON.stringify({ root: "main.tex", viewer })
+    await expectRawConfigRejection(raw, /viewer|inline|evince|unknown/i)
+  }
 })
