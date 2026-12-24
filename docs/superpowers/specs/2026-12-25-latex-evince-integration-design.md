@@ -43,7 +43,7 @@
 
 已有配置中的 `viewer` 优先于插件设置；已有配置字节不变。`viewer` 只接受 `inline` 或 `evince`，显式 `null` 和其他类型仍拒绝。
 
-Winc 清单的 build/watch/clean 命令额外传入 `--viewer ${setting:pdfViewer}`。新增 `evince-start` 与 `evince-stop` 两个仅命令面板使用的命令，不增加工具栏按钮。start/stop 只管理桥，不创建或修改项目配置。
+Winc 清单的 build/watch/clean 命令额外传入 `--viewer ${setting:pdfViewer}`。新增 `evince-start` 与 `evince-stop` 两个仅命令面板使用的命令，不增加工具栏按钮或 `.tex` 条件；它们不要求项目、当前文件、引擎或 viewer 参数，只管理桥，不创建或修改项目配置。
 
 ## 阅读路由
 
