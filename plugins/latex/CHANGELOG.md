@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.3.0
+
+- Add per-project `viewer: "inline" | "evince"` and the `pdfViewer` default setting.
+- Open Evince without waiting for the viewer's whole lifetime; inline behavior is unchanged.
+- Bundle the Python/Gio SyncTeX bridge and manage it without desktop autostart.
+- Add idempotent Evince start/stop commands with runtime locking and PID/script/start-time verification.
+- Use independent process groups for Evince and the bridge, serialize concurrent lifecycle changes, and preserve startup diagnostics for missing GI or Winc.
+- Reject invalid viewer values and preserve existing config bytes.
+- Document configuration, security, migration, and troubleshooting in English and Simplified Chinese.
+
+## 1.2.0
+
+- Add project-level `.winc/latex.json` for the root file, engine, PDF path, and latexmk arguments.
+- Create the config exclusively on first use without overwriting an existing file, choosing the newest modified `.tex` and preferring the current file on equal mtimes.
+- Never modify an existing config, including malformed or incomplete configs.
+- Move config preparation and process orchestration to a Bun helper; add the `bunPath` setting.
+- Build, watch, and clean now share the configured root; build and watch open the configured PDF in Winc.
+
 ## 1.1.1
 
 - Adopt the versioned plugin manifest and repository layout.

@@ -4,7 +4,7 @@
 
 **Goal:** 修改 `winc.latex`，首次运行自动生成以最新 `.tex` 为主入口的 `.winc/latex.json`，已有配置永不改写，并继续编译和打开 PDF。
 
-**Architecture:** Winc 清单继续提供按钮、菜单、保存和诊断匹配；Bun 辅助程序负责项目扫描、原子生成/只读加载配置、调用 latexmk 以及打开 PDF。项目配置保存主入口、引擎、PDF 和参数，插件级 `bunPath` 只负责定位运行时。
+**Architecture:** Winc 清单继续提供按钮、菜单、保存和诊断匹配；Bun 辅助程序负责项目扫描、排他生成/只读加载配置、调用 latexmk 以及打开 PDF。项目配置保存主入口、引擎、PDF 和参数，插件级 `bunPath` 只负责定位运行时。
 
 **Tech Stack:** Bun 1.5.0、TypeScript、Bun Test、Winc v1 声明式插件、latexmk、Xvfb/xdotool（GUI 验证）。
 
@@ -63,7 +63,7 @@ Expected: FAIL，原因是 `plugins/latex/scripts/config.ts` 尚不存在或导�
 
 - [ ] **Step 3: 实现配置生成与扫描**
 
-在 `config.ts` 实现 `ensureProjectConfig`：跳过 `.git`、`.winc`、`node_modules`、`dist`、`build`、`out` 和符号链接；按全局约束选择文件。使用 `mkdir(..., {recursive:true})` 和 `writeFile(..., {flag:"wx"})` 原子创建；`EEXIST` 时转入已有配置读取，不覆盖。
+在 `config.ts` 实现 `ensureProjectConfig`：跳过 `.git`、`.winc`、`node_modules`、`dist`、`build`、`out` 和符号链接；按全局约束选择文件。使用 `mkdir(..., {recursive:true})` 和 `writeFile(..., {flag:"wx"})` 排他创建；`EEXIST` 时转入已有配置读取，不覆盖。
 
 - [ ] **Step 4: 运行生成测试**
 
@@ -162,7 +162,7 @@ git commit -m "实现 LaTeX 项目配置驱动的编译监视与 PDF 打开"
 
 **Interfaces:**
 - 三个现有命令 ID 保持 `build-pdf`、`watch`、`clean`，按钮和菜单无需改目标。
-- 新增插件设置 `bunPath: string`，默认 `bun`；现有 `engine` 保持默认 `pdf`。
+- 新增插件设置 `bunPath: file`，默认 `~/.bun/bin/bun`；现有 `engine` 保持默认 `pdf`。
 - 插件版本升为 `1.2.0`。
 
 - [ ] **Step 1: 写清单接线失败测试**

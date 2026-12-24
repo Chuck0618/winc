@@ -95,13 +95,18 @@ bash /home/chuck/GitDir/winc/uninstall.sh    # 卸载（移除链接与自启、
 
 ## 官方 LaTeX 插件源码
 
-`plugins/latex/` 收录了 `gmk` 实际使用的官方 LaTeX 插件 1.1.1（`winc.latex`）完整目录，包含 `plugin.json`、中英文文案、图标、说明与许可证。
+`plugins/latex/` 收录了基于官方 1.1.1 修改的 LaTeX 插件 **1.3.0**（`winc.latex`）完整目录，包含项目配置、Bun 辅助程序、Evince 反向桥、声明式清单、中英文文案、图标、说明与许可证。
 
-插件本身不含可执行后端：Winc 读取声明式清单并启动 `latexmk`，编译成功后打开同目录的 PDF；`latexmk` 负责排版流程，Winc 内置预览负责阅读。命令展开、权限、错误解析、监视与清理的详细说明见 **`LATEX-PLUGIN.md`**。
+插件首次运行会生成项目级 `.winc/latex.json`，以最新修改的 `.tex` 为主入口；已有配置只读且字节不变。每个项目可用 `viewer: "inline"` 选择 Winc 内置预览，或用 `viewer: "evince"` 选择 Evince。Evince 模式由插件按需启动并管理反向跳转桥，无需桌面自启。`latexmk` 负责排版，Winc 或 Evince 负责阅读。详见 **`LATEX-PLUGIN.md`**。
 
 - 插件清单：[`plugins/latex/plugin.json`](plugins/latex/plugin.json)
-- 实现原理：[`LATEX-PLUGIN.md`](LATEX-PLUGIN.md)
-- 实际编译与 PDF 阅读截图：[`screenshots/gmk-latex-main-pdf.png`](screenshots/gmk-latex-main-pdf.png)
+- 实现原理与配置字段：[`LATEX-PLUGIN.md`](LATEX-PLUGIN.md)
+- 原版插件编译截图：[`screenshots/gmk-latex-main-pdf.png`](screenshots/gmk-latex-main-pdf.png)
+- 项目配置生成截图：[`screenshots/gmk-latex-project-config.png`](screenshots/gmk-latex-project-config.png)
+- 配置驱动编译与 PDF 阅读截图：[`screenshots/gmk-latex-project-pdf.png`](screenshots/gmk-latex-project-pdf.png)
+- 本机 Evince Ctrl+点击反向追踪验证：[`screenshots/evince-reverse-search.png`](screenshots/evince-reverse-search.png)
+- `gmk` 插件管理 Evince 的真实跳转：[`screenshots/gmk-evince-reverse-search.png`](screenshots/gmk-evince-reverse-search.png)
+- `gmk` 的 Evince 项目配置：[`screenshots/gmk-evince-viewer-config.png`](screenshots/gmk-evince-viewer-config.png)
 
 ## 一键编译：`.winc/run.json`
 
@@ -122,9 +127,9 @@ mkdir -p .winc && cp ~/GitDir/winc/run.json.example .winc/run.json
 winc/
 ├── README.md                          # 本文件：插件源码、两种策略与一键编译
 ├── LATEX.md                           # Winc LaTeX 工具详解（源码依据）
-├── LATEX-PLUGIN.md                    # 官方 LaTeX 插件实现原理
-├── plugins/latex/                     # 官方插件 1.1.1 完整源码目录
-├── screenshots/gmk-latex-main-pdf.png # 插件编译并打开 PDF 的验证截图
+├── LATEX-PLUGIN.md                    # 项目配置、inline/Evince 与后台桥实现原理
+├── plugins/latex/                     # 项目配置版插件 1.3.0 完整源码目录
+├── screenshots/                       # 原版与项目配置版的编译、PDF 和配置验证截图
 ├── run.json.example                   # .winc/run.json 模板（一键 latexmk 等）→ 复制到项目 .winc/run.json
 ├── config.json.example                # latex.path 等设置示例 → 复制到 ~/.config/winc/ 或项目 .winc/
 ├── bin/
@@ -141,3 +146,12 @@ winc/
 - 只想省心 → **策略 A**（内置分栏预览）。
 - 就想用 Atril/Evince 看 PDF → 装**策略 B**（反向自动；正向 `winc-forward` 手动）。
 - 两套可同时开：内置预览点击跳源码，外部阅读器的点击由桥跳源码，互不影响。
+
+## 仓库与同步
+
+本仓库同时维护两个远端：
+
+- 原 Git 服务：`Git:/home/git/winc`
+- GitHub：[`git@github.com:Chuck0618/winc.git`](https://github.com/Chuck0618/winc)
+
+功能分支的提交和说明书更新会同步推送到这两个远端。插件使用中英文说明、配置示例、安全边界与故障排查分别见 `plugins/latex/README.zh-CN.md`、`plugins/latex/README.md` 和 `LATEX-PLUGIN.md`。

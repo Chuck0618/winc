@@ -2,54 +2,82 @@
 
 [English](README.md) · 简体中文
 
-使用 `latexmk` 将 LaTeX 文档编译为 PDF，在文档改变时重新编译，以及清理辅助文件。本插件为工具插件，在命令
-面板、文件、标签与编辑区的右键菜单以及 `.tex` 文件的插件栏中提供命令，不提供快捷键。
+使用 `latexmk` 编译项目级 `.winc/latex.json` 中配置的 LaTeX 主入口，可选择 Winc 内置预览（inline）或 Evince 阅读 PDF，并支持监视重编、清理辅助文件和无需自启的 Evince 反向跳转。
 
 ## 所需程序
 
-本插件只启动 `latexmk`，再由它按需运行 TeX 引擎以及 BibTeX 或 Biber。请安装包含 latexmk 的 TeX 发行版：
+- Winc `0.3.978` 或更高版本。
+- Bun `1.5` 或更高版本。插件设置 `bunPath` 默认为 `~/.bun/bin/bun`（Winc 会展开 `~/`），也可写其他绝对路径，例如 `/home/gmk/.bun/bin/bun`。
+- `latexmk` 及包含所选引擎的 TeX 发行版。
+- 仅 Evince 模式需要 Linux、Evince、Python 3 与 Python GI/Gio。inline 模式不需要这些组件，也不会启动后台桥。
 
-- **macOS：** 安装 MacTeX，例如执行 `brew install --cask mactex-no-gui`。其中已包含 latexmk。
-- **Linux：** 使用发行版提供的 TeX Live，例如在 Debian 与 Ubuntu 上执行
-  `sudo apt install latexmk texlive-latex-extra`。XeLaTeX 还需要 `texlive-xetex`，LuaLaTeX 还需要
-  `texlive-luatex`。
-- **Windows：** 安装 tug.org/texlive 提供的 TeX Live，其中已包含 latexmk 及其所需的 Perl，或者安装 MiKTeX。
-  MiKTeX 中的 latexmk 需要 Perl，例如执行 `winget install StrawberryPerl.StrawberryPerl`。
+Bun 辅助程序按需启动 `latexmk`、`winc`、Evince 和随插件发布的 Python 反向跳转桥。请只安装和运行你信任的本插件源码。
+
+## 项目配置
+
+在 Winc 中打开项目目录后，首次执行任一 LaTeX 命令会创建 `.winc/latex.json`：
+
+```json
+{
+  "version": 1,
+  "root": "path/to/main.tex",
+  "engine": "pdf",
+  "pdf": "path/to/main.pdf",
+  "viewer": "inline",
+  "args": [
+    "-interaction=nonstopmode",
+    "-file-line-error",
+    "-synctex=1"
+  ]
+}
+```
+
+首次生成时，插件递归查找项目中的 `.tex` 文件，选择**修改时间最新**的文件作为 `root`。修改时间相同时优先当前打开的 `.tex`；仍并列时按相对路径字典序选择。`engine` 和 `viewer` 来自插件的 `engine`、`pdfViewer` 默认设置，`pdf` 默认由 `root` 换扩展名得到。把 `viewer` 改为 `evince` 即可使用 Evince 与反向跳转。
+
+扫描跳过 `.git`、`.winc`、`node_modules`、`dist`、`build`、`out` 和符号链接。没有 `.tex` 或未打开项目目录时不会创建配置。
+
+**已有 `.winc/latex.json` 绝不因运行插件而修改。** 插件不会格式化、修复、补齐或迁移它；配置无效时只报错。之后修改插件的默认引擎也不会覆盖项目配置。
+
+字段：
+
+| 字段 | 含义 |
+| ---- | ---- |
+| `root` | 必填，项目内的主 `.tex` 相对路径。 |
+| `engine` | `pdf`、`xelatex` 或 `lualatex`。 |
+| `pdf` | 项目内的 PDF 相对路径；省略时由 `root` 推导。 |
+| `viewer` | `inline` 或 `evince`；省略时读取插件默认设置，不回写文件。 |
+| `args` | build/watch 传给 latexmk 的参数字符串数组；省略时使用上图默认值。clean 不读取此字段。 |
+| `version` | 当前固定为 `1`。 |
 
 ## 命令
 
-| 命令 | 作用 |
+| 命令 | 行为 |
 | ---- | ---- |
-| LaTeX：编译 PDF | 保存全部文件，在后台于文件所在目录执行 `latexmk -<引擎> -interaction=nonstopmode -file-line-error -synctex=1 <文件>`。成功后在 Winc 中打开 PDF。 |
-| LaTeX：监视并重新编译 | 在终端中以 `-pvc -view=none` 执行同样的编译。文档或其使用的文件改变时，例如保存后，latexmk 会重新编译 PDF。按 Ctrl+C 停止。 |
-| LaTeX：清理辅助文件 | 在后台执行 `latexmk -c <文件>`，删除 latexmk 生成的 `.aux`、`.log` 等辅助文件，保留 PDF。 |
+| LaTeX：编译 PDF | 保存全部文档，在主文件目录编译；成功后用配置的 Winc inline 或 Evince 阅读器打开存在且完整的 PDF。 |
+| LaTeX：监视并重新编译 | 保存全部文档，以 `-pvc -view=none` 持续监视；已有有效 PDF 在配置的阅读器中立即打开，否则等首次生成的 PDF 完整且写入稳定后打开。 |
+| LaTeX：清理辅助文件 | 在主文件目录执行 `latexmk -c`，保留 PDF。 |
+| LaTeX：启用 Evince 反向跳转 | 启动或复用插件管理的单实例后台桥，不创建项目配置。 |
+| LaTeX：停用 Evince 反向跳转 | 核验 PID、脚本真实路径和启动标识后停止插件桥，不创建项目配置。 |
 
-**可用范围。** 这些命令适用于 `.tex` 文件，并位于文件、标签与编辑区的右键菜单中。`.tex` 文件的插件栏上还显示
-两个按钮：「编译 PDF」在编译成功后于 Winc 中打开 PDF，以及「监视并重新编译」。
+Evince 模式会在打开 PDF 前自动启用桥，因此不需要桌面自启。桥持续运行到执行停用命令或退出登录；重复编译不会重复启动。inline 模式不会启动桥。启停命令不依赖当前 TeX 文件，可随时使用。
 
-**监视。** 「监视并重新编译」不会另外启动 PDF 阅读器。请在 Winc 中打开 PDF，例如使用「编译 PDF」。Winc 会在
-文件改变后重新载入已打开的 PDF，因此预览会随每次编译更新。
+编译使用 `-file-line-error` 时，形如 `./main.tex:12: Undefined control sequence.` 的输出会成为编辑器诊断或终端链接。
 
-**问题。** 使用 `-file-line-error` 时，TeX 以 `./main.tex:12: Undefined control sequence.` 的形式报告错误。
-「编译 PDF」将这些错误作为诊断显示在相应文件中，再次运行时替换上一次的结果。在「监视并重新编译」的终端输出中，
-同样的行会成为链接。按住 ⌘（Windows 与 Linux 上为 Ctrl）点击即可打开文件并跳转到该行。
+## 安全与限制
 
-## 设置
+- `bunPath` 支持绝对路径，因此插件需要通用 `process` 权限。辅助程序会按配置直接启动 `latexmk`、`winc`、Evince 和 Python 桥；Winc 对 Bun 的审批不能限制其子进程。
+- `latexmk` 会读取项目中的 `latexmkrc` 或 `.latexmkrc` Perl 配置。只编译你信任的项目。
+- `root`、`pdf` 必须是项目内相对路径；插件拒绝绝对路径、`..` 越界，以及真实路径逃到项目外的主文件/PDF 符号链接。`.winc` 本身也不能是符号链接。
+- 首版只支持 latexmk，不支持任意编译命令或 Tectonic。
+- 默认在主文件所在目录编译。若 `args` 自定义 `-outdir` 等输出参数，请同时正确设置 `pdf`；clean 不推导自定义输出目录，需要手动清理该目录。
+- 本修改版只支持本机项目；SSH 远端项目的自动 PDF 打开请使用官方 1.1.1 插件。
+- `-c` 保留 PDF；`-C` 会删除 PDF 等最终产物，二者不要混淆。
 
-| 设置 | 可选值 | 默认值 |
-| ---- | ------ | ------ |
-| TeX 引擎 | pdfLaTeX、XeLaTeX、LuaLaTeX | pdfLaTeX |
+## 故障排查
 
-XeLaTeX 与 LuaLaTeX 支持 Unicode 文本和系统字体。编写中文、日文或韩文文档时，请选用其中之一，例如配合
-`ctex` 宏包使用。
-
-## 已知限制
-
-- 这些命令编译当前文件。文档分为多个文件时，请从主文件运行命令。本插件不识别 `% !TEX root` 注释。
-- 未定义的引用、过满的盒子等警告不作为诊断显示，因为 TeX 输出这类警告时不附带文件名。这些警告记录在 `.log`
-  文件中。
-- TeX 的输出每 79 个字符换行，因此路径较长的错误可能被拆成两行而无法识别。
-- 编译失败时不会打开 PDF，通知中显示输出的末尾部分。
-- latexmk 会读取文档所在目录中的 `latexmkrc` 或 `.latexmkrc` 文件。这类文件是由 latexmk 执行的 Perl 程序，
-  因此请只编译您信任的文档。
-- 在远程项目中，命令在远程主机上运行，远程主机须安装 TeX。
+- **没有生成 `.winc/latex.json`**：确认已打开项目目录、项目中存在 `.tex`，且当前用户可写项目根目录。已有配置不会被重建或修复。
+- **主入口选错**：首次生成按最新 mtime 选择；直接编辑 `root`，并同步调整 `pdf`。插件之后不会再改动该文件。
+- **Evince 没有打开**：确认 `viewer` 为 `evince`、Evince 在 PATH 中，并检查 `$XDG_STATE_HOME/winc/evince-backsearch.log`（默认 `~/.local/state/winc/evince-backsearch.log`）。
+- **Ctrl+点击没有跳转**：确认已生成 `.synctex.gz`，运行「启用 Evince 反向跳转」，并检查上述日志中的 `[jump]`。如果仍有桌面自启旧桥，请先停用旧桥，避免重复跳转。
+- **想完全停用后台桥**：运行「停用 Evince 反向跳转」。下次在 Evince 模式编译会按需重新启用；inline 模式不会启用。
+- **Bun 找不到**：把插件设置 `bunPath` 改为实际绝对路径；本机与 `gmk` 可用 `~/.bun/bin/bun`。

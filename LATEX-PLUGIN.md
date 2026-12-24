@@ -1,95 +1,117 @@
-# Winc 官方 LaTeX 插件：实现原理
+# Winc LaTeX 插件：实现原理与项目配置
 
-本仓库的 [`plugins/latex/`](plugins/latex/) 是 `gmk` 实际使用的 **Winc LaTeX 插件 1.1.1**（插件 ID：`winc.latex`）的完整插件目录。官方源码仓库为 [DEEIX-AI/winc-plugins](https://github.com/DEEIX-AI/winc-plugins)，插件位于其中的 `plugins/latex/`。
+本仓库的 [`plugins/latex/`](plugins/latex/) 是基于官方 `winc.latex` 1.1.1 修改的项目配置版插件，当前版本为 **1.3.0**。官方基础源码来自 [DEEIX-AI/winc-plugins](https://github.com/DEEIX-AI/winc-plugins) 的 `plugins/latex/`。
 
 ## 一句话原理
 
-**插件只负责声明“何时显示命令、怎样启动 latexmk、成功后打开哪个文件”；`latexmk` 负责编译，Winc 负责进程管理、错误解析和 PDF 阅读。**
+**Winc 清单负责界面与权限，Bun 辅助程序负责项目配置和进程调度，latexmk 负责编译，Winc 或 Evince 按项目配置负责 PDF 阅读。**
 
-它是纯声明式插件，没有自己的后台服务，也没有 TypeScript、Rust 或其他可执行程序。核心文件是 [`plugins/latex/plugin.json`](plugins/latex/plugin.json)。
+插件入口仍是声明式 `plugin.json`，但“扫描最新文件、生成 JSON、读取配置、计算 PDF 路径”不是声明式清单能完成的工作，因此由 [`scripts/latex.ts`](plugins/latex/scripts/latex.ts) 和它的辅助模块实现。
 
-## 目录各文件的作用
+## 源码结构
 
-| 文件 | 作用 |
+| 文件 | 职责 |
 |------|------|
-| `plugin.json` | 插件元数据、进程权限、编译命令、按钮、菜单和报错正则 |
-| `locales/en-US.json`、`locales/zh-CN.json` | 命令、按钮和设置项的中英文文案 |
+| `plugin.json` | 命令、按钮、菜单、设置、依赖、权限和诊断正则 |
+| `scripts/config.ts` | 扫描项目、首次排他生成配置、已有配置只读解析与校验 |
+| `scripts/runner.ts` | build/watch/clean、inline/Evince 阅读路由、CLI 参数解析 |
+| `scripts/bridge.ts` | Evince 桥的按需启动、单实例复用与身份核验停用 |
+| `scripts/evince_backsearch.py` | Evince/Atril SyncSource 监听和 `winc --goto` 跳转 |
+| `scripts/latex.ts` | Bun 可执行入口，把退出码交给 Winc |
+| `locales/*.json` | 插件、命令、设置和依赖的中英文文案 |
 | `icons/build.svg` | “编译 PDF”工具栏图标 |
-| `README.md`、`README.zh-CN.md` | 安装、使用和限制说明 |
-| `CHANGELOG.md` | 版本历史 |
-| `LICENSE` | 插件许可证 |
+| `README*.md`、`CHANGELOG.md`、`LICENSE` | 使用说明、版本历史与许可证 |
 
-## 启动与显示条件
+## 项目配置
 
-1. Winc 读取插件清单；用户启用插件并确认权限后，清单中的贡献项生效。
-2. `permissions` 只允许插件启动一个程序：`latexmk`。
-3. 命令、按钮和菜单都有 `when: { "extensions": ["tex"] }`，所以它们只在 `.tex` 文件上下文中出现。
-4. “编译 PDF”出现在插件工具栏、文件/标签/编辑区菜单和命令面板中。
-
-这里的权限不是任意 shell 权限。清单为编译命令设置了 `shell: false`，Winc 直接启动 `latexmk` 并逐项传递参数，不经过 shell 拼接。
-
-## 编译 PDF 的执行流程
-
-`build-pdf` 命令声明的关键字段如下：
+插件要求在 Winc 中打开项目目录。首次执行 build、watch 或 clean 时，会在项目根生成 `.winc/latex.json`：
 
 ```json
 {
-  "command": "latexmk",
+  "version": 1,
+  "root": "path/to/main.tex",
+  "engine": "pdf",
+  "pdf": "path/to/main.pdf",
+  "viewer": "inline",
   "args": [
-    "-${setting:engine}",
     "-interaction=nonstopmode",
     "-file-line-error",
-    "-synctex=1",
-    "./${file:name}"
-  ],
-  "cwd": "${file:dir}",
-  "in": "background",
-  "save": "all",
-  "output": {
-    "to": "open",
-    "path": "${file:dir}/${file:stem}.pdf"
-  },
-  "problemPattern": "build"
+    "-synctex=1"
+  ]
 }
 ```
 
-执行顺序：
+- `root`：项目内的主 `.tex` 相对路径，必须存在。
+- `engine`：`pdf`、`xelatex` 或 `lualatex`。
+- `pdf`：项目内的 PDF 相对路径；省略时由 `root` 换扩展名得到。
+- `viewer`：`inline` 或 `evince`；省略时只在内存中使用插件 `pdfViewer` 默认值。
+- `args`：latexmk 参数字符串数组。
+- `version`：当前固定为 `1`。
 
-1. **保存文件**：`save: "all"` 先保存全部打开的文档，避免编译旧内容。
-2. **替换变量**：`engine` 默认为 `pdf`，所以引擎参数为 `-pdf`；也可在插件设置中改为 `-xelatex` 或 `-lualatex`。
-3. **确定目录和输入文件**：在当前 `.tex` 文件所在目录运行，输入为 `./当前文件名`。本插件编译的是当前文件；多文件项目应从主文件执行。
-4. **后台编译**：Winc 启动 `latexmk`。`latexmk` 根据依赖关系自动重复调用 TeX 引擎，并按需运行 BibTeX/Biber，直到引用和交叉引用稳定。
-5. **解析错误**：`-file-line-error` 让 TeX 输出 `文件:行: 内容`；清单中的 `problemPatterns.build` 用正则把文件、行号和消息提取为 Winc 诊断。
-6. **生成同步数据**：`-synctex=1` 生成 `.synctex.gz`，供支持 SyncTeX 的预览功能使用。
-7. **打开 PDF**：只有命令成功后，Winc 才根据 `output` 打开同目录、同主文件名的 `.pdf`。例如 `main.tex` 对应 `main.pdf`。
+已有配置缺少可选字段时只在内存中补默认值，显式 `null` 仍按错误类型拒绝，不回写。未知字段、错误类型、非法引擎、绝对路径、`..` 越界及真实路径逃到项目外的主文件/PDF 符号链接都会被拒绝；`.winc` 本身也不能是符号链接。
 
-在本例中，对 `main.tex` 使用默认引擎时，实际命令等价于：
+## 首次生成怎样选主文件
 
-```bash
-cd /home/gmk/latex/minimal
-latexmk -pdf -interaction=nonstopmode -file-line-error -synctex=1 ./main.tex
-```
+1. 从 Winc 的 `${project:root}` 取得项目根，从 `${file:path}` 取得当前文件，从 `${setting:engine}` 和 `${setting:pdfViewer}` 取得默认引擎与阅读器。
+2. 递归查找 `.tex`，跳过 `.git`、`.winc`、`node_modules`、`dist`、`build`、`out` 和符号链接。
+3. 严格按 `mtimeMs` 选择最新文件；并列时优先当前 `.tex`，再按项目相对路径字典序。
+4. 根据 `root` 推导 `pdf`。
+5. 使用 `writeFile(..., { flag: "wx" })` 排他创建；如果并发运行中配置已被创建，就读取已有文件而不覆盖。`wx` 保证不覆盖，但不保证完整内容的原子发布；极端并发读者可能看到写入中的文件并报错，后续可用临时文件加硬链接改善。
 
-## 监视与清理
+没有 `.tex` 或项目目录不存在时直接报错，不创建 `.winc` 或配置文件。插件不按 `\documentclass` 猜测主文件，因为用户明确指定的是“最新修改的 `.tex`”。
 
-- **监视并重新编译**：在 Winc 终端中执行 `latexmk -pvc -view=none ...`。`latexmk` 监视依赖文件并自动重编；Winc 会重新载入已打开的 PDF。
-- **清理辅助文件**：执行 `latexmk -c ...`，删除辅助文件但保留 PDF。
-- `-c` 与 `-C` 不同：`-C` 会进一步删除 PDF 等最终产物，因此它不是“编译”命令。
+## 已有配置为什么不会被改
 
-## 插件不负责什么
+配置路径命中已有文件后，代码只执行读取、JSON 解析和校验。生成路径使用排他的 `wx` 写入，因此重复运行、并发运行、配置损坏或字段缺失都不会触发覆盖、格式化、修复或迁移。
 
-- **不负责 TeX 排版**：实际排版由 pdfLaTeX、XeLaTeX 或 LuaLaTeX 完成。
-- **不负责 PDF 渲染**：PDF 页面由 Winc 内置预览器显示，插件只在成功后发出打开文件的请求。
-- **不实现 SyncTeX 跳转**：插件只生成同步数据；预览和跳转由 Winc 内置功能或本仓库的外部阅读器桥完成。
-- **不自动寻找主文件**：它不识别 `% !TEX root`，多文件项目需从主文件运行。
-- **不替代 latexmk 的安全审查**：`latexmk` 可能读取并执行项目中的 `latexmkrc`/`.latexmkrc` Perl 配置，所以只应编译信任的文档。
+后续修改插件设置中的 `engine` 或 `pdfViewer`，只影响尚未创建配置的项目，以及已有配置**明确缺少对应字段**时的内存默认值；已有字段始终优先，且任何已有文件都不会被回写。
 
-## 与本仓库其他 LaTeX 路径的关系
+## 编译与 PDF 打开
 
-| 路径 | 触发方式 | 输出位置 | 阅读方式 |
-|------|----------|----------|----------|
-| 官方 LaTeX 插件 | “编译 PDF”按钮或命令 | 当前源文件目录 | 成功后由 Winc 打开项目 PDF |
-| Winc 内置 LaTeX 预览 | 打开预览或保存 | Winc 缓存目录 | 内置分栏预览 |
-| 本仓库 `run.json` 模板 | 运行配置 | 项目目录 | 可用于 Atril/Evince 与外部 SyncTeX 桥 |
+Winc 的三个编译命令 ID 保持 `build-pdf`、`watch`、`clean`，所以原按钮和菜单不变。它们都直接启动 `bunPath` 指定的 Bun，并把 action、项目根、当前文件、默认引擎和默认阅读器传给辅助程序。另有 `evince-start`、`evince-stop` 两个不带项目或 TeX 条件的命令，只管理桥且不创建配置。
 
-三条路径可以共存，但它们的触发方式和输出目录不要混淆。
+辅助程序从配置计算主文件目录和 PDF 绝对路径：
+
+- **build**：在主文件目录运行 `latexmk -<engine> <args> ./<主文件名>`。退出码为 0 且 PDF 存在并具有 `%PDF-` 头与 `%%EOF` 尾时才阅读；inline 运行 `winc <PDF绝对路径>`，Evince 模式先确保后台桥再启动 `evince <PDF绝对路径>`。失败或 PDF 缺失/不完整时两种阅读器都不打开。
+- **watch**：增加 `-pvc -view=none`，使用同一 viewer 路由。已有有效 PDF 立即打开；不存在时用 `fs.watch` 等待首次生成，并要求头部/尾部完整且大小与 mtime 在 75ms 稳定窗口中不变，再打开一次。分段写入或失败后留下的残缺 PDF 不会触发打开。
+- **clean**：运行 `latexmk -c -<engine> ./<主文件名>`，保留 PDF，不执行打开操作，也不读取自定义 `args` 或推导自定义输出目录。
+
+把主文件目录作为工作目录，使嵌套入口默认在同目录生成 PDF。若 `args` 使用 `-outdir` 等自定义输出位置，必须同时正确设置 `pdf`。
+
+`-file-line-error` 产生 `文件:行: 内容`，清单中的 `problemPatterns.build` 用正则把文件、行号和消息映射成 Winc 诊断。`-synctex=1` 只负责生成同步数据；PDF 渲染由 Winc 或 Evince 负责，反向 SyncTeX 跳转由插件随附的 Evince/Atril 桥负责。
+
+## 权限与安全
+
+- `bunPath` 默认为 `~/.bun/bin/bun`，Winc 会展开开头的 `~/`；`gmk` 也可显式使用 `/home/gmk/.bun/bin/bun`。
+- 因为运行时设置可以是绝对路径，清单声明通用 `process` 权限。
+- Bun 辅助程序会直接启动 latexmk，并按 viewer 启动 `winc` 或 Evince；Evince 模式还会启动 Python 桥。Winc 对 Bun 的审批不能限制这些子进程，所以只应安装和运行信任的本插件源码。
+- 配置不能指定任意编译程序或 shell 字符串；编译程序固定为 latexmk。
+- `latexmkrc` 是可执行 Perl 配置，只编译信任的项目。`args` 是有意提供的高级 latexmk 参数，不另做允许列表，它与 latexmkrc 一样属于受信任项目的一部分。
+- 本修改版只验证和支持本机项目；SSH 远端项目的自动 PDF 打开请使用官方 1.1.1 插件。Evince 桥只支持有 Python GI/Gio 的 Linux。
+
+## 与 Evince 反向追踪配合
+
+可以配合。默认 `args` 中的 `-synctex=1` 会在项目 PDF 旁生成 `.synctex.gz`。当 `viewer` 为 `evince` 时，插件在打开 PDF 前自动启动随插件发布的 `evince_backsearch.py`，无需桌面自启。Evince Ctrl+点击广播 `org.gnome.evince.Window.SyncSource`，桥执行 `winc --goto 文件:行`，跳回 Winc 源码。
+
+Evince 与后台桥都以 `detached: true` 的独立进程组运行，终端停止 Watch 不会顺带终止它们。后台桥通过 `$XDG_RUNTIME_DIR/winc-latex-evince-bridge.lock` 的文件锁保持单实例，元数据记录 PID、脚本 realpath 和进程启动时间。另一个 manager 锁串行化 start/stop，元数据只在内容未被其他进程替换时才清理，避免并发启动丢失有效服务。「停用 Evince 反向跳转」只在身份核验通过时向该 PID 发 SIGTERM；「启用」命令可恢复服务。inline 模式不会启动桥，start/stop 也不会创建或修改 `.winc/latex.json`。GI/Gio 缺失、Winc 缺失及其他早期启动错误会写入 `$XDG_STATE_HOME/winc/evince-backsearch.log`（默认 `~/.local/state/winc/evince-backsearch.log`），helper 的错误同时给出日志位置。
+
+2026-12-24 在本机以 Evince 48.5 做了真实点击验证：修改版 helper 编译隔离项目并生成 SyncTeX 数据，Evince 点击唯一标记后，桥日志新增 `/usr/bin/winc --goto /tmp/opencode/evince-winc-test/main.tex:8`，Winc 跳回对应源码行。截图见 [`screenshots/evince-reverse-search.png`](screenshots/evince-reverse-search.png)。
+
+2026-12-25 又在 `gmk` 以 **Evince 48.6 + Winc 0.3.1030 + 插件 1.3.0** 验证：Evince 模式由插件自动启动唯一后台桥，真实 Ctrl+点击跳到 `main.tex:8`；重复 Build 不增加桥，已有配置 SHA-256 不变。启停使用同一真实 CLI 入口验证；命令在清单中的注册由 Bun 测试和 Winc 原生检查覆盖，未把无窗口管理器环境中的命令面板自动化点击列为独立验证范围。截图见 [`screenshots/gmk-evince-reverse-search.png`](screenshots/gmk-evince-reverse-search.png) 与 [`screenshots/gmk-evince-viewer-config.png`](screenshots/gmk-evince-viewer-config.png)。
+
+版本边界：本机 Winc 是 0.2.991，实测的是 **helper + Winc CLI + Evince 桥**；本机旧版不能加载要求 Winc `>=0.3.978` 的 1.3.0 插件清单。如果要在本机直接使用修改版插件按钮，需要先升级 Winc。`gmk` 的 0.3.1030 已完成插件 GUI 验证。
+
+## 与其他 LaTeX 路径的关系
+
+| 路径 | 主入口来源 | 输出位置 | 阅读方式 |
+|------|------------|----------|----------|
+| 本项目配置版插件 | `.winc/latex.json` | 配置的项目内 PDF 路径 | Bun 调用 Winc 打开 |
+| Winc 内置 LaTeX 预览 | `% !TEX root` 等内置判定 | Winc 缓存目录 | 内置分栏预览 |
+| 本仓库 `run.json` 模板 | 运行配置中的固定命令 | 项目目录 | 可用于 Atril/Evince 与外部 SyncTeX 桥 |
+
+三条路径可以共存，但配置来源、输出目录和安全模型不要混淆。
+
+## 清理参数区别
+
+- `latexmk -c`：清理辅助文件，保留 PDF。
+- `latexmk -C`：进一步删除 PDF 等最终产物，不是编译命令。

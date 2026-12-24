@@ -1,0 +1,7 @@
+{
+  "name": "winc-latex-tools",
+  "private": true,
+  "scripts": {
+    "test": "bun test"
+  }
+}

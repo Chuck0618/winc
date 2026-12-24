@@ -1,16 +1,27 @@
 {
   "plugin.name": "LaTeX",
-  "plugin.description": "Build LaTeX documents to PDF with latexmk, rebuild them on every save, and clean auxiliary files.",
+  "plugin.description": "Build a project's configured LaTeX entry point with latexmk, read the PDF inline or in Evince, and manage Evince reverse search without autostart.",
 
   "setting.engine.title": "TeX engine",
-  "setting.engine.description": "The engine latexmk uses. XeLaTeX and LuaLaTeX handle Unicode text and system fonts, including Chinese, Japanese and Korean.",
+  "setting.engine.description": "The default engine written when a project's .winc/latex.json is first created. Existing project files take precedence and are never rewritten.",
   "setting.engine.pdf": "pdfLaTeX",
   "setting.engine.xelatex": "XeLaTeX",
   "setting.engine.lualatex": "LuaLaTeX",
+  "setting.pdfViewer.title": "PDF viewer",
+  "setting.pdfViewer.description": "Default viewer for newly created project configs or existing configs without a viewer field. The project's viewer value always wins and is never rewritten.",
+  "setting.pdfViewer.inline": "Winc inline preview",
+  "setting.pdfViewer.evince": "Evince with SyncTeX reverse search",
+  "setting.bunPath.title": "Bun executable",
+  "setting.bunPath.description": "Program name or absolute path of Bun 1.5 or later. The helper starts latexmk, winc, Evince, and the Python reverse-search bridge as needed.",
+
+  "require.bun": "Bun 1.5 or later is required to prepare and run the project-level LaTeX configuration.",
+  "require.latexmk": "latexmk and a TeX distribution are required to build LaTeX documents.",
 
   "command.buildPdf": "LaTeX: Build PDF",
   "command.watch": "LaTeX: Watch and Rebuild",
   "command.clean": "LaTeX: Clean Auxiliary Files",
+  "command.evinceStart": "LaTeX: Enable Evince Reverse Search",
+  "command.evinceStop": "LaTeX: Disable Evince Reverse Search",
 
   "button.buildPdf": "Build PDF",
   "button.watch": "Watch and Rebuild",

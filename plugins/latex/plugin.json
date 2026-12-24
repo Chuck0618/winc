@@ -5,10 +5,23 @@
   "license": "MIT",
   "id": "winc.latex",
   "name": "%plugin.name%",
-  "version": "1.1.1",
-  "winc": ">=0.2.713",
+  "version": "1.3.0",
+  "winc": ">=0.3.978",
   "description": "%plugin.description%",
-  "permissions": [{ "kind": "process", "command": "latexmk" }],
+  "permissions": ["process"],
+  "requires": [
+    {
+      "program": "${setting:bunPath}",
+      "fallback": "bun",
+      "message": "%require.bun%",
+      "url": "https://bun.sh/docs"
+    },
+    {
+      "program": "latexmk",
+      "message": "%require.latexmk%",
+      "url": "https://ctan.org/pkg/latexmk"
+    }
+  ],
   "problemPatterns": {
     "build": {
       "regexp": "^((?:[A-Za-z]:)?[^(:\\s][^:]*?\\.(?:tex|sty|cls|ltx|dtx|bib|bbl)):(\\d+): (.+)$",
@@ -27,6 +40,22 @@
         "options": ["pdf", "xelatex", "lualatex"],
         "optionLabels": ["%setting.engine.pdf%", "%setting.engine.xelatex%", "%setting.engine.lualatex%"],
         "default": "pdf"
+      },
+      {
+        "key": "pdfViewer",
+        "title": "%setting.pdfViewer.title%",
+        "description": "%setting.pdfViewer.description%",
+        "type": "choice",
+        "options": ["inline", "evince"],
+        "optionLabels": ["%setting.pdfViewer.inline%", "%setting.pdfViewer.evince%"],
+        "default": "inline"
+      },
+      {
+        "key": "bunPath",
+        "title": "%setting.bunPath.title%",
+        "description": "%setting.bunPath.description%",
+        "type": "file",
+        "default": "~/.bun/bin/bun"
       }
     ],
     "commands": [
@@ -34,18 +63,21 @@
         "id": "build-pdf",
         "title": "%command.buildPdf%",
         "shell": false,
-        "command": "latexmk",
+        "command": "${setting:bunPath}",
         "args": [
-          "-${setting:engine}",
-          "-interaction=nonstopmode",
-          "-file-line-error",
-          "-synctex=1",
-          "./${file:name}"
+          "${plugin:dir}/scripts/latex.ts",
+          "build",
+          "--project",
+          "${project:root}",
+          "--current",
+          "${file:path}",
+          "--engine",
+          "${setting:engine}",
+          "--viewer",
+          "${setting:pdfViewer}"
         ],
-        "cwd": "${file:dir}",
         "in": "background",
         "save": "all",
-        "output": { "to": "open", "path": "${file:dir}/${file:stem}.pdf" },
         "when": { "extensions": ["tex"] },
         "problemPattern": "build"
       },
@@ -53,17 +85,19 @@
         "id": "watch",
         "title": "%command.watch%",
         "shell": false,
-        "command": "latexmk",
+        "command": "${setting:bunPath}",
         "args": [
-          "-pvc",
-          "-view=none",
-          "-${setting:engine}",
-          "-interaction=nonstopmode",
-          "-file-line-error",
-          "-synctex=1",
-          "./${file:name}"
+          "${plugin:dir}/scripts/latex.ts",
+          "watch",
+          "--project",
+          "${project:root}",
+          "--current",
+          "${file:path}",
+          "--engine",
+          "${setting:engine}",
+          "--viewer",
+          "${setting:pdfViewer}"
         ],
-        "cwd": "${file:dir}",
         "in": "terminal",
         "save": "all",
         "when": { "extensions": ["tex"] },
@@ -73,11 +107,38 @@
         "id": "clean",
         "title": "%command.clean%",
         "shell": false,
-        "command": "latexmk",
-        "args": ["-c", "-${setting:engine}", "./${file:name}"],
-        "cwd": "${file:dir}",
+        "command": "${setting:bunPath}",
+        "args": [
+          "${plugin:dir}/scripts/latex.ts",
+          "clean",
+          "--project",
+          "${project:root}",
+          "--current",
+          "${file:path}",
+          "--engine",
+          "${setting:engine}",
+          "--viewer",
+          "${setting:pdfViewer}"
+        ],
         "in": "background",
-        "when": { "extensions": ["tex"] }
+        "when": { "extensions": ["tex"] },
+        "problemPattern": "build"
+      },
+      {
+        "id": "evince-start",
+        "title": "%command.evinceStart%",
+        "shell": false,
+        "command": "${setting:bunPath}",
+        "args": ["${plugin:dir}/scripts/latex.ts", "evince-start"],
+        "in": "background"
+      },
+      {
+        "id": "evince-stop",
+        "title": "%command.evinceStop%",
+        "shell": false,
+        "command": "${setting:bunPath}",
+        "args": ["${plugin:dir}/scripts/latex.ts", "evince-stop"],
+        "in": "background"
       }
     ],
     "buttons": [
