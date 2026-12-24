@@ -49,6 +49,8 @@ export async function withFakePrograms(
     checkPdf?: boolean
     evinceStayAlive?: boolean
     recordPgid?: boolean
+    includeEvince?: boolean
+    isolatedPath?: boolean
   },
   run: (programs: FakePrograms) => Promise<void>,
 ): Promise<void> {
@@ -63,6 +65,7 @@ export async function withFakePrograms(
   const pdfContents = options.pdfContents ?? "%PDF-1.4\n% fake\n%%EOF\n"
   const pdfChunks = options.pdfChunks
   const checkPdf = options.checkPdf === true
+  const includeEvince = options.includeEvince !== false
 
   const latexSource = `#!/usr/bin/env bun
 import { appendFile, mkdir, writeFile } from "node:fs/promises"
@@ -108,13 +111,16 @@ if (${options.evinceStayAlive === true}) await Bun.sleep(1000)
   const evince = join(bin, "evince")
   await writeFile(latexmk, latexSource)
   await writeFile(winc, wincSource)
-  await writeFile(evince, evinceSource)
   await chmod(latexmk, 0o755)
   await chmod(winc, 0o755)
-  await chmod(evince, 0o755)
+  if (includeEvince) {
+    await writeFile(evince, evinceSource)
+    await chmod(evince, 0o755)
+  }
 
   const oldPath = process.env.PATH ?? ""
-  process.env.PATH = `${bin}:${dirname(process.execPath)}:${oldPath}`
+  const executablePath = `${bin}:${dirname(process.execPath)}`
+  process.env.PATH = options.isolatedPath ? executablePath : `${executablePath}:${oldPath}`
   try {
     await run({ latexLog, wincLog, evinceLog })
   } finally {

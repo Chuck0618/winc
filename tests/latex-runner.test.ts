@@ -64,6 +64,30 @@ test("build uses root directory and opens configured pdf after success", async (
   })
 })
 
+test("inline build works when Evince is completely absent from PATH", async () => {
+  await withTempDir(async (projectRoot) => {
+    await writeTex(projectRoot, "main.tex", 100)
+    await writeProjectConfig(projectRoot, config("main.tex", "pdf", "main.pdf", "inline"))
+    const pdf = join(projectRoot, "main.pdf")
+
+    await withFakePrograms(
+      projectRoot,
+      { createPdf: pdf, includeEvince: false, isolatedPath: true },
+      async ({ wincLog, evinceLog }) => {
+        const ensureBridge = async () => {
+          throw new Error("inline must never start the Evince bridge")
+        }
+        expect(await runAction("build", { projectRoot, defaultEngine: "pdf" }, ensureBridge)).toBe(0)
+        expect(Bun.spawnSync(["/bin/sh", "-c", "command -v evince"], {
+          env: process.env,
+        }).exitCode).not.toBe(0)
+        expect((await readFakeLog(wincLog))[0]?.argv).toEqual([pdf])
+        expect(await Bun.file(evinceLog).exists()).toBe(false)
+      },
+    )
+  })
+})
+
 test("build failure does not open pdf", async () => {
   await withTempDir(async (projectRoot) => {
     await writeTex(projectRoot, "main.tex", 100)
