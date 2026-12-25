@@ -167,6 +167,20 @@
         ],
         "in": "background",
         "when": { "extensions": ["tex"], "platforms": ["linux"] }
+      },
+      {
+        "id": "open-pdf",
+        "title": "%command.openPdf%",
+        "shell": false,
+        "command": "${setting:bunPath}",
+        "args": [
+          "${plugin:dir}/scripts/latex.ts",
+          "open-pdf",
+          "--project",
+          "${project:root}"
+        ],
+        "in": "background",
+        "when": { "extensions": ["tex"] }
       }
     ],
     "buttons": [
@@ -197,6 +211,13 @@
         "title": "%button.forwardSearch%",
         "icon": "winc:launch",
         "when": { "extensions": ["tex"], "platforms": ["linux"] }
+      },
+      {
+        "command": "chuck.winc-latex.open-pdf",
+        "where": "toolbar",
+        "title": "%button.openPdf%",
+        "icon": "winc:preview",
+        "when": { "extensions": ["tex"] }
       }
     ],
     "menus": [
@@ -225,6 +246,11 @@
         "key": "f8",
         "language": "tex",
         "platforms": ["linux"]
+      },
+      {
+        "command": "chuck.winc-latex.open-pdf",
+        "key": "f9",
+        "language": "tex"
       }
     ]
   }

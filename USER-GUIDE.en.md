@@ -128,6 +128,7 @@ or
 | **LaTeX: Disable Evince Reverse Search** | Safely stop the reverse-search bridge. |
 | **LaTeX: Toggle Evince Reverse Search** | One click starts it, the next click stops it. |
 | **LaTeX: Forward Search to Evince** | Jump from the current LaTeX cursor position to the matching Evince PDF location. |
+| **LaTeX: Open/Jump to PDF** | Open or focus the project PDF without recompiling. |
 
 The most commonly used command is **Build PDF**. Use **Watch and Rebuild** when writing a longer document for automatic refresh.
 
@@ -138,6 +139,16 @@ The default shortcut is **`F8`** (Linux only, valid inside `.tex` files). A **Fo
 Place the cursor on the target line in a `.tex` file and press `F8`; Evince will jump to the corresponding PDF location.
 
 If `F8` conflicts with another binding, change it in Winc settings → **Keybindings** by searching for **LaTeX: Forward Search to Evince**.
+
+### Open/Jump to PDF shortcut
+
+The default shortcut is **`F9`**.
+
+- `inline` mode: opens the Winc built-in preview and jumps to the PDF.
+- `evince` mode: opens or focuses the PDF in Evince (starting the bridge if needed).
+- It does not trigger a recompile.
+
+If `F9` conflicts, change it in Keybindings by searching for **LaTeX: Open/Jump to PDF**.
 
 ---
 

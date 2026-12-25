@@ -186,8 +186,22 @@ async function runForwardSearch(
   return code
 }
 
+async function runOpenPdf(
+  projectRoot: string,
+  ensureBridge: typeof ensureEvinceBridge = ensureEvinceBridge,
+): Promise<number> {
+  const config = await readProjectConfig(projectRoot)
+  const pdfPath = resolve(projectRoot, config.pdf)
+  if (!(await validPdf(pdfPath))) {
+    console.error(`LaTeX: PDF not found or incomplete: ${pdfPath}`)
+    return 1
+  }
+  await openPdf(projectRoot, pdfPath, config.viewer, ensureBridge)
+  return 0
+}
+
 function usage(): string {
-  return "Usage: latex.ts <build|watch|clean> --project <directory> [--current <file>] --engine <pdf|xelatex|lualatex> [--viewer <inline|evince>]; or latex.ts <evince-start|evince-stop|evince-toggle>; or latex.ts forward --project <directory> --current <file> --line <line> [--column <column>]"
+  return "Usage: latex.ts <build|watch|clean|open-pdf> --project <directory> [--current <file>] --engine <pdf|xelatex|lualatex> [--viewer <inline|evince>]; or latex.ts <evince-start|evince-stop|evince-toggle>; or latex.ts forward --project <directory> --current <file> --line <line> [--column <column>]"
 }
 
 export async function main(argv: string[]): Promise<number> {
@@ -231,6 +245,18 @@ export async function main(argv: string[]): Promise<number> {
       if (!Number.isInteger(line) || line < 1) throw new Error(`Invalid --line\n${usage()}`)
       if (!Number.isInteger(column) || column < 1) throw new Error(`Invalid --column\n${usage()}`)
       return await runForwardSearch(projectRoot, currentFile, line, column)
+    }
+    if (action === "open-pdf") {
+      let projectRoot: string | undefined
+      for (let index = 3; index < argv.length; index += 2) {
+        const flag = argv[index]
+        const value = argv[index + 1]
+        if (value === undefined) throw new Error(`Missing value for ${flag}\n${usage()}`)
+        if (flag === "--project") projectRoot = value
+        else throw new Error(`Unknown argument: ${flag}\n${usage()}`)
+      }
+      if (projectRoot === undefined) throw new Error(`Missing --project\n${usage()}`)
+      return await runOpenPdf(projectRoot)
     }
     if (action !== "build" && action !== "watch" && action !== "clean") {
       throw new Error(usage())

@@ -60,6 +60,16 @@
     <text class="text label" x="30" y="21">正向搜索到 Evince</text>
   </g>
 
+  <!-- Button 5: Open/Jump to PDF -->
+  <g transform="translate(640, 58)">
+    <rect class="btn" width="130" height="32" rx="4" />
+    <svg x="10" y="8" width="16" height="16" viewBox="0 0 16 16">
+      <rect class="icon" x="2.5" y="2.5" width="11" height="11" rx="1" />
+      <path class="icon" d="M6 8l2 2 2-2M8 10V4" />
+    </svg>
+    <text class="text label" x="30" y="21">打开/跳转到 PDF</text>
+  </g>
+
   <!-- Legend -->
   <text class="text section" x="40" y="130">工具说明</text>
 
@@ -75,6 +85,9 @@
 
     <text class="text label" x="0" y="84">正向搜索到 Evince</text>
     <text class="text desc" x="150" y="84">按 F8 从当前光标位置跳转到 Evince PDF 对应处（仅 Linux/evince 模式）</text>
+
+    <text class="text label" x="0" y="112">打开/跳转到 PDF</text>
+    <text class="text desc" x="150" y="112">按 F9 打开或聚焦项目 PDF，不重新编译</text>
   </g>
 
   <!-- Other UI surfaces -->
@@ -88,6 +101,6 @@
     <text class="text desc" x="210" y="28">编译 PDF / 监视并重编 / 清理辅助文件</text>
 
     <text class="text label" x="0" y="56">单键快捷键</text>
-    <text class="text desc" x="110" y="56">F8 = 正向搜索到 Evince（Linux、.tex 文件内）</text>
+    <text class="text desc" x="110" y="56">F8 = 正向搜索到 Evince（Linux、.tex 文件内）；F9 = 打开/跳转到 PDF</text>
   </g>
 </svg>

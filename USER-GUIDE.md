@@ -128,6 +128,7 @@ my-paper/
 | LaTeX：停用 Evince 反向搜索 | LaTeX: Disable Evince Reverse Search | 安全停止反向跳转桥。 |
 | LaTeX：切换 Evince 反向跳转桥 | LaTeX: Toggle Evince Reverse Search | 点一下启动、再点一下停止。 |
 | LaTeX：正向搜索到 Evince | LaTeX: Forward Search to Evince | 从当前 LaTeX 光标位置跳转到 Evince PDF 对应处。 |
+| LaTeX：打开/跳转到 PDF | LaTeX: Open/Jump to PDF | 不编译，直接打开或聚焦项目 PDF。 |
 
 最常用的就是 **编译 PDF**；写长文档时可用 **监视并重编** 自动刷新。
 
@@ -138,6 +139,16 @@ my-paper/
 在 `.tex` 文件里把光标放到目标行，按一下 `F8`，Evince 就会跳转到 PDF 对应位置。
 
 如果 `F8` 冲突，可在 Winc 设置 → **Keybindings** 里搜索 **LaTeX：正向搜索到 Evince** 自行修改。
+
+### 打开/跳转到 PDF 快捷键
+
+默认快捷键为 **`F9`**。
+
+- `inline` 模式：打开 Winc 内置预览并跳转到 PDF。
+- `evince` 模式：打开/聚焦 Evince 中的 PDF（必要时启动桥）。
+- 不会触发重新编译。
+
+如果 `F9` 冲突，可在 Keybindings 里搜索 **LaTeX：打开/跳转到 PDF** 修改。
 
 ---
 

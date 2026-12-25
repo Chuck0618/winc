@@ -396,3 +396,27 @@ test("forward search rejects missing or invalid arguments", async () => {
     }
   })
 })
+
+test("open-pdf opens the configured pdf without running latexmk", async () => {
+  await withTempDir(async (projectRoot) => {
+    await writeTex(projectRoot, "main.tex", 100)
+    await writeProjectConfig(projectRoot, config("main.tex", "pdf", "main.pdf", "inline"))
+    const pdf = join(projectRoot, "main.pdf")
+    await writeFile(pdf, "%PDF-1.4\n% fake\n%%EOF\n")
+    const cli = resolve(import.meta.dir, "../plugins/latex/scripts/latex.ts")
+
+    await withFakePrograms(
+      projectRoot,
+      { includeEvince: false },
+      async ({ wincLog, latexLog }) => {
+        const child = Bun.spawn(
+          [process.execPath, cli, "open-pdf", "--project", projectRoot],
+          { env: process.env, stdout: "pipe", stderr: "pipe" },
+        )
+        expect(await child.exited).toBe(0)
+        expect((await readFakeLog(wincLog))[0]?.argv).toEqual([pdf])
+        expect(await readFakeLog(latexLog)).toEqual([])
+      },
+    )
+  })
+})

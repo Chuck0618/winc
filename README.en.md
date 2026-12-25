@@ -273,6 +273,16 @@ In `evince` mode, press **`F8`** to jump from the current cursor position in the
 
 If `F8` conflicts with another shortcut, change it in Winc settings → **Keybindings**.
 
+### Open/Jump to PDF
+
+The toolbar now has an **Open/Jump to PDF** button, with the default shortcut **`F9`**.
+
+- `inline` mode: opens the Winc built-in preview and jumps to the project PDF.
+- `evince` mode: opens or focuses the project PDF in Evince (starting the bridge if needed).
+- It does not recompile; it only opens or focuses the existing PDF.
+
+If `F9` conflicts, change it in Winc settings → **Keybindings**.
+
 ### How the Bridge Works
 
 - Python script `plugins/latex/scripts/evince_backsearch.py` listens to the Evince/Atril D-Bus `SyncSource` signal.

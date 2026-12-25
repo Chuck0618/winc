@@ -274,6 +274,16 @@ winc plugin check ~/.config/winc/plugins/chuck.winc-latex
 
 如果 `F8` 与其他快捷键冲突，可在 Winc 设置 → **Keybindings** 中修改。
 
+### 打开/跳转到 PDF
+
+工具栏新增 **打开/跳转到 PDF** 按钮，默认快捷键 **`F9`**。
+
+- `inline` 模式：打开 Winc 内置预览并跳转到项目 PDF。
+- `evince` 模式：打开/聚焦 Evince 中的项目 PDF（必要时启动反向跳转桥）。
+- 不重新编译，只打开或聚焦已有 PDF。
+
+如果 `F9` 冲突，可在 Winc 设置 → **Keybindings** 中修改。
+
 ### 桥的运行机制
 
 - Python 脚本 `plugins/latex/scripts/evince_backsearch.py` 监听 Evince/Atril 的 D-Bus `SyncSource` 信号。
