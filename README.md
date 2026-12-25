@@ -52,6 +52,18 @@ python3 -c "import gi; gi.require_version('Gio','2.0')" && echo "python3-gi OK"
 - 插件中文说明：[`plugins/latex/README.zh-CN.md`](plugins/latex/README.zh-CN.md)
 - 插件英文说明：[`plugins/latex/README.md`](plugins/latex/README.md)
 
+### 快速上手动画
+
+以下 GIF 在 `gmk` 的真实 Winc 0.3.1030 + 插件 1.3.0 环境下捕获，每帧都是真实截图：
+
+**Inline 模式：打开项目 → Build PDF → 生成配置 → 内置预览**
+
+![LaTeX inline 使用流程](screenshots/latex-inline-flow.gif)
+
+**Evince 模式：配置 viewer: evince → Build PDF → 自动打开 Evince → Ctrl+点击跳回源码**
+
+![LaTeX Evince 反向跳转流程](screenshots/latex-evince-flow.gif)
+
 ### 插件验证截图
 
 - 原版插件编译截图：[`screenshots/gmk-latex-main-pdf.png`](screenshots/gmk-latex-main-pdf.png)
