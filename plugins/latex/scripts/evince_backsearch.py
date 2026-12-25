@@ -44,6 +44,29 @@ def build_command(uri, line, col):
     return [win, path]
 
 
+def _kdotool_activate(kdotool, wid):
+    """Activate a window, working around KWin focus-stealing prevention."""
+    import subprocess
+    # 1. Mark as demanding attention so KWin is more likely to allow activation.
+    subprocess.run(
+        [kdotool, "windowstate", "--add", "DEMANDS_ATTENTION", wid],
+        capture_output=True,
+        timeout=2,
+    )
+    # 2. Raise to the top of the stacking order.
+    subprocess.run(
+        [kdotool, "windowraise", wid],
+        capture_output=True,
+        timeout=2,
+    )
+    # 3. Activate it.
+    subprocess.run(
+        [kdotool, "windowactivate", wid],
+        capture_output=True,
+        timeout=2,
+    )
+
+
 def focus_winc_window(source_path):
     """Raise and focus the Winc window showing the given source file."""
     kdotool = shutil.which("kdotool")
@@ -71,11 +94,7 @@ def focus_winc_window(source_path):
                 timeout=2,
             ).stdout.strip()
             if basename in title or project in title:
-                subprocess.run(
-                    [kdotool, "windowactivate", wid],
-                    capture_output=True,
-                    timeout=2,
-                )
+                _kdotool_activate(kdotool, wid)
                 print(f"[focus] activated Winc window {wid} ({title})", flush=True)
                 return
             if fallback is None:
@@ -83,11 +102,7 @@ def focus_winc_window(source_path):
         # No title match: raise the first Winc window as a best effort.
         if fallback is not None:
             wid, title = fallback
-            subprocess.run(
-                [kdotool, "windowactivate", wid],
-                capture_output=True,
-                timeout=2,
-            )
+            _kdotool_activate(kdotool, wid)
             print(f"[focus] activated fallback Winc window {wid} ({title})", flush=True)
     except Exception as error:
         print(f"[warn] could not focus Winc window: {error}", file=sys.stderr, flush=True)
