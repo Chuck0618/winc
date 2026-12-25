@@ -270,9 +270,9 @@ function formatArgs(args: string[]): string {
 }
 
 function formatConfigContent(config: ProjectConfig): string {
-  return `// .winc/latex.json — winc.latex 项目配置
+  return `// .winc/latex.json — chuck.winc-latex 项目配置
 //
-// 本文件由 winc.latex 插件在首次编译时自动生成，之后插件只读取、不修改。
+// 本文件由 chuck.winc-latex 插件在首次编译时自动生成，之后插件只读取、不修改。
 // 你可以：
 //   • 修改字段值
 //   • 添加 // 或 /* */ 注释

@@ -111,13 +111,13 @@ cd winc
 
 ```bash
 mkdir -p ~/.config/winc/plugins
-cp -r plugins/latex ~/.config/winc/plugins/winc.latex
+cp -r plugins/latex ~/.config/winc/plugins/chuck.winc-latex
 ```
 
 ### 3. 验证插件
 
 ```bash
-winc plugin check ~/.config/winc/plugins/winc.latex
+winc plugin check ~/.config/winc/plugins/chuck.winc-latex
 ```
 
 期望输出：
@@ -134,7 +134,7 @@ winc plugin check ~/.config/winc/plugins/winc.latex
 {
   "plugins": {
     "settings": {
-      "winc.latex": {
+      "chuck.winc-latex": {
         "bunPath": "/usr/bin/bun"
       }
     }
@@ -146,7 +146,7 @@ winc plugin check ~/.config/winc/plugins/winc.latex
 
 ### 5. 启用插件
 
-打开 Winc → **Settings → Plugins**，确认 `winc.latex` 已启用。
+打开 Winc → **Settings → Plugins**，确认 `chuck.winc-latex` 已启用。
 首次运行插件命令时，Winc 会请求 `process` 权限，请点击同意；插件需要该权限才能启动 `latexmk`、`winc`、Evince 及 Python 桥。
 
 ---
@@ -181,7 +181,7 @@ winc plugin check ~/.config/winc/plugins/winc.latex
 > 提示：该文件支持 `//` 单行和 `/* */` 块注释；插件读取时会忽略注释，且**不会**改写文件。你可以放心添加说明。
 
 ```jsonc
-// .winc/latex.json — winc.latex 项目配置
+// .winc/latex.json — chuck.winc-latex 项目配置
 {
   // 主 .tex 文件相对路径
   "version": 1,

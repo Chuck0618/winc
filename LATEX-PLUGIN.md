@@ -1,6 +1,6 @@
 # Winc LaTeX 插件：实现原理与项目配置
 
-本仓库的 [`plugins/latex/`](plugins/latex/) 是基于官方 `winc.latex` 1.1.1 修改的项目配置版插件，当前版本为 **1.3.0**。官方基础源码来自 [DEEIX-AI/winc-plugins](https://github.com/DEEIX-AI/winc-plugins) 的 `plugins/latex/`。
+本仓库的 [`plugins/latex/`](plugins/latex/) 是基于官方 `winc.latex` 1.1.1 修改的项目配置版插件，当前版本为 **1.3.0**，插件标识为 **`chuck.winc-latex`**，以避免与官方 `winc.latex` 冲突。官方基础源码来自 [DEEIX-AI/winc-plugins](https://github.com/DEEIX-AI/winc-plugins) 的 `plugins/latex/`。
 
 ## 一句话原理
 

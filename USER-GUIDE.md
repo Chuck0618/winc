@@ -25,20 +25,20 @@
 
 ```bash
 mkdir -p ~/.config/winc/plugins
-cp -r /path/to/winc/plugins/latex ~/.config/winc/plugins/winc.latex
+cp -r /path/to/winc/plugins/latex ~/.config/winc/plugins/chuck.winc-latex
 ```
 
 ### 2. 验证插件清单
 
 ```bash
-winc plugin check ~/.config/winc/plugins/winc.latex
+winc plugin check ~/.config/winc/plugins/chuck.winc-latex
 ```
 
 看到 `0 errors, 0 warnings` 表示清单有效。
 
 ### 3. 在 Winc 里启用
 
-打开 Winc → **Settings → Plugins**，找到 `winc.latex`，勾选启用。
+打开 Winc → **Settings → Plugins**，找到 `chuck.winc-latex`，勾选启用。
 
 首次运行插件命令时，Winc 会弹出 `process` 权限请求，请允许；插件需要启动 `latexmk`、阅读器和反向跳转桥。
 
@@ -188,7 +188,7 @@ my-paper/
 
 ### 1. 命令面板找不到 LaTeX 命令
 
-- 确认插件已启用（Settings → Plugins → `winc.latex`）。
+- 确认插件已启用（Settings → Plugins → `chuck.winc-latex`）。
 - 确认当前打开的是**项目目录**，不是单个文件。
 - 确认当前活动文件是 `.tex` 文件（命令的 `when` 条件限制扩展名）。
 
@@ -231,7 +231,7 @@ my-paper/
   - `~/.bun/bin/bun`（官方 install 默认）
   - `/usr/bin/bun`（包管理器安装）
   - `/opt/bun/bin/bun`
-- 在 Winc 设置里把 `winc.latex` 的 `bunPath` 改成实际绝对路径，例如 `/usr/bin/bun`。
+- 在 Winc 设置里把 `chuck.winc-latex` 的 `bunPath` 改成实际绝对路径，例如 `/usr/bin/bun`。
 
 ### 6. 我想从 inline 切换到 evince
 
@@ -254,7 +254,7 @@ my-paper/
 ## 卸载插件
 
 ```bash
-rm -rf ~/.config/winc/plugins/winc.latex
+rm -rf ~/.config/winc/plugins/chuck.winc-latex
 ```
 
 然后重启 Winc。项目里的 `.winc/latex.json` 不会被删除，可以保留或手动清理。
