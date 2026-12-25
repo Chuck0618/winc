@@ -5,6 +5,7 @@ import {
   defaultBridgeOptions,
   ensureEvinceBridge,
   stopEvinceBridge,
+  toggleEvinceBridge,
   type BridgeOptions,
 } from "../plugins/latex/scripts/bridge"
 import { withTempDir } from "./latex-helpers"
@@ -244,6 +245,44 @@ test("CLI evince start and stop need no project or engine arguments", async () =
     const cli = resolve(import.meta.dir, "../plugins/latex/scripts/latex.ts")
     for (const action of ["evince-start", "evince-stop"]) {
       const child = Bun.spawn([process.execPath, cli, action], {
+        env: {
+          ...process.env,
+          XDG_RUNTIME_DIR: options.runtimeDir,
+          XDG_STATE_HOME: options.stateDir,
+        },
+        stdout: "pipe",
+        stderr: "pipe",
+      })
+      expect(await child.exited).toBe(0)
+    }
+  })
+})
+
+test("toggle starts a stopped bridge and stops a running bridge", async () => {
+  await withBridgeOptions(async (options) => {
+    const raw = '{"root":"main.tex"}\n'
+    const configPath = join(options.stateDir, "..", ".winc", "latex.json")
+    await mkdir(join(options.stateDir, "..", ".winc"), { recursive: true })
+    await writeFile(configPath, raw)
+
+    const first = await toggleEvinceBridge(options)
+    expect(first.started).toBe(true)
+    expect(first.pid).toBeGreaterThan(0)
+    assertAlive(first.pid!)
+
+    const second = await toggleEvinceBridge(options)
+    expect(second.started).toBe(false)
+    expect(second.pid).toBeUndefined()
+
+    expect(await readFile(configPath, "utf8")).toBe(raw)
+  })
+})
+
+test("CLI evince toggle needs no project or engine arguments", async () => {
+  await withBridgeOptions(async (options) => {
+    const cli = resolve(import.meta.dir, "../plugins/latex/scripts/latex.ts")
+    for (let index = 0; index < 2; index++) {
+      const child = Bun.spawn([process.execPath, cli, "evince-toggle"], {
         env: {
           ...process.env,
           XDG_RUNTIME_DIR: options.runtimeDir,

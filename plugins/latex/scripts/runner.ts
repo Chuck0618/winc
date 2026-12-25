@@ -1,9 +1,10 @@
 import { watch } from "node:fs"
 import { mkdir, stat } from "node:fs/promises"
 import { basename, dirname, resolve } from "node:path"
-import { ensureEvinceBridge, stopEvinceBridge } from "./bridge"
+import { ensureEvinceBridge, stopEvinceBridge, toggleEvinceBridge } from "./bridge"
 import {
   ensureProjectConfig,
+  readProjectConfig,
   type Engine,
   type EnsureInput,
   type ProjectConfig,
@@ -160,23 +161,76 @@ export async function runAction(
   }
 }
 
+async function runForwardSearch(
+  projectRoot: string,
+  currentFile: string,
+  line: number,
+  column: number,
+): Promise<number> {
+  const config = await readProjectConfig(projectRoot)
+  const pdfPath = resolve(projectRoot, config.pdf)
+  const texPath = resolve(currentFile)
+  const scriptPath = resolve(import.meta.dir, "evince_backsearch.py")
+  const child = Bun.spawn(
+    ["python3", scriptPath, "--forward", pdfPath, texPath, String(line), String(column)],
+    {
+      env: process.env,
+      stdout: "inherit",
+      stderr: "inherit",
+    },
+  )
+  const code = await child.exited
+  if (code !== 0) {
+    console.error(`LaTeX: forward search to Evince failed (exit ${code})`)
+  }
+  return code
+}
+
 function usage(): string {
-  return "Usage: latex.ts <build|watch|clean> --project <directory> [--current <file>] --engine <pdf|xelatex|lualatex> [--viewer <inline|evince>]; or latex.ts <evince-start|evince-stop>"
+  return "Usage: latex.ts <build|watch|clean> --project <directory> [--current <file>] --engine <pdf|xelatex|lualatex> [--viewer <inline|evince>]; or latex.ts <evince-start|evince-stop|evince-toggle>; or latex.ts forward --project <directory> --current <file> --line <line> [--column <column>]"
 }
 
 export async function main(argv: string[]): Promise<number> {
   try {
     const action = argv[2]
-    if (action === "evince-start" || action === "evince-stop") {
+    if (action === "evince-start" || action === "evince-stop" || action === "evince-toggle") {
       if (argv.length !== 3) throw new Error(usage())
       if (action === "evince-start") {
         const bridge = await ensureEvinceBridge()
         console.log(`Evince reverse-search bridge running as PID ${bridge.pid}`)
-      } else {
+      } else if (action === "evince-stop") {
         const stopped = await stopEvinceBridge()
         console.log(stopped ? "Evince reverse-search bridge stopped" : "Evince reverse-search bridge was not running")
+      } else {
+        const result = await toggleEvinceBridge()
+        console.log(
+          result.started
+            ? `Evince reverse-search bridge started (PID ${result.pid})`
+            : "Evince reverse-search bridge stopped",
+        )
       }
       return 0
+    }
+    if (action === "forward") {
+      let projectRoot: string | undefined
+      let currentFile: string | undefined
+      let line: number | undefined
+      let column = 1
+      for (let index = 3; index < argv.length; index += 2) {
+        const flag = argv[index]
+        const value = argv[index + 1]
+        if (value === undefined) throw new Error(`Missing value for ${flag}\n${usage()}`)
+        if (flag === "--project") projectRoot = value
+        else if (flag === "--current") currentFile = value
+        else if (flag === "--line") line = Number(value)
+        else if (flag === "--column") column = Number(value)
+        else throw new Error(`Unknown argument: ${flag}\n${usage()}`)
+      }
+      if (projectRoot === undefined) throw new Error(`Missing --project\n${usage()}`)
+      if (currentFile === undefined) throw new Error(`Missing --current\n${usage()}`)
+      if (!Number.isInteger(line) || line < 1) throw new Error(`Invalid --line\n${usage()}`)
+      if (!Number.isInteger(column) || column < 1) throw new Error(`Invalid --column\n${usage()}`)
+      return await runForwardSearch(projectRoot, currentFile, line, column)
     }
     if (action !== "build" && action !== "watch" && action !== "clean") {
       throw new Error(usage())

@@ -259,6 +259,19 @@ When `viewer` is `evince`, the plugin manages the bridge automatically; you can 
 |---------|--------|
 | **LaTeX: Enable Evince Reverse Search** | Start or reuse the singleton bridge. |
 | **LaTeX: Disable Evince Reverse Search** | Stop the bridge after verifying PID, script realpath, and process start time. |
+| **LaTeX: Toggle Evince Reverse Search** | One click starts it, the next click stops it; the toolbar exposes the same button. |
+
+> Note: Winc's declarative plugin manifest does not currently support dynamic "pressed/released" button states, so the toolbar button's appearance does not change. The output notification or log tells you whether the bridge was started or stopped.
+
+### Forward Search (Source → Evince PDF)
+
+In `evince` mode, press `Ctrl+Shift+P` and run **LaTeX: Forward Search to Evince** to jump from the current cursor position in the LaTeX source to the matching location in the Evince PDF. The command:
+
+1. Reads `.winc/latex.json` to find the project PDF.
+2. Calls Evince's `SyncView` method over D-Bus.
+3. Works with both Evince 49+ `org.gnome.Evince.Daemon` and the older `org.gnome.evince.Daemon`.
+
+You can also bind a keyboard shortcut to `LaTeX: Forward Search to Evince` for one-key jumps.
 
 ### How the Bridge Works
 

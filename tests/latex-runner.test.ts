@@ -331,3 +331,68 @@ test("invalid action or missing project returns nonzero without running latexmk"
     })
   })
 })
+
+test("forward search invokes the python bridge with pdf, tex, line and column", async () => {
+  await withTempDir(async (projectRoot) => {
+    await writeTex(projectRoot, "main.tex", 100)
+    await writeProjectConfig(projectRoot, config("main.tex", "pdf", "main.pdf", "evince"))
+    const pdf = join(projectRoot, "main.pdf")
+    await writeFile(pdf, "%PDF-1.4\n% fake\n%%EOF\n")
+    const cli = resolve(import.meta.dir, "../plugins/latex/scripts/latex.ts")
+
+    await withFakePrograms(
+      projectRoot,
+      { includePython: true, includeEvince: false },
+      async ({ pythonLog }) => {
+        const child = Bun.spawn(
+          [
+            process.execPath,
+            cli,
+            "forward",
+            "--project",
+            projectRoot,
+            "--current",
+            join(projectRoot, "main.tex"),
+            "--line",
+            "8",
+            "--column",
+            "3",
+          ],
+          { env: process.env, stdout: "pipe", stderr: "pipe" },
+        )
+        expect(await child.exited).toBe(0)
+        const records = await readFakeLog(pythonLog!)
+        expect(records.length).toBe(1)
+        expect(records[0]?.argv.slice(-5)).toEqual([
+          "--forward",
+          pdf,
+          join(projectRoot, "main.tex"),
+          "8",
+          "3",
+        ])
+      },
+    )
+  })
+})
+
+test("forward search rejects missing or invalid arguments", async () => {
+  await withTempDir(async (projectRoot) => {
+    await writeTex(projectRoot, "main.tex", 100)
+    await writeProjectConfig(projectRoot, config("main.tex", "pdf", "main.pdf", "evince"))
+    const cli = resolve(import.meta.dir, "../plugins/latex/scripts/latex.ts")
+
+    const cases = [
+      ["forward", "--project", projectRoot, "--current", join(projectRoot, "main.tex")],
+      ["forward", "--project", projectRoot, "--line", "8"],
+      ["forward", "--project", projectRoot, "--current", join(projectRoot, "main.tex"), "--line", "0"],
+    ]
+    for (const args of cases) {
+      const child = Bun.spawn([process.execPath, cli, ...args], {
+        env: process.env,
+        stdout: "pipe",
+        stderr: "pipe",
+      })
+      expect(await child.exited).not.toBe(0)
+    }
+  })
+})

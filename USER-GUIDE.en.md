@@ -112,6 +112,8 @@ or
 ![Evince reverse-search flow](screenshots/latex-evince-flow.gif)
 
 > If nothing happens on click, check that the bridge is running by running **LaTeX: Enable Evince Reverse Search** from the command palette.
+>
+> You can also use the toolbar **Toggle Evince Reverse Search** button: one click turns it on, the next turns it off.
 
 ---
 
@@ -124,8 +126,14 @@ or
 | **LaTeX: Clean Auxiliary Files** | Remove `.aux`, `.log`, `.synctex.gz`, etc., while keeping the PDF. |
 | **LaTeX: Enable Evince Reverse Search** | Manually start the Evince reverse-search bridge. |
 | **LaTeX: Disable Evince Reverse Search** | Safely stop the reverse-search bridge. |
+| **LaTeX: Toggle Evince Reverse Search** | One click starts it, the next click stops it. |
+| **LaTeX: Forward Search to Evince** | Jump from the current LaTeX cursor position to the matching Evince PDF location. |
 
 The most commonly used command is **Build PDF**. Use **Watch and Rebuild** when writing a longer document for automatic refresh.
+
+### Binding a shortcut to forward search
+
+Open Winc settings → **Keybindings**, search for **LaTeX: Forward Search to Evince**, and bind a shortcut you like (for example `Ctrl+Alt+F`). Then, while editing a `.tex` file, press that shortcut to jump straight to the corresponding Evince location.
 
 ---
 

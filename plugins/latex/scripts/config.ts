@@ -192,6 +192,15 @@ async function readExistingConfig(
   }
 }
 
+export async function readProjectConfig(projectRoot: string): Promise<ProjectConfig> {
+  const configPath = join(projectRoot, ".winc", "latex.json")
+  const raw = await readFile(configPath, "utf8").catch(() => {
+    throw new Error(`LaTeX project config not found: ${configPath}`)
+  })
+  const result = await readExistingConfig(raw, { projectRoot, defaultEngine: "pdf" }, configPath)
+  return result.config
+}
+
 export async function ensureProjectConfig(input: EnsureInput): Promise<EnsuredConfig> {
   const metadata = await stat(input.projectRoot).catch(() => {
     throw new Error(`LaTeX project directory does not exist: ${input.projectRoot}`)

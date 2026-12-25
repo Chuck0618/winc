@@ -14,10 +14,10 @@
 |------|------|
 | `plugin.json` | 命令、按钮、菜单、设置、依赖、权限和诊断正则 |
 | `scripts/config.ts` | 扫描项目、首次排他生成配置、已有配置只读解析与校验（支持 JSONC 注释） |
-| `scripts/runner.ts` | build/watch/clean、inline/Evince 阅读路由、CLI 参数解析 |
+| `scripts/runner.ts` | build/watch/clean、inline/Evince 阅读路由、正向搜索、CLI 参数解析 |
 | `scripts/jsonc.ts` | 安全剥离 `//` 与 `/* */` 注释，尊重字符串转义 |
-| `scripts/bridge.ts` | Evince 桥的按需启动、单实例复用与身份核验停用 |
-| `scripts/evince_backsearch.py` | Evince/Atril SyncSource 监听和 `winc --goto` 跳转 |
+| `scripts/bridge.ts` | Evince 桥的按需启动、单实例复用、切换与身份核验停用 |
+| `scripts/evince_backsearch.py` | Evince/Atril SyncSource 监听、`winc --goto` 跳转，以及 Evince `SyncView` 正向搜索 |
 | `scripts/latex.ts` | Bun 可执行入口，把退出码交给 Winc |
 | `locales/*.json` | 插件、命令、设置和依赖的中英文文案 |
 | `icons/build.svg` | “编译 PDF”工具栏图标 |
@@ -93,6 +93,10 @@ Winc 的三个编译命令 ID 保持 `build-pdf`、`watch`、`clean`，所以原
 ## 与 Evince 反向追踪配合
 
 可以配合。默认 `args` 中的 `-synctex=1` 会在项目 PDF 旁生成 `.synctex.gz`。当 `viewer` 为 `evince` 时，插件在打开 PDF 前自动启动随插件发布的 `evince_backsearch.py`，无需桌面自启。Evince Ctrl+点击广播 `org.gnome.evince.Window.SyncSource`，桥执行 `winc --goto 文件:行`，跳回 Winc 源码。
+
+新增的「切换 Evince 反向跳转桥」命令让同一个按钮/命令在启动与停止之间切换；工具栏按钮外观不变（Winc 清单暂不支持动态按下态），但每次点击后会在输出中报告当前状态。
+
+正向搜索通过 `evince_backsearch.py --forward <pdf> <tex> <line> <column>` 调用 Evince 的 `SyncView` D-Bus 方法，自动尝试 `org.gnome.Evince.Daemon`（Evince 49+）和旧版 `org.gnome.evince.Daemon`，从而从源码光标位置跳转到 PDF 对应处。
 
 Evince 与后台桥都以 `detached: true` 的独立进程组运行，终端停止 Watch 不会顺带终止它们。后台桥通过 `$XDG_RUNTIME_DIR/winc-latex-evince-bridge.lock` 的文件锁保持单实例，元数据记录 PID、脚本 realpath 和进程启动时间。另一个 manager 锁串行化 start/stop，元数据只在内容未被其他进程替换时才清理，避免并发启动丢失有效服务。「停用 Evince 反向跳转」只在身份核验通过时向该 PID 发 SIGTERM；「启用」命令可恢复服务。inline 模式不会启动桥，start/stop 也不会创建或修改 `.winc/latex.json`。GI/Gio 缺失、Winc 缺失及其他早期启动错误会写入 `$XDG_STATE_HOME/winc/evince-backsearch.log`（默认 `~/.local/state/winc/evince-backsearch.log`），helper 的错误同时给出日志位置。
 

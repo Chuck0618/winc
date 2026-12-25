@@ -31,6 +31,10 @@ def uri_to_path(uri):
     return urllib.parse.unquote(uri)
 
 
+def path_to_uri(path):
+    return "file://" + urllib.parse.quote(os.path.abspath(path), safe="%/:=&?~#+!$,;'@()*[]")
+
+
 def build_command(uri, line, col):
     path = uri_to_path(uri)
     win = find_winc()
@@ -123,6 +127,69 @@ class Bridge:
             print(f"[error] could not launch {argv}: {error}", file=sys.stderr, flush=True)
 
 
+def forward_search(pdf_path, tex_path, line, col):
+    import gi
+    gi.require_version("Gio", "2.0")
+    gi.require_version("GLib", "2.0")
+    from gi.repository import Gio, GLib
+
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+    pdf_uri = path_to_uri(pdf_path)
+    source = os.path.abspath(tex_path)
+    line = int(line)
+    col = int(col)
+
+    # Evince 49+ capitalizes the D-Bus name; older versions use lowercase.
+    candidates = [
+        (
+            "org.gnome.Evince.Daemon",
+            "/org/gnome/Evince/Daemon",
+            "org.gnome.Evince.Daemon",
+            "/org/gnome/Evince/Window/0",
+            "org.gnome.Evince.Window",
+        ),
+        (
+            "org.gnome.evince.Daemon",
+            "/org/gnome/evince/Daemon",
+            "org.gnome.evince.Daemon",
+            "/org/gnome/evince/Window/0",
+            "org.gnome.evince.Window",
+        ),
+    ]
+    for daemon_name, daemon_path, daemon_iface, window_path, window_iface in candidates:
+        try:
+            daemon = bus.get_sync(daemon_name, daemon_path, None)
+            result = daemon.call_sync(
+                daemon_iface,
+                "FindDocument",
+                GLib.Variant("(sb)", (pdf_uri, True)),
+                None,
+                Gio.DBusCallFlags.NONE,
+                -1,
+                None,
+            )
+            dbus_name = result.unpack()[0]
+            if not dbus_name:
+                continue
+            window = bus.get_sync(dbus_name, window_path, None)
+            window.call_sync(
+                window_iface,
+                "SyncView",
+                GLib.Variant("(s(ii)u)", (source, (line, col), 0)),
+                None,
+                Gio.DBusCallFlags.NONE,
+                -1,
+                None,
+            )
+            print(f"[forward] {pdf_path} -> {source}:{line}:{col} via {dbus_name}", flush=True)
+            return True
+        except Exception as error:
+            print(f"[forward] {daemon_name} failed: {error}", file=sys.stderr, flush=True)
+            continue
+    print("[forward] could not connect to Evince daemon", file=sys.stderr, flush=True)
+    return False
+
+
 def selftest():
     samples = [
         ("file:///home/chuck/GitDir/minimal/main.tex", 42, 3),
@@ -133,6 +200,12 @@ def selftest():
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "--forward":
+        if len(sys.argv) != 6:
+            print("Usage: evince_backsearch.py --forward <pdf> <tex> <line> <column>", file=sys.stderr)
+            return 2
+        ok = forward_search(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5])
+        return 0 if ok else 1
     if "--selftest" in sys.argv:
         selftest()
         return 0

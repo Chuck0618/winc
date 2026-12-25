@@ -139,6 +139,34 @@
         "command": "${setting:bunPath}",
         "args": ["${plugin:dir}/scripts/latex.ts", "evince-stop"],
         "in": "background"
+      },
+      {
+        "id": "evince-toggle",
+        "title": "%command.evinceToggle%",
+        "shell": false,
+        "command": "${setting:bunPath}",
+        "args": ["${plugin:dir}/scripts/latex.ts", "evince-toggle"],
+        "in": "background"
+      },
+      {
+        "id": "forward-search",
+        "title": "%command.forwardSearch%",
+        "shell": false,
+        "command": "${setting:bunPath}",
+        "args": [
+          "${plugin:dir}/scripts/latex.ts",
+          "forward",
+          "--project",
+          "${project:root}",
+          "--current",
+          "${file:path}",
+          "--line",
+          "${file:line}",
+          "--column",
+          "${file:column}"
+        ],
+        "in": "background",
+        "when": { "extensions": ["tex"], "platforms": ["linux"] }
       }
     ],
     "buttons": [
@@ -155,6 +183,13 @@
         "title": "%button.watch%",
         "icon": "winc:refresh",
         "when": { "extensions": ["tex"] }
+      },
+      {
+        "command": "winc.latex.evince-toggle",
+        "where": "toolbar",
+        "title": "%button.evinceToggle%",
+        "icon": "winc:sync",
+        "when": { "extensions": ["tex"], "platforms": ["linux"] }
       }
     ],
     "menus": [

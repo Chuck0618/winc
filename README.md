@@ -260,6 +260,19 @@ winc plugin check ~/.config/winc/plugins/winc.latex
 |------|------|
 | **LaTeX: Enable Evince Reverse Search** | 启动或复用单实例桥。 |
 | **LaTeX: Disable Evince Reverse Search** | 核验 PID、脚本真实路径和进程启动时间后，安全停止桥。 |
+| **LaTeX: Toggle Evince Reverse Search** | 点一下启动、再点一下停止，工具栏提供同一个按钮。 |
+
+> 说明：Winc 声明式插件清单目前不支持按钮的“按下/弹起”动态状态，所以工具栏按钮外观不变；点击后通过输出通知或日志告诉你当前是启动还是停止。
+
+### 正向搜索（源码 → Evince PDF）
+
+在 `evince` 模式下，按 `Ctrl+Shift+P` 运行 **LaTeX：正向搜索到 Evince**，即可从当前光标所在的 LaTeX 源码位置跳转到 Evince PDF 的对应位置并高亮。该命令会：
+
+1. 读取 `.winc/latex.json` 找到项目 PDF。
+2. 通过 D-Bus 调用 Evince 的 `SyncView` 方法。
+3. 自动兼容 Evince 49+ 的 `org.gnome.Evince.Daemon` 与旧版的 `org.gnome.evince.Daemon`。
+
+你也可以给 `LaTeX: Forward Search to Evince` 绑定一个快捷键，实现一键跳转。
 
 ### 桥的运行机制
 
