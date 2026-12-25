@@ -1,157 +1,392 @@
-# Winc × LaTeX 正反向搜索（SyncTeX）
+# Winc LaTeX 项目配置版插件
 
-在 **Winc**（<https://github.com/DEEIX-AI/Winc>，GPL-3.0）里编辑 LaTeX 时，让"源码 ↔ PDF"能双向跳转。
-本目录保留**两种可选策略**，二者互不冲突，可同时存在。
+[English README](README.en.md) · 简体中文
 
-> 说明：策略 A 是 Winc 自带的功能（读 Winc 源码确认）；策略 B 是给"外部 PDF 阅读器"补的桥。
-> 一般用 **A** 就够了；只有当你坚持用外部阅读器（Atril / Evince / …）看 PDF 时才需要 **B**。
+本仓库是 [Winc 编辑器](https://github.com/DEEIX-AI/Winc) 的 LaTeX 插件源码（项目配置版）。
+它基于官方 `winc.latex` 1.1.1 扩展而来，当前版本 **1.3.0**，核心能力包括：
+
+- 按项目生成并维护 `.winc/latex.json`，首次创建后**只读、不回写、不格式化**。
+- 一条命令完成 `latexmk` 编译、监视重编、清理辅助文件。
+- 每个项目独立选择 PDF 阅读方式：
+  - `inline`：Winc 内置分栏预览，源码 ↔ PDF 双向 SyncTeX 跟随/点击跳转。
+  - `evince`：系统 Evince 阅读器，Ctrl+点击反向跳回 Winc 源码。
+- Evince 反向跳转桥由插件按需启动、单实例管理，**不再需要桌面自启脚本**。
+- 中英文界面、完整单元测试、真实环境验证。
+
+> 如果你只想下载使用，直接看 [使用指南](USER-GUIDE.md)；
+> 如果你想了解实现细节，阅读 [LATEX-PLUGIN.md](LATEX-PLUGIN.md)。
 
 ---
 
-## 环境依赖
+## 目录
 
-| 用途 | 需要的程序 | 本机状态 |
-|------|-----------|----------|
-| 编译 LaTeX | `latexmk`（`pdflatex`/`xelatex`/`lualatex` 任一） | ✅ |
-| Linux 上 Winc 渲染 PDF 预览 | poppler-utils：`pdftoppm` `pdfinfo` | ✅ |
-| 策略 B 反向桥 | 系统 python3 + `python3-gi`（GObject Introspection / Gio） | ✅ |
-| 策略 B 正向（可选） | `synctex`、`gdbus` | ✅ |
+- [功能总览](#功能总览)
+- [系统要求](#系统要求)
+- [安装](#安装)
+- [快速开始](#快速开始)
+- [项目配置 `.winc/latex.json`](#项目配置-winclatexjson)
+- [两种阅读模式](#两种阅读模式)
+- [Evince 反向搜索](#evince-反向搜索)
+- [可选：`.winc/run.json` 手动编译模板](#可选wincrunjson-手动编译模板)
+- [目录说明](#目录说明)
+- [开发与测试](#开发与测试)
+- [迁移说明](#迁移说明)
+- [仓库与同步](#仓库与同步)
+- [许可证](#许可证)
 
-确认：
+---
+
+## 功能总览
+
+| 功能 | 说明 |
+|------|------|
+| **项目级配置** | 每个 LaTeX 项目拥有独立的 `.winc/latex.json`，记录主文件、引擎、PDF 路径、阅读器和 `latexmk` 参数。 |
+| **首次自动生成** | 第一次运行 `LaTeX: Build PDF` 时，插件按“最新修改的 `.tex`”原则自动推选主文件并生成配置。 |
+| **配置只读保证** | 已有 `.winc/latex.json` 不会被覆盖、修复、补齐或迁移；字段缺失只在内存中使用默认值。 |
+| **Build PDF** | 保存全部文档 → `latexmk` 编译 → 成功后按 `viewer` 打开 PDF。 |
+| **Watch and Rebuild** | `-pvc -view=none` 持续监听，PDF 就绪后自动在配置的阅读器中打开。 |
+| **Clean Auxiliary Files** | 执行 `latexmk -c`，保留 PDF。 |
+| **inline 阅读** | 使用 Winc 内置 PDF 预览，支持 SyncTeX 正向/反向跳转，无需 Evince。 |
+| **evince 阅读** | 使用系统 Evince，插件自动启动/复用单实例反向跳转桥，Ctrl+点击跳回源码。 |
+| **启停 Evince 桥** | `LaTeX: Enable Evince Reverse Search` / `Disable Evince Reverse Search` 手动管理桥生命周期。 |
+| **中英双语** | 插件界面文案提供简体中文与英文。 |
+
+---
+
+## 系统要求
+
+### 必需
+
+| 依赖 | 版本/说明 | 用途 |
+|------|-----------|------|
+| [Winc](https://github.com/DEEIX-AI/Winc) | ≥ 0.3.978 | 加载声明式插件清单。 |
+| [Bun](https://bun.sh/) | ≥ 1.5 | 运行插件辅助程序。 |
+| `latexmk` | 任一版本 | 驱动编译；实际引擎由配置决定。 |
+| TeX 发行版 | 包含 `pdflatex` / `xelatex` / `lualatex` 中至少一个 | 提供排版引擎。 |
+
+### 按阅读模式可选
+
+| 依赖 | inline 模式 | evince 模式 | 说明 |
+|------|-------------|-------------|------|
+| `pdftoppm`、`pdfinfo`（poppler-utils） | 需要 | 不需要 | Winc 内置预览在 Linux 上渲染 PDF。 |
+| Evince | 不需要 | 需要 | 外部 PDF 阅读器。 |
+| Python 3 + `python3-gi`（Gio/GLib） | 不需要 | 需要 | 监听 Evince `SyncSource` 并执行 `winc --goto`。 |
+
+### 快速检查
+
 ```bash
-for c in latexmk pdflatex pdftoppm synctex gdbus; do printf "%-10s " "$c"; command -v "$c" || echo "缺失"; done
+# Winc 版本
+winc --version
+
+# Bun 版本（也可能是 /usr/bin/bun 等）
+bun --version
+# 或 ~/.bun/bin/bun --version
+# 或 /usr/bin/bun --version
+
+# 编译工具
+which latexmk && which pdflatex
+
+# inline 模式需要
+which pdftoppm
+
+# evince 模式需要
+which evince
 python3 -c "import gi; gi.require_version('Gio','2.0')" && echo "python3-gi OK"
 ```
 
 ---
 
-## 策略 A：Winc 内置 LaTeX 预览（推荐）
+## 安装
 
-Winc 的 LaTeX 预览在 Linux 上用 poppler 渲染编译出的 PDF，并内置完整 SyncTeX
-（源码 `crates/winc-preview/src/synctex.rs` 的 `forward()/inverse()`，在
-`crates/winc-app/src/app/preview/latex.rs` 接入 UI）。
+### 1. 获取本仓库
 
-**用法**
+```bash
+git clone https://github.com/Chuck0618/winc.git
+cd winc
+```
 
-1. 用 Winc 打开 `main.tex`。
-2. 进入分栏预览：命令面板 `Ctrl+Shift+P` → **Show Source and Preview（显示源码与预览）**。
-   首次会自动用 latexmk 编译（自动加 `-synctex=1`）；若弹出"是否运行 latexmkrc"确认，同意即可。
-3. 跳转：
-   - **正向（源码 → PDF）**：在分栏模式下滚动/移动源码，PDF 预览**自动跟随**。
-     （注：跟随仅在 `Split` 分栏模式生效。）
-   - **反向（PDF → 源码）**：在 PDF 预览正文上**直接左键点击**，Winc 跳到该行并自动把焦点切回源码。
-4. 保存 `.tex` 会自动重编；分栏偏好会被记住（按预览类型记在 state 的 `previewMode`）。
+### 2. 安装插件到 Winc
 
-> 不需要任何本目录脚本。这是体验最好的一种。
+将 `plugins/latex/` 复制到 Winc 插件目录：
+
+```bash
+mkdir -p ~/.config/winc/plugins
+cp -r plugins/latex ~/.config/winc/plugins/winc.latex
+```
+
+### 3. 验证插件
+
+```bash
+winc plugin check ~/.config/winc/plugins/winc.latex
+```
+
+期望输出：
+
+```
+0 errors, 0 warnings
+```
+
+### 4. 配置 Bun 路径（如需要）
+
+如果 Bun 不在默认路径 `~/.bun/bin/bun`，在 `~/.config/winc/config.json` 中指定实际路径：
+
+```json
+{
+  "plugins": {
+    "settings": {
+      "winc.latex": {
+        "bunPath": "/usr/bin/bun"
+      }
+    }
+  }
+}
+```
+
+> `bunPath` 接受任意绝对路径，例如 `/usr/bin/bun`、`/opt/bun/bin/bun`、`/home/gmk/.bun/bin/bun`。Winc 也会展开 `~/`，因此 `~/.bun/bin/bun` 在大多数 Linux 上可直接使用。
+
+### 5. 启用插件
+
+打开 Winc → **Settings → Plugins**，确认 `winc.latex` 已启用。
+首次运行插件命令时，Winc 会请求 `process` 权限，请点击同意；插件需要该权限才能启动 `latexmk`、`winc`、Evince 及 Python 桥。
 
 ---
 
-## 策略 B：外部 PDF 阅读器（Atril / Evince）+ D-Bus 桥
+## 快速开始
 
-用于你坚持用外部阅读器看 PDF 时。Evince/Atril 的反向搜索**不自己启动编辑器**，
-只广播 D-Bus 信号；本桥监听信号并执行 `winc --goto 文件:行`。
+1. **在 Winc 中打开一个 LaTeX 项目目录**（必须打开目录，而不是单个文件）。
+2. 打开任意 `.tex` 文件，按 `Ctrl+Shift+P` 打开命令面板，运行：
+   - 中文环境：**LaTeX：编译 PDF**
+   - 英文环境：**LaTeX: Build PDF**
+3. 插件会在项目根创建 `.winc/latex.json`，然后执行 `latexmk`。
+4. 编译成功后，PDF 会在配置的阅读器中打开；默认是 `inline`（Winc 内置预览）。
 
-| 查看器 | 反向（点 PDF→Winc） | 正向（Winc→PDF） |
-|--------|--------------------|------------------|
-| Evince | `org.gnome.evince.Window.SyncSource`（桥监听） | 需编辑器给行号，Winc 无此命令 → 不做 |
-| Atril（默认阅读器） | `org.mate.atril.Window.SyncSource`（桥监听） | Atril `SyncView` 方法 → 用 `winc-forward` 触发 |
+### 上手动画
 
-### B-1 反向：点 PDF 跳回 Winc（脚本 `bin/winc-evince-backsearch`）
+以下 GIF 在 `gmk` 的 Winc 0.3.1030 + 插件 1.3.0 上录制：
 
-- 监听 Evince + Atril 的 `SyncSource` 信号，去重后执行 `winc --goto 文件:行`。
-- **前提**：Winc 里该文件显示的是**源码**（不是纯预览）；已生成 `*.synctex.gz`。
-  生成：`latexmk -pdf -synctex=1 -g main.tex`。
-- 用：在 Atril/Evince 里 **Ctrl + 左键** 点击 PDF 正文 → 跳到 Winc 对应行。
+**inline 模式**
 
-> 已知限制：Winc 是原生 Wayland 窗口且没有输入注入工具，桥无法替你把视图"切回源码"，
-> 所以 Winc 侧请保持源码视图（策略 A 里点击预览会自动切回，不受此限）。
+![LaTeX inline 使用流程](screenshots/latex-inline-flow.gif)
 
-### B-2 正向：Winc → Atril（脚本 `bin/winc-forward`，半自动）
+**evince 模式**
 
-Winc 本身没有正向搜索命令，run.json 也没有 `${line}` 占位符 → 无法一键正向。
-折中：在 Winc 的终端里手动给出当前行号：
-```bash
-winc-forward 120            # 用当前目录 main.tex
-winc-forward 120 main.tex   # 指定文件
-```
-脚本先 `synctex view` 校验映射，再调用 Atril 的 D-Bus 方法
-`org.mate.atril.Window.SyncView(uri,(行,列),ts)`，让 Atril 跳到该行并高亮。
-前提：Atril 已打开同目录的 PDF，且 PDF 带 synctex 编译过。
+![LaTeX Evince 反向跳转流程](screenshots/latex-evince-flow.gif)
 
 ---
 
-## 安装 / 卸载
+## 项目配置 `.winc/latex.json`
 
-把脚本作为单一来源链接进系统，并装好开机自启的反向桥。
+首次运行任一 LaTeX 命令后，项目根会出现 `.winc/latex.json`：
 
-```bash
-bash /home/chuck/GitDir/winc/install.sh      # 安装（链接脚本 + 自启 + 启动反向桥）
-bash /home/chuck/GitDir/winc/uninstall.sh    # 卸载（移除链接与自启、停桥）
+> 提示：该文件支持 `//` 单行和 `/* */` 块注释；插件读取时会忽略注释，且**不会**改写文件。你可以放心添加说明。
+
+```jsonc
+// .winc/latex.json — winc.latex 项目配置
+{
+  // 主 .tex 文件相对路径
+  "version": 1,
+  "root": "path/to/main.tex",
+
+  // 编译引擎：pdf | xelatex | lualatex
+  "engine": "pdf",
+
+  // 输出 PDF 相对路径
+  "pdf": "path/to/main.pdf",
+
+  // 阅读器：inline | evince
+  "viewer": "inline",
+
+  // 传给 latexmk 的参数
+  "args": [
+    "-interaction=nonstopmode",
+    "-file-line-error",
+    "-synctex=1"
+  ]
+}
 ```
 
-安装后可用命令（`~/.local/bin` 在 PATH 上）：
-- `winc-evince-backsearch`   反向桥（前台运行；自启会自动拉起；日志 `/tmp/winc-evince-backsearch.log`）
-- `winc-forward <行> [tex]`  正向跳 Atril
+### 字段说明
 
-## 官方 LaTeX 插件源码
+| 字段 | 必填 | 说明 |
+|------|------|------|
+| `version` | 是 | 当前固定为 `1`。 |
+| `root` | 是 | 项目内主 `.tex` 文件的相对路径。 |
+| `engine` | 否 | `pdf`、`xelatex`、`lualatex` 之一；缺失时使用插件默认。 |
+| `pdf` | 否 | 项目内 PDF 的相对路径；省略时由 `root` 改扩展名得到。 |
+| `viewer` | 否 | `inline` 或 `evince`；省略时只在内存中使用插件 `pdfViewer` 默认值，**不回写文件**。 |
+| `args` | 否 | `build`/`watch` 传给 `latexmk` 的字符串数组；省略时使用上图默认值。 |
 
-`plugins/latex/` 收录了基于官方 1.1.1 修改的 LaTeX 插件 **1.3.0**（`winc.latex`）完整目录，包含项目配置、Bun 辅助程序、Evince 反向桥、声明式清单、中英文文案、图标、说明与许可证。
+### 首次选择主文件的规则
 
-插件首次运行会生成项目级 `.winc/latex.json`，以最新修改的 `.tex` 为主入口；已有配置只读且字节不变。每个项目可用 `viewer: "inline"` 选择 Winc 内置预览，或用 `viewer: "evince"` 选择 Evince。Evince 模式由插件按需启动并管理反向跳转桥，无需桌面自启。`latexmk` 负责排版，Winc 或 Evince 负责阅读。详见 **`LATEX-PLUGIN.md`**。
+插件递归查找项目中的 `.tex` 文件，跳过 `.git`、`.winc`、`node_modules`、`dist`、`build`、`out` 和符号链接：
 
-- 插件清单：[`plugins/latex/plugin.json`](plugins/latex/plugin.json)
-- 实现原理与配置字段：[`LATEX-PLUGIN.md`](LATEX-PLUGIN.md)
-- 原版插件编译截图：[`screenshots/gmk-latex-main-pdf.png`](screenshots/gmk-latex-main-pdf.png)
-- 项目配置生成截图：[`screenshots/gmk-latex-project-config.png`](screenshots/gmk-latex-project-config.png)
-- 配置驱动编译与 PDF 阅读截图：[`screenshots/gmk-latex-project-pdf.png`](screenshots/gmk-latex-project-pdf.png)
-- 本机 Evince Ctrl+点击反向追踪验证：[`screenshots/evince-reverse-search.png`](screenshots/evince-reverse-search.png)
-- `gmk` 插件管理 Evince 的真实跳转：[`screenshots/gmk-evince-reverse-search.png`](screenshots/gmk-evince-reverse-search.png)
-- `gmk` 的 Evince 项目配置：[`screenshots/gmk-evince-viewer-config.png`](screenshots/gmk-evince-viewer-config.png)
+1. 选择**修改时间最新**的文件。
+2. 修改时间相同，优先当前打开的 `.tex`。
+3. 仍并列，按相对路径字典序选择。
 
-## 一键编译：`.winc/run.json`
+如果选错，直接编辑 `.winc/latex.json` 的 `root` 并同步调整 `pdf`；插件之后不会再改动该文件。
 
-Winc 自动检测**不含 LaTeX**，所以在项目根手写 `.winc/run.json` 即可"一键 latexmk 编译/增量/打开/清理/字数"：
+### 重要原则：配置只读
+
+- 已有 `.winc/latex.json` 不会因为运行插件而被覆盖、格式化、修复或迁移。
+- 后续修改插件设置中的 `engine` 或 `pdfViewer`，只影响尚未创建配置的项目，以及已有配置**明确缺少对应字段**时的内存默认值。
+- 配置无效时插件只报错，不自动修改文件。
+
+---
+
+## 两种阅读模式
+
+### inline（默认）
+
+- 编译成功后，Winc 使用内置 PDF 预览打开 PDF。
+- **正向**：在分栏模式下滚动源码，PDF 预览自动跟随。
+- **反向**：在 PDF 预览上直接左键点击，Winc 跳回对应源码行。
+- 不需要 Evince，不启动任何后台桥。
+
+### evince
+
+- 编译成功后，插件先确保反向跳转桥运行，再启动系统 Evince 打开 PDF。
+- 在 Evince 中按住 **Ctrl + 左键** 点击正文，即可跳回 Winc 源码对应行。
+- 桥是单实例的，重复编译不会重复启动。
+- 切换方法：把 `.winc/latex.json` 中的 `"viewer"` 改成 `"evince"`，或在插件设置里把 `pdfViewer` 默认值设为 `evince`（仅影响新配置）。
+
+---
+
+## Evince 反向搜索
+
+当 `viewer` 为 `evince` 时，插件会自动管理反向跳转桥；你也可以手动控制：
+
+| 命令 | 作用 |
+|------|------|
+| **LaTeX: Enable Evince Reverse Search** | 启动或复用单实例桥。 |
+| **LaTeX: Disable Evince Reverse Search** | 核验 PID、脚本真实路径和进程启动时间后，安全停止桥。 |
+| **LaTeX: Toggle Evince Reverse Search** | 点一下启动、再点一下停止，工具栏提供同一个按钮。 |
+
+> 说明：Winc 声明式插件清单目前不支持按钮的“按下/弹起”动态状态，所以工具栏按钮外观不变；点击后通过输出通知或日志告诉你当前是启动还是停止。
+
+### 正向搜索（源码 → Evince PDF）
+
+在 `evince` 模式下，按 `Ctrl+Shift+P` 运行 **LaTeX：正向搜索到 Evince**，即可从当前光标所在的 LaTeX 源码位置跳转到 Evince PDF 的对应位置并高亮。该命令会：
+
+1. 读取 `.winc/latex.json` 找到项目 PDF。
+2. 通过 D-Bus 调用 Evince 的 `SyncView` 方法。
+3. 自动兼容 Evince 49+ 的 `org.gnome.Evince.Daemon` 与旧版的 `org.gnome.evince.Daemon`。
+
+你也可以给 `LaTeX: Forward Search to Evince` 绑定一个快捷键，实现一键跳转。
+
+### 桥的运行机制
+
+- Python 脚本 `plugins/latex/scripts/evince_backsearch.py` 监听 Evince/Atril 的 D-Bus `SyncSource` 信号。
+- 收到信号后执行 `winc --goto 文件:行[:列]`，跳回 Winc。
+- 桥持有 `$XDG_RUNTIME_DIR/winc-latex-evince-bridge.lock` 文件锁，保证同一用户会话只有一个监听器。
+- 元数据记录 PID、脚本 realpath 和 `/proc` 启动时间，`Disable` 命令只杀身份核验通过的进程。
+- 日志默认写入 `~/.local/state/winc/evince-backsearch.log`。
+
+更多实现细节见 [LATEX-PLUGIN.md](LATEX-PLUGIN.md)。
+
+---
+
+## 可选：`.winc/run.json` 手动编译模板
+
+如果你不想使用插件，或者需要完全自定义命令，本仓库提供 `run.json.example`：
 
 ```bash
-mkdir -p .winc && cp ~/GitDir/winc/run.json.example .winc/run.json
+mkdir -p .winc && cp /path/to/winc/run.json.example .winc/run.json
 ```
 
-在命令面板 “Run Configuration / 运行配置” 触发；首次运行会弹确认。它是**项目目录内**构建（生成项目里的 `main.pdf`+`main.synctex.gz`，供策略 B），与内置预览的缓存构建互不影响。
-配置项 `latex.path`（强制引擎/指定 TeX 路径）见 `config.json.example`。
+然后在 Winc 命令面板运行 **Run Configuration / 运行配置**。
 
-> Winc LaTeX 工具的完整机制（工具链查找、引擎选择、主文件判定、latexmkrc 安全、编译命令与产物、双向 SyncTeX、run.json 字段）见 **`LATEX.md`**。
+该模板包含：
 
-## 目录内容
+- `latexmk` 编译（pdf / xelatex / lualatex）
+- `-pvc` 持续监听
+- 用 `xdg-open` 打开 PDF
+- `texcount` 字数统计
+- `latexmk -c` / `-C` 清理
+
+> 这是 Winc 原生的运行配置机制，与插件的 `build/watch/clean` 是并行的两条路径。
+> Winc 内置预览会自动在缓存目录构建；`run.json` 构建在项目目录内生成 `main.pdf`+`main.synctex.gz`。
+> 三条路径的详细对比见 [LATEX.md](LATEX.md)。
+
+---
+
+## 目录说明
 
 ```
 winc/
-├── README.md                          # 本文件：插件源码、两种策略与一键编译
-├── LATEX.md                           # Winc LaTeX 工具详解（源码依据）
-├── LATEX-PLUGIN.md                    # 项目配置、inline/Evince 与后台桥实现原理
-├── plugins/latex/                     # 项目配置版插件 1.3.0 完整源码目录
-├── screenshots/                       # 原版与项目配置版的编译、PDF 和配置验证截图
-├── run.json.example                   # .winc/run.json 模板（一键 latexmk 等）→ 复制到项目 .winc/run.json
-├── config.json.example                # latex.path 等设置示例 → 复制到 ~/.config/winc/ 或项目 .winc/
-├── bin/
-│   ├── winc-evince-backsearch         # 策略 B：反向桥（监听 Evince + Atril 的 SyncSource）
-│   └── winc-forward                   # 策略 B：正向跳 Atril（终端用）
-├── autostart/
-│   └── winc-evince-backsearch.desktop # 反向桥开机自启项
-├── install.sh
-└── uninstall.sh
+├── README.md                 # 本文件（中文主 README）
+├── README.en.md              # 英文 README
+├── USER-GUIDE.md             # 中文使用指南
+├── USER-GUIDE.en.md          # 英文使用指南
+├── LATEX.md                  # Winc 原生 LaTeX 机制详解
+├── LATEX-PLUGIN.md           # 本项目配置版插件的实现原理
+├── plugins/latex/            # 插件 1.3.0 完整源码
+│   ├── plugin.json           # 声明式清单
+│   ├── scripts/              # Bun/TypeScript 辅助程序
+│   ├── scripts/evince_backsearch.py  # Evince 反向跳转桥
+│   ├── locales/              # 中英界面文案
+│   ├── README.md             # 插件英文说明
+│   ├── README.zh-CN.md       # 插件中文说明
+│   └── CHANGELOG.md          # 版本历史
+├── tests/                    # Bun 测试（50 项）
+├── screenshots/              # 验证截图与上手动画
+├── run.json.example          # Winc 运行配置模板
+└── config.json.example       # Winc 设置示例
 ```
 
-## 怎么选
+---
 
-- 只想省心 → **策略 A**（内置分栏预览）。
-- 就想用 Atril/Evince 看 PDF → 装**策略 B**（反向自动；正向 `winc-forward` 手动）。
-- 两套可同时开：内置预览点击跳源码，外部阅读器的点击由桥跳源码，互不影响。
+## 开发与测试
+
+```bash
+cd /path/to/winc
+bun test
+# 如果 bun 不在 PATH，请用完整路径，例如 /usr/bin/bun test
+```
+
+当前状态：**50 通过，0 失败，191 个断言**。
+
+测试覆盖：
+
+- 项目配置生成、缺省、覆盖与字节不变性
+- inline / evince 阅读路由
+- Evince 桥单实例、并发、身份核验与停用
+- 插件清单字段与版本
+- 无 Evince 环境下 inline 仍正常工作
+
+---
+
+## 迁移说明
+
+### 从旧版独立桥迁移
+
+本仓库早期包含 `bin/winc-evince-backsearch`、`install.sh`、`autostart/*.desktop` 等独立桥脚本，这些已迁出到 `winc-evince-legacy/` 目录（不在本仓库跟踪中）。
+
+- 若你之前通过 `install.sh` 安装了桌面自启桥，建议：
+  1. 停用并删除旧自启项。
+  2. 改用插件 1.3.0 的 `evince` 模式，桥由插件按需管理。
+- 新用户无需关心旧桥，直接安装插件即可。
+
+### 从官方 1.1.1 插件迁移
+
+- 官方 `winc.latex` 1.1.1 使用固定命令直接调用 `latexmk`，无项目配置。
+- 本版本命令 ID 保持 `build-pdf`、`watch`、`clean`，因此原有工具栏按钮和菜单继续有效。
+- 首次运行会生成 `.winc/latex.json`，之后按项目配置执行。
+
+---
 
 ## 仓库与同步
 
 本仓库同时维护两个远端：
 
 - 原 Git 服务：`Git:/home/git/winc`
-- GitHub：[`git@github.com:Chuck0618/winc.git`](https://github.com/Chuck0618/winc)
+- GitHub：[https://github.com/Chuck0618/winc.git](https://github.com/Chuck0618/winc)
 
-功能分支的提交和说明书更新会同步推送到这两个远端。插件使用中英文说明、配置示例、安全边界与故障排查分别见 `plugins/latex/README.zh-CN.md`、`plugins/latex/README.md` 和 `LATEX-PLUGIN.md`。
+功能提交与文档更新会同步推送到这两个远端。
+
+---
+
+## 许可证
+
+- 插件源码（`plugins/latex/`）采用 **MIT** 许可证，见 `plugins/latex/LICENSE`。
+- 本仓库其余文档与脚本未单独声明许可证，可按仓库惯例使用。

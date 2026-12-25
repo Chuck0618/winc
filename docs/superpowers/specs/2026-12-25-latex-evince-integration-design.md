@@ -54,7 +54,7 @@ Winc 清单的 build/watch/clean 命令额外传入 `--viewer ${setting:pdfViewe
 
 ## 后台桥实现
 
-将现有 Python/Gio 反向桥收入 `plugins/latex/scripts/evince_backsearch.py`，继续订阅：
+将旧版独立桥（`winc-evince-legacy`）的 Python/Gio 反向桥逻辑收入 `plugins/latex/scripts/evince_backsearch.py`，继续订阅：
 
 - `org.gnome.evince.Window.SyncSource`
 - `org.mate.atril.Window.SyncSource`

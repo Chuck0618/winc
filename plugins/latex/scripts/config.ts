@@ -1,5 +1,6 @@
 import { lstat, mkdir, readFile, readdir, realpath, stat, writeFile } from "node:fs/promises"
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path"
+import { stripJsonComments } from "./jsonc"
 
 export type Engine = "pdf" | "xelatex" | "lualatex"
 export type Viewer = "inline" | "evince"
@@ -110,7 +111,7 @@ async function readExistingConfig(
 ): Promise<EnsuredConfig> {
   let value: unknown
   try {
-    value = JSON.parse(raw)
+    value = JSON.parse(stripJsonComments(raw))
   } catch (error) {
     throw new Error(`Invalid JSON in LaTeX config ${configPath}: ${(error as Error).message}`)
   }
@@ -191,6 +192,15 @@ async function readExistingConfig(
   }
 }
 
+export async function readProjectConfig(projectRoot: string): Promise<ProjectConfig> {
+  const configPath = join(projectRoot, ".winc", "latex.json")
+  const raw = await readFile(configPath, "utf8").catch(() => {
+    throw new Error(`LaTeX project config not found: ${configPath}`)
+  })
+  const result = await readExistingConfig(raw, { projectRoot, defaultEngine: "pdf" }, configPath)
+  return result.config
+}
+
 export async function ensureProjectConfig(input: EnsureInput): Promise<EnsuredConfig> {
   const metadata = await stat(input.projectRoot).catch(() => {
     throw new Error(`LaTeX project directory does not exist: ${input.projectRoot}`)
@@ -244,11 +254,58 @@ export async function ensureProjectConfig(input: EnsureInput): Promise<EnsuredCo
 
   await mkdir(dirname(configPath), { recursive: true })
   try {
-    await writeFile(configPath, `${JSON.stringify(config, null, 2)}\n`, { flag: "wx" })
+    await writeFile(configPath, formatConfigContent(config), { flag: "wx" })
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error
     const raw = await readFile(configPath, "utf8")
     return readExistingConfig(raw, input, configPath)
   }
   return { config, configPath, created: true }
+}
+
+function formatArgs(args: string[]): string {
+  if (args.length === 0) return "[]"
+  const lines = args.map((argument) => `    ${JSON.stringify(argument)}`).join(",\n")
+  return `[\n${lines}\n  ]`
+}
+
+function formatConfigContent(config: ProjectConfig): string {
+  return `// .winc/latex.json — winc.latex 项目配置
+//
+// 本文件由 winc.latex 插件在首次编译时自动生成，之后插件只读取、不修改。
+// 你可以：
+//   • 修改字段值
+//   • 添加 // 或 /* */ 注释
+//   • 调整 args 参数
+// 修改后重新运行“LaTeX: Build PDF”即可生效。
+{
+  // 配置协议版本，当前固定为 1。请勿改动。
+  "version": 1,
+
+  // 项目内主 LaTeX 源文件的相对路径。
+  // 插件首次生成时会选择修改时间最新的 .tex 文件；如果选错，请手动修改此项。
+  "root": ${JSON.stringify(config.root)},
+
+  // 编译引擎。可选：
+  //   "pdf"     — pdflatex（默认，兼容性好）
+  //   "xelatex" — 适合中文、Unicode 与现代字体（需 ctex/xeCJK/fontspec 等）
+  //   "lualatex"— 与 xelatex 类似，使用 LuaTeX 引擎
+  "engine": ${JSON.stringify(config.engine)},
+
+  // 编译生成的 PDF 相对路径。
+  // 省略时由 root 改扩展名得到；建议保持与 root 同名。
+  "pdf": ${JSON.stringify(config.pdf)},
+
+  // PDF 阅读方式。可选：
+  //   "inline" — Winc 内置分栏预览，支持源码↔PDF 双向跳转
+  //   "evince" — 系统 Evince 阅读器，Ctrl+点击反向跳回源码（仅 Linux）
+  "viewer": ${JSON.stringify(config.viewer)},
+
+  // 传给 latexmk 的编译参数。
+  // -synctex=1  生成 SyncTeX 数据，用于正反向跳转
+  // -interaction=nonstopmode  遇到错误不停止
+  // -file-line-error  错误信息包含文件:行号
+  "args": ${formatArgs(config.args)}
+}
+`
 }

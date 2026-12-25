@@ -13,10 +13,11 @@
 | 文件 | 职责 |
 |------|------|
 | `plugin.json` | 命令、按钮、菜单、设置、依赖、权限和诊断正则 |
-| `scripts/config.ts` | 扫描项目、首次排他生成配置、已有配置只读解析与校验 |
-| `scripts/runner.ts` | build/watch/clean、inline/Evince 阅读路由、CLI 参数解析 |
-| `scripts/bridge.ts` | Evince 桥的按需启动、单实例复用与身份核验停用 |
-| `scripts/evince_backsearch.py` | Evince/Atril SyncSource 监听和 `winc --goto` 跳转 |
+| `scripts/config.ts` | 扫描项目、首次排他生成配置、已有配置只读解析与校验（支持 JSONC 注释） |
+| `scripts/runner.ts` | build/watch/clean、inline/Evince 阅读路由、正向搜索、CLI 参数解析 |
+| `scripts/jsonc.ts` | 安全剥离 `//` 与 `/* */` 注释，尊重字符串转义 |
+| `scripts/bridge.ts` | Evince 桥的按需启动、单实例复用、切换与身份核验停用 |
+| `scripts/evince_backsearch.py` | Evince/Atril SyncSource 监听、`winc --goto` 跳转，以及 Evince `SyncView` 正向搜索 |
 | `scripts/latex.ts` | Bun 可执行入口，把退出码交给 Winc |
 | `locales/*.json` | 插件、命令、设置和依赖的中英文文案 |
 | `icons/build.svg` | “编译 PDF”工具栏图标 |
@@ -24,7 +25,7 @@
 
 ## 项目配置
 
-插件要求在 Winc 中打开项目目录。首次执行 build、watch 或 clean 时，会在项目根生成 `.winc/latex.json`：
+插件要求在 Winc 中打开项目目录。首次执行 build、watch 或 clean 时，会在项目根生成 `.winc/latex.json`。该文件支持 `//` 和 `/* */` 注释；插件读取时由 `jsonc.ts` 剥离注释，且**不会**改写已有文件。
 
 ```json
 {
@@ -82,32 +83,34 @@ Winc 的三个编译命令 ID 保持 `build-pdf`、`watch`、`clean`，所以原
 
 ## 权限与安全
 
-- `bunPath` 默认为 `~/.bun/bin/bun`，Winc 会展开开头的 `~/`；`gmk` 也可显式使用 `/home/gmk/.bun/bin/bun`。
+- `bunPath` 默认为 `~/.bun/bin/bun`，Winc 会展开开头的 `~/`；如果 Bun 在其他位置（如 `/usr/bin/bun`、`/opt/bun/bin/bun`），可在插件设置中指定绝对路径。
 - 因为运行时设置可以是绝对路径，清单声明通用 `process` 权限。
 - Bun 辅助程序会直接启动 latexmk，并按 viewer 启动 `winc` 或 Evince；Evince 模式还会启动 Python 桥。Winc 对 Bun 的审批不能限制这些子进程，所以只应安装和运行信任的本插件源码。
 - 配置不能指定任意编译程序或 shell 字符串；编译程序固定为 latexmk。
 - `latexmkrc` 是可执行 Perl 配置，只编译信任的项目。`args` 是有意提供的高级 latexmk 参数，不另做允许列表，它与 latexmkrc 一样属于受信任项目的一部分。
-- 本修改版只验证和支持本机项目；SSH 远端项目的自动 PDF 打开请使用官方 1.1.1 插件。Evince 桥只支持有 Python GI/Gio 的 Linux。
+- Evince 桥只支持有 Python GI/Gio 的 Linux。SSH 远程项目的 PDF 打开行为未经本插件专门验证，遇到问题时请先使用本地项目排查。
 
 ## 与 Evince 反向追踪配合
 
 可以配合。默认 `args` 中的 `-synctex=1` 会在项目 PDF 旁生成 `.synctex.gz`。当 `viewer` 为 `evince` 时，插件在打开 PDF 前自动启动随插件发布的 `evince_backsearch.py`，无需桌面自启。Evince Ctrl+点击广播 `org.gnome.evince.Window.SyncSource`，桥执行 `winc --goto 文件:行`，跳回 Winc 源码。
 
+新增的「切换 Evince 反向跳转桥」命令让同一个按钮/命令在启动与停止之间切换；工具栏按钮外观不变（Winc 清单暂不支持动态按下态），但每次点击后会在输出中报告当前状态。
+
+正向搜索通过 `evince_backsearch.py --forward <pdf> <tex> <line> <column>` 调用 Evince 的 `SyncView` D-Bus 方法，自动尝试 `org.gnome.Evince.Daemon`（Evince 49+）和旧版 `org.gnome.evince.Daemon`，从而从源码光标位置跳转到 PDF 对应处。
+
 Evince 与后台桥都以 `detached: true` 的独立进程组运行，终端停止 Watch 不会顺带终止它们。后台桥通过 `$XDG_RUNTIME_DIR/winc-latex-evince-bridge.lock` 的文件锁保持单实例，元数据记录 PID、脚本 realpath 和进程启动时间。另一个 manager 锁串行化 start/stop，元数据只在内容未被其他进程替换时才清理，避免并发启动丢失有效服务。「停用 Evince 反向跳转」只在身份核验通过时向该 PID 发 SIGTERM；「启用」命令可恢复服务。inline 模式不会启动桥，start/stop 也不会创建或修改 `.winc/latex.json`。GI/Gio 缺失、Winc 缺失及其他早期启动错误会写入 `$XDG_STATE_HOME/winc/evince-backsearch.log`（默认 `~/.local/state/winc/evince-backsearch.log`），helper 的错误同时给出日志位置。
 
-2026-12-24 在本机以 Evince 48.5 做了真实点击验证：修改版 helper 编译隔离项目并生成 SyncTeX 数据，Evince 点击唯一标记后，桥日志新增 `/usr/bin/winc --goto /tmp/opencode/evince-winc-test/main.tex:8`，Winc 跳回对应源码行。截图见 [`screenshots/evince-reverse-search.png`](screenshots/evince-reverse-search.png)。
+2026-12-25 在 `gmk` 以 **Evince 48.6 + Winc 0.3.1030 + 插件 1.3.0** 验证：Evince 模式由插件自动启动唯一后台桥，真实 Ctrl+点击跳到 `main.tex:8`；重复 Build 不增加桥，已有配置 SHA-256 不变。启停使用同一真实 CLI 入口验证；命令在清单中的注册由 Bun 测试和 Winc 原生检查覆盖，未把无窗口管理器环境中的命令面板自动化点击列为独立验证范围。截图见 [`screenshots/gmk-evince-reverse-search.png`](screenshots/gmk-evince-reverse-search.png) 与 [`screenshots/gmk-evince-viewer-config.png`](screenshots/gmk-evince-viewer-config.png)。
 
-2026-12-25 又在 `gmk` 以 **Evince 48.6 + Winc 0.3.1030 + 插件 1.3.0** 验证：Evince 模式由插件自动启动唯一后台桥，真实 Ctrl+点击跳到 `main.tex:8`；重复 Build 不增加桥，已有配置 SHA-256 不变。启停使用同一真实 CLI 入口验证；命令在清单中的注册由 Bun 测试和 Winc 原生检查覆盖，未把无窗口管理器环境中的命令面板自动化点击列为独立验证范围。截图见 [`screenshots/gmk-evince-reverse-search.png`](screenshots/gmk-evince-reverse-search.png) 与 [`screenshots/gmk-evince-viewer-config.png`](screenshots/gmk-evince-viewer-config.png)。
-
-版本边界：本机 Winc 是 0.2.991，实测的是 **helper + Winc CLI + Evince 桥**；本机旧版不能加载要求 Winc `>=0.3.978` 的 1.3.0 插件清单。如果要在本机直接使用修改版插件按钮，需要先升级 Winc。`gmk` 的 0.3.1030 已完成插件 GUI 验证。
+插件清单要求 Winc `>=0.3.978`；低于此版本的 Winc 无法加载 1.3.0 插件清单。`evince_backsearch.py` 反向桥可以独立于 Winc GUI 通过 `winc --goto` CLI 验证。本插件已在 **Evince 48.6 + Winc 0.3.1030 + 插件 1.3.0** 上完成端到端验证，截图见上文。
 
 ## 与其他 LaTeX 路径的关系
 
 | 路径 | 主入口来源 | 输出位置 | 阅读方式 |
 |------|------------|----------|----------|
-| 本项目配置版插件 | `.winc/latex.json` | 配置的项目内 PDF 路径 | Bun 调用 Winc 打开 |
+| 本项目配置版插件 | `.winc/latex.json` | 配置的项目内 PDF 路径 | 按 `viewer` 调用 Winc inline 或 Evince |
 | Winc 内置 LaTeX 预览 | `% !TEX root` 等内置判定 | Winc 缓存目录 | 内置分栏预览 |
-| 本仓库 `run.json` 模板 | 运行配置中的固定命令 | 项目目录 | 可用于 Atril/Evince 与外部 SyncTeX 桥 |
+| 本仓库 `run.json` 模板 | 运行配置中的固定命令 | 项目目录 | 可用于 Atril/Evince 与插件反向跳转桥 |
 
 三条路径可以共存，但配置来源、输出目录和安全模型不要混淆。
 

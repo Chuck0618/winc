@@ -37,6 +37,7 @@ export interface FakePrograms {
   latexLog: string
   wincLog: string
   evinceLog: string
+  pythonLog?: string
 }
 
 export async function withFakePrograms(
@@ -49,6 +50,9 @@ export async function withFakePrograms(
     checkPdf?: boolean
     evinceStayAlive?: boolean
     recordPgid?: boolean
+    includeEvince?: boolean
+    includePython?: boolean
+    isolatedPath?: boolean
   },
   run: (programs: FakePrograms) => Promise<void>,
 ): Promise<void> {
@@ -58,11 +62,13 @@ export async function withFakePrograms(
   const latexLog = join(directory, "latexmk.ndjson")
   const wincLog = join(directory, "winc.ndjson")
   const evinceLog = join(directory, "evince.ndjson")
+  const pythonLog = options.includePython ? join(directory, "python.ndjson") : undefined
   const latexExit = options.latexExit ?? 0
   const createPdf = options.createPdf
   const pdfContents = options.pdfContents ?? "%PDF-1.4\n% fake\n%%EOF\n"
   const pdfChunks = options.pdfChunks
   const checkPdf = options.checkPdf === true
+  const includeEvince = options.includeEvince !== false
 
   const latexSource = `#!/usr/bin/env bun
 import { appendFile, mkdir, writeFile } from "node:fs/promises"
@@ -103,20 +109,33 @@ if (${options.recordPgid === true}) {
 await appendFile(${JSON.stringify(evinceLog)}, JSON.stringify(record) + "\\n")
 if (${options.evinceStayAlive === true}) await Bun.sleep(1000)
 `
+  const pythonSource = `#!/usr/bin/env bun
+import { appendFile } from "node:fs/promises"
+const record = { argv: Bun.argv.slice(2), cwd: process.cwd() }
+await appendFile(${JSON.stringify(pythonLog)}, JSON.stringify(record) + "\\n")
+`
   const latexmk = join(bin, "latexmk")
   const winc = join(bin, "winc")
   const evince = join(bin, "evince")
+  const python3 = join(bin, "python3")
   await writeFile(latexmk, latexSource)
   await writeFile(winc, wincSource)
-  await writeFile(evince, evinceSource)
   await chmod(latexmk, 0o755)
   await chmod(winc, 0o755)
-  await chmod(evince, 0o755)
+  if (includeEvince) {
+    await writeFile(evince, evinceSource)
+    await chmod(evince, 0o755)
+  }
+  if (options.includePython && pythonLog) {
+    await writeFile(python3, pythonSource)
+    await chmod(python3, 0o755)
+  }
 
   const oldPath = process.env.PATH ?? ""
-  process.env.PATH = `${bin}:${dirname(process.execPath)}:${oldPath}`
+  const executablePath = `${bin}:${dirname(process.execPath)}`
+  process.env.PATH = options.isolatedPath ? executablePath : `${executablePath}:${oldPath}`
   try {
-    await run({ latexLog, wincLog, evinceLog })
+    await run({ latexLog, wincLog, evinceLog, pythonLog })
   } finally {
     process.env.PATH = oldPath
   }

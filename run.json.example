@@ -13,8 +13,8 @@
   // 顶层只允许一个键："configurations"。
   //
   // 说明：这些是在“项目目录内”构建，会生成 main.pdf 与 main.synctex.gz，
-  // 供策略 B（外部 Atril/Evince 阅读）使用。Winc 内置预览（策略 A）是
-  // 另在缓存目录里自动构建的，二者互不影响。参数与 Winc 内置编译保持一致：
+  // 供插件 Evince 模式或系统默认 PDF 阅读器使用。Winc 内置预览是另在
+  // 缓存目录里自动构建的，二者互不影响。参数与 Winc 内置编译保持一致：
   // -synctex=1 -interaction=nonstopmode -file-line-error。
   "configurations": [
     {

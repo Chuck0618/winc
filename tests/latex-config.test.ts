@@ -2,6 +2,7 @@ import { expect, test } from "bun:test"
 import { access, mkdir, readFile, symlink, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { ensureProjectConfig } from "../plugins/latex/scripts/config"
+import { stripJsonComments } from "../plugins/latex/scripts/jsonc"
 import { withTempDir, writeTex } from "./latex-helpers"
 
 const defaultArgs = ["-interaction=nonstopmode", "-file-line-error", "-synctex=1"]
@@ -28,7 +29,8 @@ test("creates config for newest tex without modifying source files", async () =>
       args: defaultArgs,
     })
     const raw = await readFile(result.configPath, "utf8")
-    expect(JSON.parse(raw)).toEqual(result.config)
+    expect(raw.startsWith("// .winc/latex.json")).toBe(true)
+    expect(JSON.parse(stripJsonComments(raw))).toEqual(result.config)
     expect(raw.endsWith("\n")).toBe(true)
     expect(await readFile(latest, "utf8")).toBe("latest\n")
   })
@@ -293,4 +295,44 @@ test("rejects null or unknown viewer without changing bytes", async () => {
     const raw = JSON.stringify({ root: "main.tex", viewer })
     await expectRawConfigRejection(raw, /viewer|inline|evince|unknown/i)
   }
+})
+
+test("reads existing config with line and block comments", async () => {
+  await withTempDir(async (projectRoot) => {
+    await writeTex(projectRoot, "main.tex", 100)
+    const raw = `// top comment
+{
+  /* block comment */
+  "root": "main.tex", // inline comment
+  // engine omitted on purpose
+  "viewer": "evince"
+}
+`
+    const path = await writeRawConfig(projectRoot, raw)
+    const result = await ensureProjectConfig({ projectRoot, defaultEngine: "pdf" })
+    expect(result.config).toEqual({
+      version: 1,
+      root: "main.tex",
+      engine: "pdf",
+      pdf: "main.pdf",
+      viewer: "evince",
+      args: defaultArgs,
+    })
+    expect(await readFile(path, "utf8")).toBe(raw)
+  })
+})
+
+test("does not strip comment-like sequences inside string values", async () => {
+  await withTempDir(async (projectRoot) => {
+    await writeTex(projectRoot, "main.tex", 100)
+    const raw = `{
+  "root": "main.tex",
+  "args": ["-shell-escape", "//keep-this", "/*keep-this*/"]
+}
+`
+    const path = await writeRawConfig(projectRoot, raw)
+    const result = await ensureProjectConfig({ projectRoot, defaultEngine: "pdf" })
+    expect(result.config.args).toEqual(["-shell-escape", "//keep-this", "/*keep-this*/"])
+    expect(await readFile(path, "utf8")).toBe(raw)
+  })
 })

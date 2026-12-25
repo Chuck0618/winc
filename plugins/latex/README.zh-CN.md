@@ -7,7 +7,7 @@
 ## 所需程序
 
 - Winc `0.3.978` 或更高版本。
-- Bun `1.5` 或更高版本。插件设置 `bunPath` 默认为 `~/.bun/bin/bun`（Winc 会展开 `~/`），也可写其他绝对路径，例如 `/home/gmk/.bun/bin/bun`。
+- Bun `1.5` 或更高版本。插件设置 `bunPath` 默认为 `~/.bun/bin/bun`（Winc 会展开 `~/`），也可写其他绝对路径，例如 `/usr/bin/bun`、`/opt/bun/bin/bun` 或 `/home/gmk/.bun/bin/bun`。
 - `latexmk` 及包含所选引擎的 TeX 发行版。
 - 仅 Evince 模式需要 Linux、Evince、Python 3 与 Python GI/Gio。inline 模式不需要这些组件，也不会启动后台桥。
 
@@ -15,7 +15,7 @@ Bun 辅助程序按需启动 `latexmk`、`winc`、Evince 和随插件发布的 P
 
 ## 项目配置
 
-在 Winc 中打开项目目录后，首次执行任一 LaTeX 命令会创建 `.winc/latex.json`：
+在 Winc 中打开项目目录后，首次执行任一 LaTeX 命令会创建 `.winc/latex.json`。该文件支持 `//` 和 `/* */` 注释，插件读取时会忽略它们，且不会改写已有文件：
 
 ```json
 {
@@ -58,8 +58,10 @@ Bun 辅助程序按需启动 `latexmk`、`winc`、Evince 和随插件发布的 P
 | LaTeX：清理辅助文件 | 在主文件目录执行 `latexmk -c`，保留 PDF。 |
 | LaTeX：启用 Evince 反向跳转 | 启动或复用插件管理的单实例后台桥，不创建项目配置。 |
 | LaTeX：停用 Evince 反向跳转 | 核验 PID、脚本真实路径和启动标识后停止插件桥，不创建项目配置。 |
+| LaTeX：切换 Evince 反向跳转桥 | 同一个命令/按钮，点一下启动、再点一下停止。 |
+| LaTeX：正向搜索到 Evince | 从当前 `.tex` 光标位置调用 Evince `SyncView` 跳转到 PDF 对应位置。 |
 
-Evince 模式会在打开 PDF 前自动启用桥，因此不需要桌面自启。桥持续运行到执行停用命令或退出登录；重复编译不会重复启动。inline 模式不会启动桥。启停命令不依赖当前 TeX 文件，可随时使用。
+Evince 模式会在打开 PDF 前自动启用桥，因此不需要桌面自启。桥持续运行到执行停用/切换命令或退出登录；重复编译不会重复启动。inline 模式不会启动桥。启停与切换命令不依赖当前 TeX 文件，可随时使用。
 
 编译使用 `-file-line-error` 时，形如 `./main.tex:12: Undefined control sequence.` 的输出会成为编辑器诊断或终端链接。
 
@@ -80,4 +82,5 @@ Evince 模式会在打开 PDF 前自动启用桥，因此不需要桌面自启�
 - **Evince 没有打开**：确认 `viewer` 为 `evince`、Evince 在 PATH 中，并检查 `$XDG_STATE_HOME/winc/evince-backsearch.log`（默认 `~/.local/state/winc/evince-backsearch.log`）。
 - **Ctrl+点击没有跳转**：确认已生成 `.synctex.gz`，运行「启用 Evince 反向跳转」，并检查上述日志中的 `[jump]`。如果仍有桌面自启旧桥，请先停用旧桥，避免重复跳转。
 - **想完全停用后台桥**：运行「停用 Evince 反向跳转」。下次在 Evince 模式编译会按需重新启用；inline 模式不会启用。
-- **Bun 找不到**：把插件设置 `bunPath` 改为实际绝对路径；本机与 `gmk` 可用 `~/.bun/bin/bun`。
+- **Bun 找不到**：把插件设置 `bunPath` 改为实际绝对路径（如 `/usr/bin/bun` 或 `~/.bun/bin/bun`）。
+- **正向搜索没反应**：确认 `viewer` 为 `evince`、PDF 已用 Evince 打开，并且 `python3-gi` 可用。该命令依赖 Evince 的 D-Bus `SyncView` 接口。

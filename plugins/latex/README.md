@@ -7,7 +7,7 @@ Build the LaTeX entry point configured by a project's `.winc/latex.json`, read t
 ## Requirements
 
 - Winc `0.3.978` or later.
-- Bun `1.5` or later. The `bunPath` setting defaults to `~/.bun/bin/bun` (Winc expands `~/`) and also accepts another absolute path such as `/home/gmk/.bun/bin/bun`.
+- Bun `1.5` or later. The `bunPath` setting defaults to `~/.bun/bin/bun` (Winc expands `~/`) and also accepts any absolute path such as `/usr/bin/bun`, `/opt/bun/bin/bun`, or `/home/gmk/.bun/bin/bun`.
 - `latexmk` and a TeX distribution containing the selected engine.
 - Evince mode additionally requires Linux, Evince, Python 3, and Python GI/Gio. Inline mode needs none of these and starts no background bridge.
 
@@ -15,7 +15,7 @@ The Bun helper starts `latexmk`, `winc`, Evince, and the bundled Python reverse-
 
 ## Project configuration
 
-With a project folder open, the first LaTeX command creates `.winc/latex.json`:
+With a project folder open, the first LaTeX command creates `.winc/latex.json`. This file supports `//` and `/* */` comments; the plugin strips them when reading and never rewrites the existing file.
 
 ```json
 {
@@ -56,8 +56,10 @@ The scan skips `.git`, `.winc`, `node_modules`, `dist`, `build`, `out`, and symb
 | LaTeX: Clean Auxiliary Files | Runs `latexmk -c` in the root file's directory, preserving the PDF. |
 | LaTeX: Enable Evince Reverse Search | Starts or reuses the plugin-managed singleton bridge without creating a project config. |
 | LaTeX: Disable Evince Reverse Search | Verifies PID, script realpath and start identity before stopping the plugin bridge, without creating a project config. |
+| LaTeX: Toggle Evince Reverse Search | One command/button: click once to start, click again to stop. |
+| LaTeX: Forward Search to Evince | Calls Evince's `SyncView` D-Bus method from the current `.tex` cursor position to jump to the matching PDF location. |
 
-Evince mode starts the bridge automatically before opening the PDF, so no desktop autostart is needed. The bridge remains until the disable command or logout; repeated builds do not create duplicates. Inline mode never starts it. Start/stop do not require a current TeX file.
+Evince mode starts the bridge automatically before opening the PDF, so no desktop autostart is needed. The bridge remains until the disable/toggle command or logout; repeated builds do not create duplicates. Inline mode never starts it. Start/stop/toggle do not require a current TeX file.
 
 With `-file-line-error`, output such as `./main.tex:12: Undefined control sequence.` becomes an editor diagnostic or a terminal link.
 
@@ -77,5 +79,6 @@ With `-file-line-error`, output such as `./main.tex:12: Undefined control sequen
 - **The wrong root was selected:** first creation follows the latest mtime. Edit `root` and adjust `pdf` accordingly; the plugin will not overwrite the file afterward.
 - **Evince does not open:** check `viewer: "evince"`, ensure Evince is on PATH, and inspect `$XDG_STATE_HOME/winc/evince-backsearch.log` (by default `~/.local/state/winc/evince-backsearch.log`).
 - **Ctrl+click does not jump:** ensure a `.synctex.gz` was produced, run **Enable Evince Reverse Search**, and look for `[jump]` in that log. Disable any older desktop-autostart bridge to avoid duplicate jumps.
+- **Forward search does not jump:** ensure the PDF is open in Evince, `viewer` is `evince`, and `python3-gi` is available. The command relies on Evince's D-Bus `SyncView` interface.
 - **Stop the background bridge completely:** run **Disable Evince Reverse Search**. A later Evince-mode build restarts it on demand; inline builds never start it.
-- **Bun is not found:** set `bunPath` to its absolute path; `~/.bun/bin/bun` works on this machine and gmk.
+- **Bun is not found:** set `bunPath` to its absolute path (e.g. `/usr/bin/bun` or `~/.bun/bin/bun`).

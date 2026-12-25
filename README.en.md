@@ -1,0 +1,391 @@
+# Winc LaTeX Project-Config Plugin
+
+[简体中文 README](README.md) · English
+
+This repository contains the source code of the **project-config edition** of the LaTeX plugin for the [Winc editor](https://github.com/DEEIX-AI/Winc).
+
+It extends the official `winc.latex` 1.1.1 plugin to version **1.3.0** and provides:
+
+- Per-project `.winc/latex.json` configuration that is generated once and then treated as **read-only**.
+- One-command `latexmk` build, watch, and clean operations.
+- Per-project PDF reader selection:
+  - `inline`: Winc's built-in split preview with SyncTeX forward/reverse navigation.
+  - `evince`: System Evince viewer with Ctrl+Click reverse search back to Winc.
+- Plugin-managed, on-demand Evince reverse-search bridge — **no desktop autostart required**.
+- Simplified Chinese and English UI strings, comprehensive tests, and real-environment validation.
+
+> If you just want to download and use the plugin, read the [User Guide](USER-GUIDE.en.md).  
+> For implementation details, read [LATEX-PLUGIN.md](LATEX-PLUGIN.md).
+
+---
+
+## Table of Contents
+
+- [Feature Overview](#feature-overview)
+- [System Requirements](#system-requirements)
+- [Installation](#installation)
+- [Quick Start](#quick-start)
+- [Project Configuration `.winc/latex.json`](#project-configuration-winclatexjson)
+- [Two Viewer Modes](#two-viewer-modes)
+- [Evince Reverse Search](#evince-reverse-search)
+- [Optional: `.winc/run.json` Manual Build Template](#optional-wincrunjson-manual-build-template)
+- [Directory Layout](#directory-layout)
+- [Development and Tests](#development-and-tests)
+- [Migration Notes](#migration-notes)
+- [Repository and Sync](#repository-and-sync)
+- [License](#license)
+
+---
+
+## Feature Overview
+
+| Feature | Description |
+|---------|-------------|
+| **Per-project configuration** | Each LaTeX project has its own `.winc/latex.json` with root, engine, PDF path, viewer, and `latexmk` arguments. |
+| **First-run auto-generation** | The first time you run `LaTeX: Build PDF`, the plugin picks the most recently modified `.tex` file and creates the config. |
+| **Read-only config guarantee** | An existing `.winc/latex.json` is never overwritten, repaired, formatted, or migrated; missing fields only get in-memory defaults. |
+| **Build PDF** | Save all documents → run `latexmk` → open the PDF in the configured viewer on success. |
+| **Watch and Rebuild** | Run `latexmk -pvc -view=none` and open the PDF once it becomes valid and stable. |
+| **Clean Auxiliary Files** | Run `latexmk -c` while preserving the PDF. |
+| **inline viewer** | Use Winc's built-in PDF preview with SyncTeX forward/reverse navigation; no Evince required. |
+| **evince viewer** | Use system Evince; the plugin starts/reuses a singleton reverse-search bridge automatically. |
+| **Enable/Disable bridge** | Manual `LaTeX: Enable Evince Reverse Search` / `Disable Evince Reverse Search` commands. |
+| **Bilingual UI** | Simplified Chinese and English interface strings. |
+
+---
+
+## System Requirements
+
+### Required
+
+| Dependency | Version / Notes | Purpose |
+|------------|-----------------|---------|
+| [Winc](https://github.com/DEEIX-AI/Winc) | ≥ 0.3.978 | Loads the declarative plugin manifest. |
+| [Bun](https://bun.sh/) | ≥ 1.5 | Runs the plugin helper scripts. |
+| `latexmk` | Any version | Drives the build; the actual engine is configured per project. |
+| TeX distribution | Includes at least one of `pdflatex`, `xelatex`, `lualatex` | Provides the typesetting engine. |
+
+### Optional by Viewer Mode
+
+| Dependency | inline | evince | Notes |
+|------------|--------|--------|-------|
+| `pdftoppm`, `pdfinfo` (poppler-utils) | Yes | No | Winc uses these on Linux to render the built-in preview. |
+| Evince | No | Yes | External PDF viewer. |
+| Python 3 + `python3-gi` (Gio/GLib) | No | Yes | Listens to Evince `SyncSource` and runs `winc --goto`. |
+
+### Quick Check
+
+```bash
+# Winc version
+winc --version
+
+# Bun version (may also be /usr/bin/bun, etc.)
+bun --version
+# or ~/.bun/bin/bun --version
+# or /usr/bin/bun --version
+
+# Build tools
+which latexmk && which pdflatex
+
+# inline mode needs
+which pdftoppm
+
+# evince mode needs
+which evince
+python3 -c "import gi; gi.require_version('Gio','2.0')" && echo "python3-gi OK"
+```
+
+---
+
+## Installation
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/Chuck0618/winc.git
+cd winc
+```
+
+### 2. Install the plugin into Winc
+
+Copy `plugins/latex/` into the Winc plugins directory:
+
+```bash
+mkdir -p ~/.config/winc/plugins
+cp -r plugins/latex ~/.config/winc/plugins/winc.latex
+```
+
+### 3. Verify the plugin
+
+```bash
+winc plugin check ~/.config/winc/plugins/winc.latex
+```
+
+Expected output:
+
+```
+0 errors, 0 warnings
+```
+
+### 4. Configure the Bun path if needed
+
+If Bun is not at the default path `~/.bun/bin/bun`, specify its actual path in `~/.config/winc/config.json`:
+
+```json
+{
+  "plugins": {
+    "settings": {
+      "winc.latex": {
+        "bunPath": "/usr/bin/bun"
+      }
+    }
+  }
+}
+```
+
+> `bunPath` accepts any absolute path, such as `/usr/bin/bun`, `/opt/bun/bin/bun`, or `/home/gmk/.bun/bin/bun`. Winc also expands `~/`, so `~/.bun/bin/bun` works on most Linux systems.
+
+### 5. Enable the plugin
+
+Open Winc → **Settings → Plugins** and make sure `winc.latex` is enabled.
+The first time you run a plugin command, Winc will ask for the `process` permission; please approve it. The plugin needs this permission to start `latexmk`, `winc`, Evince, and the Python bridge.
+
+---
+
+## Quick Start
+
+1. **Open a LaTeX project directory in Winc** (a directory, not a single file).
+2. Open any `.tex` file, press `Ctrl+Shift+P` to open the command palette, and run **LaTeX: Build PDF**.
+3. The plugin creates `.winc/latex.json` at the project root and then runs `latexmk`.
+4. After a successful build, the PDF opens in the configured viewer; the default is `inline`.
+
+### Getting-started GIFs
+
+Recorded on `gmk` with Winc 0.3.1030 + plugin 1.3.0:
+
+**inline mode**
+
+![LaTeX inline flow](screenshots/latex-inline-flow.gif)
+
+**evince mode**
+
+![LaTeX Evince reverse-search flow](screenshots/latex-evince-flow.gif)
+
+---
+
+## Project Configuration `.winc/latex.json`
+
+After the first LaTeX command, the following file appears at the project root:
+
+> Tip: this file supports `//` line and `/* */` block comments. The plugin strips them when reading and **never** rewrites the file, so you can annotate it freely.
+
+```jsonc
+// .winc/latex.json — winc.latex project configuration
+{
+  // Relative path to the main .tex file
+  "version": 1,
+  "root": "path/to/main.tex",
+
+  // Build engine: pdf | xelatex | lualatex
+  "engine": "pdf",
+
+  // Relative path to the output PDF
+  "pdf": "path/to/main.pdf",
+
+  // Viewer: inline | evince
+  "viewer": "inline",
+
+  // Arguments passed to latexmk
+  "args": [
+    "-interaction=nonstopmode",
+    "-file-line-error",
+    "-synctex=1"
+  ]
+}
+```
+
+### Field Reference
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `version` | Yes | Currently fixed at `1`. |
+| `root` | Yes | Project-relative path to the main `.tex` file. |
+| `engine` | No | `pdf`, `xelatex`, or `lualatex`; falls back to the plugin default. |
+| `pdf` | No | Project-relative PDF path; derived from `root` if omitted. |
+| `viewer` | No | `inline` or `evince`; omitted values use the plugin `pdfViewer` default **in memory only**, without backfilling the file. |
+| `args` | No | String array passed to `latexmk` for `build`/`watch`; clean ignores this field. |
+
+### How the Root File Is Selected on First Creation
+
+The plugin recursively searches the project for `.tex` files, skipping `.git`, `.winc`, `node_modules`, `dist`, `build`, `out`, and symbolic links:
+
+1. Pick the **most recently modified** file.
+2. On equal modification times, prefer the currently open `.tex`.
+3. Still tied? Use lexical order of the project-relative path.
+
+If the wrong root is chosen, edit `.winc/latex.json` directly and adjust `pdf`; the plugin will never overwrite the file afterwards.
+
+### Important: Read-Only Config
+
+- An existing `.winc/latex.json` is never overwritten, formatted, repaired, or migrated by running the plugin.
+- Later changes to plugin settings `engine` or `pdfViewer` only affect projects without a config, or provide in-memory defaults for explicitly missing fields.
+- Invalid configs produce errors rather than automatic fixes.
+
+---
+
+## Two Viewer Modes
+
+### inline (default)
+
+- On success, Winc opens the PDF in its built-in preview.
+- **Forward**: In split mode, scrolling the source automatically scrolls the PDF preview to match.
+- **Reverse**: Left-click in the PDF preview jumps back to the corresponding source line.
+- No Evince required; no background bridge is started.
+
+### evince
+
+- On success, the plugin ensures the reverse-search bridge is running, then starts system Evince to open the PDF.
+- Hold **Ctrl + left-click** in Evince to jump back to the matching Winc source line.
+- The bridge is singleton; repeated builds do not start additional instances.
+- Switch by changing `"viewer"` to `"evince"` in `.winc/latex.json`, or set the plugin `pdfViewer` default to `evince` (only affects new configs).
+
+---
+
+## Evince Reverse Search
+
+When `viewer` is `evince`, the plugin manages the bridge automatically; you can also control it manually:
+
+| Command | Action |
+|---------|--------|
+| **LaTeX: Enable Evince Reverse Search** | Start or reuse the singleton bridge. |
+| **LaTeX: Disable Evince Reverse Search** | Stop the bridge after verifying PID, script realpath, and process start time. |
+| **LaTeX: Toggle Evince Reverse Search** | One click starts it, the next click stops it; the toolbar exposes the same button. |
+
+> Note: Winc's declarative plugin manifest does not currently support dynamic "pressed/released" button states, so the toolbar button's appearance does not change. The output notification or log tells you whether the bridge was started or stopped.
+
+### Forward Search (Source → Evince PDF)
+
+In `evince` mode, press `Ctrl+Shift+P` and run **LaTeX: Forward Search to Evince** to jump from the current cursor position in the LaTeX source to the matching location in the Evince PDF. The command:
+
+1. Reads `.winc/latex.json` to find the project PDF.
+2. Calls Evince's `SyncView` method over D-Bus.
+3. Works with both Evince 49+ `org.gnome.Evince.Daemon` and the older `org.gnome.evince.Daemon`.
+
+You can also bind a keyboard shortcut to `LaTeX: Forward Search to Evince` for one-key jumps.
+
+### How the Bridge Works
+
+- Python script `plugins/latex/scripts/evince_backsearch.py` listens to the Evince/Atril D-Bus `SyncSource` signal.
+- On signal, it runs `winc --goto file:line[:column]` to jump back to Winc.
+- The bridge holds a file lock at `$XDG_RUNTIME_DIR/winc-latex-evince-bridge.lock` to ensure one listener per user session.
+- Metadata records PID, script realpath, and `/proc` start time; the `Disable` command only kills processes that pass identity verification.
+- Logs default to `~/.local/state/winc/evince-backsearch.log`.
+
+For more implementation details, see [LATEX-PLUGIN.md](LATEX-PLUGIN.md).
+
+---
+
+## Optional: `.winc/run.json` Manual Build Template
+
+If you prefer not to use the plugin, or need fully custom commands, this repository provides `run.json.example`:
+
+```bash
+mkdir -p .winc && cp /path/to/winc/run.json.example .winc/run.json
+```
+
+Then trigger it from the Winc command palette via **Run Configuration**.
+
+The template includes:
+
+- `latexmk` builds (pdf / xelatex / lualatex)
+- `-pvc` continuous watch
+- `xdg-open` to view the PDF
+- `texcount` word count
+- `latexmk -c` / `-C` cleanup
+
+> This uses Winc's native run-configuration mechanism and runs in parallel with the plugin's `build/watch/clean`.
+> Winc's built-in preview builds in a cache directory; `run.json` builds inside the project directory, producing `main.pdf`+`main.synctex.gz`.
+> See [LATEX.md](LATEX.md) for a detailed comparison of the three build paths.
+
+---
+
+## Directory Layout
+
+```
+winc/
+├── README.md                 # This file (Chinese main README)
+├── README.en.md              # English README
+├── USER-GUIDE.md             # Chinese user guide
+├── USER-GUIDE.en.md          # English user guide
+├── LATEX.md                  # Deep dive into Winc's native LaTeX mechanisms
+├── LATEX-PLUGIN.md           # Implementation notes for this project-config plugin
+├── plugins/latex/            # Plugin 1.3.0 full source
+│   ├── plugin.json           # Declarative manifest
+│   ├── scripts/              # Bun/TypeScript helpers
+│   ├── scripts/evince_backsearch.py  # Evince reverse-search bridge
+│   ├── locales/              # Chinese/English UI strings
+│   ├── README.md             # Plugin English docs
+│   ├── README.zh-CN.md       # Plugin Chinese docs
+│   └── CHANGELOG.md          # Version history
+├── tests/                    # Bun tests (50 cases)
+├── screenshots/              # Validation screenshots and GIFs
+├── run.json.example          # Winc run-configuration template
+└── config.json.example       # Winc settings example
+```
+
+---
+
+## Development and Tests
+
+```bash
+cd /path/to/winc
+bun test
+# If bun is not on PATH, use the full path, e.g. /usr/bin/bun test
+```
+
+Current status: **50 pass, 0 fail, 191 assertions**.
+
+Test coverage includes:
+
+- Project config generation, defaults, overrides, and byte preservation
+- inline / evince viewer routing
+- Evince bridge singleton, concurrency, identity verification, and disable
+- Manifest fields and versioning
+- inline still works when Evince is completely absent from PATH
+
+---
+
+## Migration Notes
+
+### From the Old Standalone Bridge
+
+This repository previously shipped standalone bridge scripts such as `bin/winc-evince-backsearch`, `install.sh`, and `autostart/*.desktop`. Those have been moved out to a separate `winc-evince-legacy/` directory and are no longer tracked here.
+
+- If you previously installed the desktop-autostart bridge via `install.sh`:
+  1. Disable and remove the old autostart entry.
+  2. Use plugin 1.3.0's `evince` mode; the bridge is managed on demand by the plugin.
+- New users do not need to know about the old bridge; just install the plugin.
+
+### From the Official 1.1.1 Plugin
+
+- The official `winc.latex` 1.1.1 calls `latexmk` directly with fixed commands and has no per-project config.
+- This version keeps the same command IDs (`build-pdf`, `watch`, `clean`), so existing toolbar buttons and menus keep working.
+- The first run generates `.winc/latex.json`; subsequent runs follow the project config.
+
+---
+
+## Repository and Sync
+
+This repository is maintained against two remotes:
+
+- Original Git service: `Git:/home/git/winc`
+- GitHub: [https://github.com/Chuck0618/winc.git](https://github.com/Chuck0618/winc)
+
+Feature commits and documentation updates are pushed to both remotes.
+
+---
+
+## License
+
+- Plugin source code (`plugins/latex/`) is under the **MIT** license; see `plugins/latex/LICENSE`.
+- Other documentation and scripts in this repository are provided without a separate license statement; use them according to repository convention.

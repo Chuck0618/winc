@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Winc × Evince 反向搜索桥
-GenericName=Winc Evince SyncTeX bridge
-Comment=让 Evince 中 Ctrl+点击 PDF 跳回 Winc 对应行
-Exec=/home/chuck/.local/bin/winc-evince-backsearch
-Terminal=false
-X-GNOME-Autostart-enabled=true

@@ -64,6 +64,30 @@ test("build uses root directory and opens configured pdf after success", async (
   })
 })
 
+test("inline build works when Evince is completely absent from PATH", async () => {
+  await withTempDir(async (projectRoot) => {
+    await writeTex(projectRoot, "main.tex", 100)
+    await writeProjectConfig(projectRoot, config("main.tex", "pdf", "main.pdf", "inline"))
+    const pdf = join(projectRoot, "main.pdf")
+
+    await withFakePrograms(
+      projectRoot,
+      { createPdf: pdf, includeEvince: false, isolatedPath: true },
+      async ({ wincLog, evinceLog }) => {
+        const ensureBridge = async () => {
+          throw new Error("inline must never start the Evince bridge")
+        }
+        expect(await runAction("build", { projectRoot, defaultEngine: "pdf" }, ensureBridge)).toBe(0)
+        expect(Bun.spawnSync(["/bin/sh", "-c", "command -v evince"], {
+          env: process.env,
+        }).exitCode).not.toBe(0)
+        expect((await readFakeLog(wincLog))[0]?.argv).toEqual([pdf])
+        expect(await Bun.file(evinceLog).exists()).toBe(false)
+      },
+    )
+  })
+})
+
 test("build failure does not open pdf", async () => {
   await withTempDir(async (projectRoot) => {
     await writeTex(projectRoot, "main.tex", 100)
@@ -305,5 +329,70 @@ test("invalid action or missing project returns nonzero without running latexmk"
       }
       expect(await readFakeLog(latexLog)).toEqual([])
     })
+  })
+})
+
+test("forward search invokes the python bridge with pdf, tex, line and column", async () => {
+  await withTempDir(async (projectRoot) => {
+    await writeTex(projectRoot, "main.tex", 100)
+    await writeProjectConfig(projectRoot, config("main.tex", "pdf", "main.pdf", "evince"))
+    const pdf = join(projectRoot, "main.pdf")
+    await writeFile(pdf, "%PDF-1.4\n% fake\n%%EOF\n")
+    const cli = resolve(import.meta.dir, "../plugins/latex/scripts/latex.ts")
+
+    await withFakePrograms(
+      projectRoot,
+      { includePython: true, includeEvince: false },
+      async ({ pythonLog }) => {
+        const child = Bun.spawn(
+          [
+            process.execPath,
+            cli,
+            "forward",
+            "--project",
+            projectRoot,
+            "--current",
+            join(projectRoot, "main.tex"),
+            "--line",
+            "8",
+            "--column",
+            "3",
+          ],
+          { env: process.env, stdout: "pipe", stderr: "pipe" },
+        )
+        expect(await child.exited).toBe(0)
+        const records = await readFakeLog(pythonLog!)
+        expect(records.length).toBe(1)
+        expect(records[0]?.argv.slice(-5)).toEqual([
+          "--forward",
+          pdf,
+          join(projectRoot, "main.tex"),
+          "8",
+          "3",
+        ])
+      },
+    )
+  })
+})
+
+test("forward search rejects missing or invalid arguments", async () => {
+  await withTempDir(async (projectRoot) => {
+    await writeTex(projectRoot, "main.tex", 100)
+    await writeProjectConfig(projectRoot, config("main.tex", "pdf", "main.pdf", "evince"))
+    const cli = resolve(import.meta.dir, "../plugins/latex/scripts/latex.ts")
+
+    const cases = [
+      ["forward", "--project", projectRoot, "--current", join(projectRoot, "main.tex")],
+      ["forward", "--project", projectRoot, "--line", "8"],
+      ["forward", "--project", projectRoot, "--current", join(projectRoot, "main.tex"), "--line", "0"],
+    ]
+    for (const args of cases) {
+      const child = Bun.spawn([process.execPath, cli, ...args], {
+        env: process.env,
+        stdout: "pipe",
+        stderr: "pipe",
+      })
+      expect(await child.exited).not.toBe(0)
+    }
   })
 })
