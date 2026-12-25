@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="360" viewBox="0 0 800 360">
+  <defs>
+    <style>
+      .bg { fill: #f6f8fa; }
+      .window { fill: #ffffff; stroke: #d0d7de; stroke-width: 1; }
+      .toolbar { fill: #f6f8fa; stroke: #d0d7de; stroke-width: 1; }
+      .btn { fill: #ffffff; stroke: #d0d7de; stroke-width: 1; }
+      .btn-hover { fill: #f3f4f6; }
+      .icon { fill: none; stroke: #24292f; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+      .text { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #24292f; }
+      .label { font-size: 13px; font-weight: 500; }
+      .desc { font-size: 12px; fill: #57606a; }
+      .title { font-size: 16px; font-weight: 600; }
+      .section { font-size: 13px; font-weight: 600; fill: #57606a; }
+    </style>
+  </defs>
+
+  <rect class="bg" width="800" height="360" rx="8" />
+
+  <!-- Window chrome -->
+  <rect class="window" x="20" y="20" width="760" height="320" rx="8" />
+  <rect class="toolbar" x="21" y="48" width="758" height="48" />
+
+  <!-- Title bar text -->
+  <text class="text title" x="40" y="41">chuck.winc-latex 插件工具栏（示意图）</text>
+
+  <!-- Button 1: Build PDF -->
+  <g transform="translate(40, 58)">
+    <rect class="btn" width="110" height="32" rx="4" />
+    <svg x="10" y="8" width="16" height="16" viewBox="0 0 16 16">
+      <path class="icon" d="M3.45 4.9C4.55 2.8 6.8 2.3 8.5 3.35l1.9 1.9 1-1 2.1 2.1-2.45 2.45-2.1-2.1-5.4 5.4a1.1 1.1 0 0 1-1.55-1.55l5.2-5.2C6.3 4.65 4.6 4.5 3.45 4.9Z" />
+    </svg>
+    <text class="text label" x="30" y="21">编译 PDF</text>
+  </g>
+
+  <!-- Button 2: Watch and Rebuild -->
+  <g transform="translate(165, 58)">
+    <rect class="btn" width="130" height="32" rx="4" />
+    <svg x="10" y="8" width="16" height="16" viewBox="0 0 16 16">
+      <path class="icon" d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9 M13.5 4.5V8H10" />
+    </svg>
+    <text class="text label" x="30" y="21">监视并重编</text>
+  </g>
+
+  <!-- Button 3: Toggle Evince Reverse Search -->
+  <g transform="translate(310, 58)">
+    <rect class="btn" width="150" height="32" rx="4" />
+    <svg x="10" y="8" width="16" height="16" viewBox="0 0 16 16">
+      <path class="icon" d="M2.5 8.5 5 11 7.5 8.5M13.5 7.5 11 5 8.5 7.5M5 11V5a3 3 0 0 1 6 0v6" />
+    </svg>
+    <text class="text label" x="30" y="21">切换 Evince 跳转</text>
+  </g>
+
+  <!-- Legend -->
+  <text class="text section" x="40" y="130">工具说明</text>
+
+  <g transform="translate(40, 150)">
+    <text class="text label" x="0" y="0">编译 PDF</text>
+    <text class="text desc" x="100" y="0">保存全部文档 → latexmk 编译 → 按配置打开 PDF</text>
+
+    <text class="text label" x="0" y="28">监视并重编</text>
+    <text class="text desc" x="100" y="28">-pvc -view=none 持续监听，PDF 生成或更新后自动打开</text>
+
+    <text class="text label" x="0" y="56">切换 Evince 反向跳转</text>
+    <text class="text desc" x="150" y="56">点一下启动 Evince 反向跳转桥，再点一下停止（仅 Linux/evince 模式）</text>
+  </g>
+
+  <!-- Other UI surfaces -->
+  <text class="text section" x="40" y="250">其他可视化入口</text>
+
+  <g transform="translate(40, 270)">
+    <text class="text label" x="0" y="0">命令面板（Ctrl+Shift+P）</text>
+    <text class="text desc" x="190" y="0">编译 PDF / 监视并重编 / 清理辅助文件 / 启用·停用·切换 Evince 反向跳转 / 正向搜索到 Evince</text>
+
+    <text class="text label" x="0" y="28">右键菜单（文件/标签/编辑器）</text>
+    <text class="text desc" x="210" y="28">编译 PDF / 监视并重编 / 清理辅助文件</text>
+
+    <text class="text label" x="0" y="56">插件设置页</text>
+    <text class="text desc" x="110" y="56">engine（默认引擎）、pdfViewer（默认阅读器）、bunPath（Bun 路径）</text>
+  </g>
+</svg>
