@@ -129,7 +129,7 @@ Expected: 因 bridge manager/桥脚本尚不存在而 FAIL。
 
 - [ ] **Step 3: 实现 Python 监听桥**
 
-从现有 `bin/winc-evince-backsearch` 保留 URI 解码、Evince/Atril 信号订阅、去重和 `winc --goto`。新增：
+从旧版独立桥（已迁移到 `winc-evince-legacy`）保留 URI 解码、Evince/Atril 信号订阅、去重和 `winc --goto`。新增：
 - 在 runtime 锁文件上持有 `fcntl.flock(LOCK_EX|LOCK_NB)`；已锁定时退出 0。
 - 启动后写 PID、脚本 realpath 和 `/proc/self/stat` 启动时间到元数据 JSON。
 - 日志写入 stateDir 的 `evince-backsearch.log`，退出时释放锁； stale 元数据由管理器处理。

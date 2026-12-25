@@ -13,9 +13,9 @@
 
 | 路径 | 触发 | 产物位置 | 用途 |
 |------|------|----------|------|
-| **项目配置版 LaTeX 插件** | 工具栏或命令面板中的“编译 PDF” | `.winc/latex.json` 指定的项目内 PDF 路径 | 编译成功后由 Winc 打开配置 PDF；实现见 `LATEX-PLUGIN.md` |
-| **内置预览构建**（策略 A） | 打开 LaTeX 预览 / 保存 `.tex` 时**自动** | Winc 的**缓存目录**（`-outdir=`/`-output-directory=`） | 给内置预览渲染 + 双向同步，不污染项目 |
-| **run.json 构建**（手动） | 命令面板"运行配置"/运行按钮 | **项目目录**（`cwd:"."`），生成项目里的 `main.pdf`+`main.synctex.gz` | 外部阅读器（策略 B）读的就是这套产物 |
+| **项目配置版 LaTeX 插件** | 工具栏或命令面板中的“编译 PDF” | `.winc/latex.json` 指定的项目内 PDF 路径 | 编译成功后按项目 `viewer` 打开 PDF；实现见 `LATEX-PLUGIN.md` |
+| **内置预览构建** | 打开 LaTeX 预览 / 保存 `.tex` 时**自动** | Winc 的**缓存目录**（`-outdir=`/`-output-directory=`） | 给内置预览渲染 + 双向同步，不污染项目 |
+| **run.json 构建**（手动） | 命令面板"运行配置"/运行按钮 | **项目目录**（`cwd:"."`），生成项目里的 `main.pdf`+`main.synctex.gz` | 插件 Evince 模式或系统默认 PDF 阅读器读的就是这套产物 |
 
 三条路径都使用 `-synctex=1 -interaction=nonstopmode -file-line-error` 这类关键参数，但触发方式、主文件判定和安全处理并不相同。
 
@@ -132,7 +132,7 @@ mkdir -p .winc && cp ~/GitDir/winc/run.json.example .winc/run.json
 - **首次运行/内容改动会弹确认**（`RunConfig::approval`）。
 - 自动检测**不含 LaTeX**，所以 LaTeX 配置需手写（本模板即给出编译/增量/打开/清理/字数等常用项）。
 
-> 注意 run.json 是"项目目录内"构建：产物 `main.pdf`+`main.synctex.gz` 落在项目里，正好供策略 B 的外部阅读器；与内置预览的缓存构建互不影响。
+> 注意 run.json 是"项目目录内"构建：产物 `main.pdf`+`main.synctex.gz` 落在项目里，正好供插件 Evince 模式或系统默认 PDF 阅读器使用；与内置预览的缓存构建互不影响。
 
 ---
 
@@ -147,5 +147,5 @@ mkdir -p .winc && cp ~/GitDir/winc/run.json.example .winc/run.json
 
 - **找不到 TeX**：装 TeX Live（含 `latexmk`）或 Tectonic；或用 `latex.path` 指定。
 - **预览 PDF 不更新**：保存触发重编；或确认预览模式不是纯源码。
-- **外部阅读器点不动**：需项目里有 `main.synctex.gz`（用 run.json 编译项生成），并运行反向桥 `winc-evince-backsearch`（见 `README.md` 策略 B）。
+- **外部阅读器点不动**：若使用插件 Evince 模式，需项目里有 `.synctex.gz`，并执行 **LaTeX: Enable Evince Reverse Search** 启动插件桥（见 `LATEX-PLUGIN.md`）。
 - **只想外部构建别生成一堆缓存**：run.json 构建在项目目录，可再用清理项 `latexmk -c` 收。
