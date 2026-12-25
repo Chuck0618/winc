@@ -133,11 +133,11 @@ my-paper/
 
 ### 正向搜索快捷键
 
-默认快捷键为 **`Ctrl+Alt+F`**（仅 Linux、`.tex` 文件内有效）。
+默认快捷键为 **`F8`**（仅 Linux、`.tex` 文件内有效）。工具栏也提供 **正向搜索到 Evince** 按钮。
 
-在 `.tex` 文件里把光标放到目标行，按 `Ctrl+Alt+F`，Evince 就会跳转到 PDF 对应位置。
+在 `.tex` 文件里把光标放到目标行，按一下 `F8`，Evince 就会跳转到 PDF 对应位置。
 
-如果快捷键冲突，可在 Winc 设置 → **Keybindings** 里搜索 **LaTeX：正向搜索到 Evince** 自行修改。
+如果 `F8` 冲突，可在 Winc 设置 → **Keybindings** 里搜索 **LaTeX：正向搜索到 Evince** 自行修改。
 
 ---
 

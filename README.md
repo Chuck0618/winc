@@ -266,13 +266,13 @@ winc plugin check ~/.config/winc/plugins/chuck.winc-latex
 
 ### 正向搜索（源码 → Evince PDF）
 
-在 `evince` 模式下，默认快捷键 **`Ctrl+Alt+F`** 即可从当前光标所在的 LaTeX 源码位置跳转到 Evince PDF 的对应位置并高亮。也可以按 `Ctrl+Shift+P` 运行 **LaTeX：正向搜索到 Evince**。该命令会：
+在 `evince` 模式下，按一下 **`F8`** 即可从当前光标所在的 LaTeX 源码位置跳转到 Evince PDF 的对应位置并高亮。工具栏也提供 **正向搜索到 Evince** 按钮，同样可以按 `Ctrl+Shift+P` 运行命令。该命令会：
 
 1. 读取 `.winc/latex.json` 找到项目 PDF。
 2. 通过 D-Bus 调用 Evince 的 `SyncView` 方法。
 3. 自动兼容 Evince 49+ 的 `org.gnome.Evince.Daemon` 与旧版的 `org.gnome.evince.Daemon`。
 
-如果 `Ctrl+Alt+F` 与其他快捷键冲突，可在 Winc 设置 → **Keybindings** 中修改。
+如果 `F8` 与其他快捷键冲突，可在 Winc 设置 → **Keybindings** 中修改。
 
 ### 桥的运行机制
 

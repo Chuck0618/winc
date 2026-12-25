@@ -190,6 +190,13 @@
         "title": "%button.evinceToggle%",
         "icon": "winc:sync",
         "when": { "extensions": ["tex"], "platforms": ["linux"] }
+      },
+      {
+        "command": "chuck.winc-latex.forward-search",
+        "where": "toolbar",
+        "title": "%button.forwardSearch%",
+        "icon": "winc:launch",
+        "when": { "extensions": ["tex"], "platforms": ["linux"] }
       }
     ],
     "menus": [
@@ -215,7 +222,7 @@
     "keybindings": [
       {
         "command": "chuck.winc-latex.forward-search",
-        "key": "ctrl+alt+f",
+        "key": "f8",
         "language": "tex",
         "platforms": ["linux"]
       }

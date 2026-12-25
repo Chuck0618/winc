@@ -57,7 +57,7 @@ The scan skips `.git`, `.winc`, `node_modules`, `dist`, `build`, `out`, and symb
 | LaTeX: Enable Evince Reverse Search | Starts or reuses the plugin-managed singleton bridge without creating a project config. |
 | LaTeX: Disable Evince Reverse Search | Verifies PID, script realpath and start identity before stopping the plugin bridge, without creating a project config. |
 | LaTeX: Toggle Evince Reverse Search | One command/button: click once to start, click again to stop. |
-| LaTeX: Forward Search to Evince | Calls Evince's `SyncView` D-Bus method from the current `.tex` cursor position to jump to the matching PDF location. Default shortcut `Ctrl+Alt+F` (Linux). |
+| LaTeX: Forward Search to Evince | Calls Evince's `SyncView` D-Bus method from the current `.tex` cursor position to jump to the matching PDF location. Toolbar button + default single-key `F8` (Linux). |
 
 Evince mode starts the bridge automatically before opening the PDF, so no desktop autostart is needed. The bridge remains until the disable/toggle command or logout; repeated builds do not create duplicates. Inline mode never starts it. Start/stop/toggle do not require a current TeX file.
 

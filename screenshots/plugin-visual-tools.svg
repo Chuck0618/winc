@@ -51,6 +51,15 @@
     <text class="text label" x="30" y="21">切换 Evince 跳转</text>
   </g>
 
+  <!-- Button 4: Forward Search to Evince -->
+  <g transform="translate(475, 58)">
+    <rect class="btn" width="150" height="32" rx="4" />
+    <svg x="10" y="8" width="16" height="16" viewBox="0 0 16 16">
+      <path class="icon" d="M4 12 12 4M12 4H6M12 4V10" />
+    </svg>
+    <text class="text label" x="30" y="21">正向搜索到 Evince</text>
+  </g>
+
   <!-- Legend -->
   <text class="text section" x="40" y="130">工具说明</text>
 
@@ -63,6 +72,9 @@
 
     <text class="text label" x="0" y="56">切换 Evince 反向跳转</text>
     <text class="text desc" x="150" y="56">点一下启动 Evince 反向跳转桥，再点一下停止（仅 Linux/evince 模式）</text>
+
+    <text class="text label" x="0" y="84">正向搜索到 Evince</text>
+    <text class="text desc" x="150" y="84">按 F8 从当前光标位置跳转到 Evince PDF 对应处（仅 Linux/evince 模式）</text>
   </g>
 
   <!-- Other UI surfaces -->
@@ -75,7 +87,7 @@
     <text class="text label" x="0" y="28">右键菜单（文件/标签/编辑器）</text>
     <text class="text desc" x="210" y="28">编译 PDF / 监视并重编 / 清理辅助文件</text>
 
-    <text class="text label" x="0" y="56">插件设置页</text>
-    <text class="text desc" x="110" y="56">engine（默认引擎）、pdfViewer（默认阅读器）、bunPath（Bun 路径）</text>
+    <text class="text label" x="0" y="56">单键快捷键</text>
+    <text class="text desc" x="110" y="56">F8 = 正向搜索到 Evince（Linux、.tex 文件内）</text>
   </g>
 </svg>

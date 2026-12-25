@@ -133,11 +133,11 @@ The most commonly used command is **Build PDF**. Use **Watch and Rebuild** when 
 
 ### Forward search shortcut
 
-The default shortcut is **`Ctrl+Alt+F`** (Linux only, valid inside `.tex` files).
+The default shortcut is **`F8`** (Linux only, valid inside `.tex` files). A **Forward Search to Evince** toolbar button is also available.
 
-Place the cursor on the target line in a `.tex` file and press `Ctrl+Alt+F`; Evince will jump to the corresponding PDF location.
+Place the cursor on the target line in a `.tex` file and press `F8`; Evince will jump to the corresponding PDF location.
 
-If the shortcut conflicts with another binding, change it in Winc settings → **Keybindings** by searching for **LaTeX: Forward Search to Evince**.
+If `F8` conflicts with another binding, change it in Winc settings → **Keybindings** by searching for **LaTeX: Forward Search to Evince**.
 
 ---
 
