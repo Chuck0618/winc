@@ -176,15 +176,27 @@ winc plugin check ~/.config/winc/plugins/winc.latex
 
 ## 项目配置 `.winc/latex.json`
 
-首次运行任一 LaTeX 命令后，项目根会出现：
+首次运行任一 LaTeX 命令后，项目根会出现 `.winc/latex.json`：
 
-```json
+> 提示：该文件支持 `//` 单行和 `/* */` 块注释；插件读取时会忽略注释，且**不会**改写文件。你可以放心添加说明。
+
+```jsonc
+// .winc/latex.json — winc.latex 项目配置
 {
+  // 主 .tex 文件相对路径
   "version": 1,
   "root": "path/to/main.tex",
+
+  // 编译引擎：pdf | xelatex | lualatex
   "engine": "pdf",
+
+  // 输出 PDF 相对路径
   "pdf": "path/to/main.pdf",
+
+  // 阅读器：inline | evince
   "viewer": "inline",
+
+  // 传给 latexmk 的参数
   "args": [
     "-interaction=nonstopmode",
     "-file-line-error",

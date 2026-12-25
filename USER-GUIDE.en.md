@@ -133,13 +133,23 @@ The most commonly used command is **Build PDF**. Use **Watch and Rebuild** when 
 
 Example `.winc/latex.json`:
 
-```json
+> Tip: this file supports `//` and `/* */` comments. The plugin strips them when reading and never rewrites the file.
+
+```jsonc
 {
-  "version": 1,
+  // Relative path to the main .tex file
   "root": "main.tex",
+
+  // Engine: pdf / xelatex / lualatex
   "engine": "xelatex",
+
+  // Relative path to the output PDF
   "pdf": "main.pdf",
+
+  // Viewer: inline or evince
   "viewer": "inline",
+
+  // Arguments passed to latexmk
   "args": [
     "-interaction=nonstopmode",
     "-file-line-error",

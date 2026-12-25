@@ -15,7 +15,7 @@ Bun 辅助程序按需启动 `latexmk`、`winc`、Evince 和随插件发布的 P
 
 ## 项目配置
 
-在 Winc 中打开项目目录后，首次执行任一 LaTeX 命令会创建 `.winc/latex.json`：
+在 Winc 中打开项目目录后，首次执行任一 LaTeX 命令会创建 `.winc/latex.json`。该文件支持 `//` 和 `/* */` 注释，插件读取时会忽略它们，且不会改写已有文件：
 
 ```json
 {

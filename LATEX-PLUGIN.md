@@ -13,8 +13,9 @@
 | 文件 | 职责 |
 |------|------|
 | `plugin.json` | 命令、按钮、菜单、设置、依赖、权限和诊断正则 |
-| `scripts/config.ts` | 扫描项目、首次排他生成配置、已有配置只读解析与校验 |
+| `scripts/config.ts` | 扫描项目、首次排他生成配置、已有配置只读解析与校验（支持 JSONC 注释） |
 | `scripts/runner.ts` | build/watch/clean、inline/Evince 阅读路由、CLI 参数解析 |
+| `scripts/jsonc.ts` | 安全剥离 `//` 与 `/* */` 注释，尊重字符串转义 |
 | `scripts/bridge.ts` | Evince 桥的按需启动、单实例复用与身份核验停用 |
 | `scripts/evince_backsearch.py` | Evince/Atril SyncSource 监听和 `winc --goto` 跳转 |
 | `scripts/latex.ts` | Bun 可执行入口，把退出码交给 Winc |
@@ -24,7 +25,7 @@
 
 ## 项目配置
 
-插件要求在 Winc 中打开项目目录。首次执行 build、watch 或 clean 时，会在项目根生成 `.winc/latex.json`：
+插件要求在 Winc 中打开项目目录。首次执行 build、watch 或 clean 时，会在项目根生成 `.winc/latex.json`。该文件支持 `//` 和 `/* */` 注释；插件读取时由 `jsonc.ts` 剥离注释，且**不会**改写已有文件。
 
 ```json
 {

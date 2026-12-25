@@ -177,13 +177,25 @@ Recorded on `gmk` with Winc 0.3.1030 + plugin 1.3.0:
 
 After the first LaTeX command, the following file appears at the project root:
 
-```json
+> Tip: this file supports `//` line and `/* */` block comments. The plugin strips them when reading and **never** rewrites the file, so you can annotate it freely.
+
+```jsonc
+// .winc/latex.json — winc.latex project configuration
 {
+  // Relative path to the main .tex file
   "version": 1,
   "root": "path/to/main.tex",
+
+  // Build engine: pdf | xelatex | lualatex
   "engine": "pdf",
+
+  // Relative path to the output PDF
   "pdf": "path/to/main.pdf",
+
+  // Viewer: inline | evince
   "viewer": "inline",
+
+  // Arguments passed to latexmk
   "args": [
     "-interaction=nonstopmode",
     "-file-line-error",

@@ -15,7 +15,7 @@ The Bun helper starts `latexmk`, `winc`, Evince, and the bundled Python reverse-
 
 ## Project configuration
 
-With a project folder open, the first LaTeX command creates `.winc/latex.json`:
+With a project folder open, the first LaTeX command creates `.winc/latex.json`. This file supports `//` and `/* */` comments; the plugin strips them when reading and never rewrites the existing file.
 
 ```json
 {

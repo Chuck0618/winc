@@ -133,13 +133,23 @@ my-paper/
 
 `.winc/latex.json` 示例：
 
-```json
+> 提示：该文件支持 `//` 和 `/* */` 注释，插件读取时会忽略它们，且不会改写文件。
+
+```jsonc
 {
-  "version": 1,
+  // 主 .tex 相对路径
   "root": "main.tex",
+
+  // 引擎：pdf / xelatex / lualatex
   "engine": "xelatex",
+
+  // 输出 PDF 相对路径
   "pdf": "main.pdf",
+
+  // 阅读器：inline 或 evince
   "viewer": "inline",
+
+  // 传给 latexmk 的参数
   "args": [
     "-interaction=nonstopmode",
     "-file-line-error",
