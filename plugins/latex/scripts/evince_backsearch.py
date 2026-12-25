@@ -158,12 +158,18 @@ def forward_search(pdf_path, tex_path, line, col):
     ]
     for daemon_name, daemon_path, daemon_iface, window_path, window_iface in candidates:
         try:
-            daemon = bus.get_sync(daemon_name, daemon_path, None)
-            result = daemon.call_sync(
+            daemon = Gio.DBusProxy.new_sync(
+                bus,
+                Gio.DBusProxyFlags.NONE,
+                None,
+                daemon_name,
+                daemon_path,
                 daemon_iface,
+                None,
+            )
+            result = daemon.call_sync(
                 "FindDocument",
                 GLib.Variant("(sb)", (pdf_uri, True)),
-                None,
                 Gio.DBusCallFlags.NONE,
                 -1,
                 None,
@@ -171,12 +177,18 @@ def forward_search(pdf_path, tex_path, line, col):
             dbus_name = result.unpack()[0]
             if not dbus_name:
                 continue
-            window = bus.get_sync(dbus_name, window_path, None)
-            window.call_sync(
+            window = Gio.DBusProxy.new_sync(
+                bus,
+                Gio.DBusProxyFlags.NONE,
+                None,
+                dbus_name,
+                window_path,
                 window_iface,
+                None,
+            )
+            window.call_sync(
                 "SyncView",
                 GLib.Variant("(s(ii)u)", (source, (line, col), 0)),
-                None,
                 Gio.DBusCallFlags.NONE,
                 -1,
                 None,
