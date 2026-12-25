@@ -265,7 +265,11 @@ winc plugin check ~/.config/winc/plugins/chuck.winc-latex
 
 ### 正向搜索（源码 → Evince PDF）
 
-在 `evince` 模式下，按一下 **`F8`** 即可从当前光标所在的 LaTeX 源码位置跳转到 Evince PDF 的对应位置并高亮。工具栏也提供 **正向搜索到 Evince** 按钮，同样可以按 `Ctrl+Shift+P` 运行命令。该命令会：
+在 `evince` 模式下，按一下 **`F8`** 即可从当前光标所在的 LaTeX 源码位置跳转到 Evince PDF 的对应位置并高亮。工具栏也提供 **正向搜索到 Evince** 按钮，同样可以按 `Ctrl+Shift+P` 运行命令。
+
+![正向搜索到 Evince 演示](screenshots/forward-search-demo.gif)
+
+该命令会：
 
 1. 读取 `.winc/latex.json` 找到项目 PDF。
 2. 通过 D-Bus 调用 Evince 的 `SyncView` 方法。
@@ -276,6 +280,8 @@ winc plugin check ~/.config/winc/plugins/chuck.winc-latex
 ### 打开/跳转到 PDF
 
 工具栏新增 **打开/跳转到 PDF** 按钮，默认快捷键 **`F9`**。
+
+![打开/跳转到 PDF 演示](screenshots/jump-to-pdf-demo.gif)
 
 - `inline` 模式：打开 Winc 内置预览并跳转到项目 PDF。
 - `evince` 模式：打开/聚焦 Evince 中的项目 PDF（必要时启动反向跳转桥）。

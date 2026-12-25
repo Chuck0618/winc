@@ -119,6 +119,8 @@ my-paper/
 
 ## 日常命令
 
+![工具栏概览](screenshots/toolbar-overview.gif)
+
 | 中文命令 | 英文命令 | 作用 |
 |----------|----------|------|
 | LaTeX：编译 PDF | LaTeX: Build PDF | 保存、编译、按配置打开 PDF。 |

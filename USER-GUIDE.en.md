@@ -119,6 +119,8 @@ or
 
 ## Daily Commands
 
+![Toolbar overview](screenshots/toolbar-overview.gif)
+
 | Command | Action |
 |---------|--------|
 | **LaTeX: Build PDF** | Save, build, and open the PDF using the configured viewer. |

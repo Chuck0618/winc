@@ -264,7 +264,11 @@ When `viewer` is `evince`, the plugin manages the bridge automatically; you can 
 
 ### Forward Search (Source → Evince PDF)
 
-In `evince` mode, press **`F8`** to jump from the current cursor position in the LaTeX source to the matching location in the Evince PDF. The toolbar also exposes a **Forward Search to Evince** button, and the command is available from `Ctrl+Shift+P`. The command:
+In `evince` mode, press **`F8`** to jump from the current cursor position in the LaTeX source to the matching location in the Evince PDF. The toolbar also exposes a **Forward Search to Evince** button, and the command is available from `Ctrl+Shift+P`.
+
+![Forward search to Evince demo](screenshots/forward-search-demo.gif)
+
+The command:
 
 1. Reads `.winc/latex.json` to find the project PDF.
 2. Calls Evince's `SyncView` method over D-Bus.
@@ -275,6 +279,8 @@ If `F8` conflicts with another shortcut, change it in Winc settings → **Keybin
 ### Open/Jump to PDF
 
 The toolbar now has an **Open/Jump to PDF** button, with the default shortcut **`F9`**.
+
+![Open/Jump to PDF demo](screenshots/jump-to-pdf-demo.gif)
 
 - `inline` mode: opens the Winc built-in preview and jumps to the project PDF.
 - `evince` mode: opens or focuses the project PDF in Evince (starting the bridge if needed).
