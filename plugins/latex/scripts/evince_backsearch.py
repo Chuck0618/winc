@@ -277,6 +277,20 @@ def selftest():
         print("uri=%r line=%s col=%s -> %r" % (uri, line, col, build_command(uri, line, col)))
 
 
+def winc_process_running():
+    """Return True if any Winc editor process is still running."""
+    for entry in os.listdir("/proc"):
+        if not entry.isdigit():
+            continue
+        try:
+            with open(f"/proc/{entry}/comm", "r", encoding="utf-8") as handle:
+                if handle.read().strip() == "winc":
+                    return True
+        except (FileNotFoundError, PermissionError):
+            continue
+    return False
+
+
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == "--forward":
         if len(sys.argv) != 6:
@@ -311,6 +325,17 @@ def main():
         flush=True,
     )
     GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, loop.quit)
+
+    def _check_winc_alive():
+        if not winc_process_running():
+            print("Winc is no longer running; exiting bridge", flush=True)
+            loop.quit()
+            return False
+        return True
+
+    # Check every 5 seconds whether Winc is still running. The first check is
+    # delayed so that a freshly launched Winc instance has time to start.
+    GLib.timeout_add_seconds(5, _check_winc_alive)
     try:
         loop.run()
     finally:
