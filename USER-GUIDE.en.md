@@ -25,20 +25,20 @@ This guide is for end users. It assumes Winc, Bun, `latexmk`, and a TeX distribu
 
 ```bash
 mkdir -p ~/.config/winc/plugins
-cp -r /path/to/winc/plugins/latex ~/.config/winc/plugins/winc.latex
+cp -r /path/to/winc/plugins/latex ~/.config/winc/plugins/chuck.winc-latex
 ```
 
 ### 2. Verify the plugin manifest
 
 ```bash
-winc plugin check ~/.config/winc/plugins/winc.latex
+winc plugin check ~/.config/winc/plugins/chuck.winc-latex
 ```
 
 You should see `0 errors, 0 warnings`.
 
 ### 3. Enable it in Winc
 
-Open Winc → **Settings → Plugins**, find `winc.latex`, and enable it.
+Open Winc → **Settings → Plugins**, find `chuck.winc-latex`, and enable it.
 
 The first time you run a plugin command, Winc will ask for the `process` permission. Please approve it; the plugin needs this to start `latexmk`, the viewer, and the reverse-search bridge.
 
@@ -188,7 +188,7 @@ Example `.winc/latex.json`:
 
 ### 1. LaTeX commands are missing from the command palette
 
-- Make sure the plugin is enabled (Settings → Plugins → `winc.latex`).
+- Make sure the plugin is enabled (Settings → Plugins → `chuck.winc-latex`).
 - Make sure a **project directory** is open, not a single file.
 - Make sure the active editor is a `.tex` file (commands are gated by extension).
 
@@ -231,7 +231,7 @@ Example `.winc/latex.json`:
   - `~/.bun/bin/bun` (official install default)
   - `/usr/bin/bun` (package-manager install)
   - `/opt/bun/bin/bun`
-- In Winc settings, set the `winc.latex` `bunPath` to the actual absolute path, e.g. `/usr/bin/bun`.
+- In Winc settings, set the `chuck.winc-latex` `bunPath` to the actual absolute path, e.g. `/usr/bin/bun`.
 
 ### 6. Switching from inline to evince
 
@@ -254,7 +254,7 @@ The plugin runs `latexmk -c`, which normally preserves the PDF. If the PDF was r
 ## Uninstall the Plugin
 
 ```bash
-rm -rf ~/.config/winc/plugins/winc.latex
+rm -rf ~/.config/winc/plugins/chuck.winc-latex
 ```
 
 Then restart Winc. The project-level `.winc/latex.json` files are not removed; keep or delete them manually as desired.

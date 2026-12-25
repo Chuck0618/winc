@@ -112,13 +112,13 @@ Copy `plugins/latex/` into the Winc plugins directory:
 
 ```bash
 mkdir -p ~/.config/winc/plugins
-cp -r plugins/latex ~/.config/winc/plugins/winc.latex
+cp -r plugins/latex ~/.config/winc/plugins/chuck.winc-latex
 ```
 
 ### 3. Verify the plugin
 
 ```bash
-winc plugin check ~/.config/winc/plugins/winc.latex
+winc plugin check ~/.config/winc/plugins/chuck.winc-latex
 ```
 
 Expected output:
@@ -135,7 +135,7 @@ If Bun is not at the default path `~/.bun/bin/bun`, specify its actual path in `
 {
   "plugins": {
     "settings": {
-      "winc.latex": {
+      "chuck.winc-latex": {
         "bunPath": "/usr/bin/bun"
       }
     }
@@ -147,7 +147,7 @@ If Bun is not at the default path `~/.bun/bin/bun`, specify its actual path in `
 
 ### 5. Enable the plugin
 
-Open Winc → **Settings → Plugins** and make sure `winc.latex` is enabled.
+Open Winc → **Settings → Plugins** and make sure `chuck.winc-latex` is enabled.
 The first time you run a plugin command, Winc will ask for the `process` permission; please approve it. The plugin needs this permission to start `latexmk`, `winc`, Evince, and the Python bridge.
 
 ---
@@ -180,7 +180,7 @@ After the first LaTeX command, the following file appears at the project root:
 > Tip: this file supports `//` line and `/* */` block comments. The plugin strips them when reading and **never** rewrites the file, so you can annotate it freely.
 
 ```jsonc
-// .winc/latex.json — winc.latex project configuration
+// .winc/latex.json — chuck.winc-latex project configuration
 {
   // Relative path to the main .tex file
   "version": 1,
