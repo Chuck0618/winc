@@ -44,6 +44,55 @@ def build_command(uri, line, col):
     return [win, path]
 
 
+def focus_winc_window(source_path):
+    """Raise and focus the Winc window showing the given source file."""
+    kdotool = shutil.which("kdotool")
+    if kdotool is None:
+        return
+    basename = os.path.basename(source_path)
+    project = os.path.basename(os.path.dirname(source_path))
+    try:
+        import subprocess
+        result = subprocess.run(
+            [kdotool, "search", "--class", "winc"],
+            capture_output=True,
+            text=True,
+            timeout=2,
+        )
+        if result.returncode != 0:
+            return
+        window_ids = [line.strip() for line in result.stdout.splitlines() if line.strip()]
+        fallback = None
+        for wid in window_ids:
+            title = subprocess.run(
+                [kdotool, "getwindowname", wid],
+                capture_output=True,
+                text=True,
+                timeout=2,
+            ).stdout.strip()
+            if basename in title or project in title:
+                subprocess.run(
+                    [kdotool, "windowactivate", wid],
+                    capture_output=True,
+                    timeout=2,
+                )
+                print(f"[focus] activated Winc window {wid} ({title})", flush=True)
+                return
+            if fallback is None:
+                fallback = (wid, title)
+        # No title match: raise the first Winc window as a best effort.
+        if fallback is not None:
+            wid, title = fallback
+            subprocess.run(
+                [kdotool, "windowactivate", wid],
+                capture_output=True,
+                timeout=2,
+            )
+            print(f"[focus] activated fallback Winc window {wid} ({title})", flush=True)
+    except Exception as error:
+        print(f"[warn] could not focus Winc window: {error}", file=sys.stderr, flush=True)
+
+
 def process_start_time(pid=None):
     pid = pid or os.getpid()
     with open(f"/proc/{pid}/stat", "r", encoding="utf-8") as handle:
@@ -123,6 +172,8 @@ class Bridge:
         try:
             Gio.Subprocess.new(argv, Gio.SubprocessFlags.NONE)
             print(f"[jump] {' '.join(argv)}", flush=True)
+            # Give Winc a moment to open/switch the tab before focusing it.
+            GLib.timeout_add(300, lambda: focus_winc_window(source_path) or False)
         except Exception as error:
             print(f"[error] could not launch {argv}: {error}", file=sys.stderr, flush=True)
 
