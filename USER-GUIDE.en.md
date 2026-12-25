@@ -113,7 +113,7 @@ or
 
 > If nothing happens on click, check that the bridge is running by running **LaTeX: Enable Evince Reverse Search** from the command palette.
 >
-> You can also use the toolbar **Toggle Evince Reverse Search** button: one click turns it on, the next turns it off.
+> When `viewer` is `evince`, the plugin starts the reverse-search bridge automatically before opening the PDF.
 
 ---
 
@@ -126,7 +126,6 @@ or
 | **LaTeX: Clean Auxiliary Files** | Remove `.aux`, `.log`, `.synctex.gz`, etc., while keeping the PDF. |
 | **LaTeX: Enable Evince Reverse Search** | Manually start the Evince reverse-search bridge. |
 | **LaTeX: Disable Evince Reverse Search** | Safely stop the reverse-search bridge. |
-| **LaTeX: Toggle Evince Reverse Search** | One click starts it, the next click stops it. |
 | **LaTeX: Forward Search to Evince** | Jump from the current LaTeX cursor position to the matching Evince PDF location. |
 | **LaTeX: Open/Jump to PDF** | Open or focus the project PDF without recompiling. |
 

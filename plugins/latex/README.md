@@ -54,13 +54,12 @@ The scan skips `.git`, `.winc`, `node_modules`, `dist`, `build`, `out`, and symb
 | LaTeX: Build PDF | Saves all documents, builds in the root file's directory, and opens an existing, complete PDF in the configured Winc inline or Evince viewer after success. |
 | LaTeX: Watch and Rebuild | Saves all documents and runs `-pvc -view=none`; opens an existing valid PDF in the configured viewer immediately, or waits for a newly generated PDF to be complete and stable. |
 | LaTeX: Clean Auxiliary Files | Runs `latexmk -c` in the root file's directory, preserving the PDF. |
-| LaTeX: Enable Evince Reverse Search | Starts or reuses the plugin-managed singleton bridge without creating a project config. |
+| LaTeX: Enable Evince Reverse Search | Manually starts or reuses the plugin-managed singleton bridge without creating a project config. |
 | LaTeX: Disable Evince Reverse Search | Verifies PID, script realpath and start identity before stopping the plugin bridge, without creating a project config. |
-| LaTeX: Toggle Evince Reverse Search | One command/button: click once to start, click again to stop. |
 | LaTeX: Forward Search to Evince | Calls Evince's `SyncView` D-Bus method from the current `.tex` cursor position to jump to the matching PDF location. Toolbar button + default single-key `F8` (Linux). |
 | LaTeX: Open/Jump to PDF | Open or focus the project PDF without recompiling. Toolbar button + default single-key `F9`. |
 
-Evince mode starts the bridge automatically before opening the PDF, so no desktop autostart is needed. The bridge remains until the disable/toggle command or logout; repeated builds do not create duplicates. Inline mode never starts it. Start/stop/toggle do not require a current TeX file.
+Evince mode starts the bridge automatically before opening the PDF, so no desktop autostart is needed. The bridge remains until the disable command or logout; repeated builds do not create duplicates. Inline mode never starts it. Start/stop do not require a current TeX file.
 
 With `-file-line-error`, output such as `./main.tex:12: Undefined control sequence.` becomes an editor diagnostic or a terminal link.
 

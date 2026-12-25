@@ -234,21 +234,3 @@ export async function stopEvinceBridge(
 ): Promise<boolean> {
   return withManagerLock(options, () => stopEvinceBridgeLocked(options))
 }
-
-async function toggleEvinceBridgeLocked(
-  options: BridgeOptions,
-): Promise<{ started: boolean; pid?: number }> {
-  const existing = await verifyBridge(options, await readMetadata(options))
-  if (existing !== null) {
-    await stopEvinceBridgeLocked(options)
-    return { started: false }
-  }
-  const { pid } = await ensureEvinceBridgeLocked(options)
-  return { started: true, pid }
-}
-
-export async function toggleEvinceBridge(
-  options: BridgeOptions = defaultBridgeOptions(),
-): Promise<{ started: boolean; pid?: number }> {
-  return withManagerLock(options, () => toggleEvinceBridgeLocked(options))
-}

@@ -258,11 +258,10 @@ winc plugin check ~/.config/winc/plugins/chuck.winc-latex
 
 | 命令 | 作用 |
 |------|------|
-| **LaTeX: Enable Evince Reverse Search** | 启动或复用单实例桥。 |
+| **LaTeX: Enable Evince Reverse Search** | 手动启动或复用单实例桥。 |
 | **LaTeX: Disable Evince Reverse Search** | 核验 PID、脚本真实路径和进程启动时间后，安全停止桥。 |
-| **LaTeX: Toggle Evince Reverse Search** | 点一下启动、再点一下停止，工具栏提供同一个按钮。 |
 
-> 说明：Winc 声明式插件清单目前不支持按钮的“按下/弹起”动态状态，所以工具栏按钮外观不变；点击后通过输出通知或日志告诉你当前是启动还是停止。
+> 说明：当 `viewer` 为 `evince` 时，插件在打开 PDF 前**自动**启动反向跳转桥，不需要手动开启；显式启停命令仅在需要手动干预时使用。
 
 ### 正向搜索（源码 → Evince PDF）
 

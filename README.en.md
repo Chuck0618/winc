@@ -257,11 +257,10 @@ When `viewer` is `evince`, the plugin manages the bridge automatically; you can 
 
 | Command | Action |
 |---------|--------|
-| **LaTeX: Enable Evince Reverse Search** | Start or reuse the singleton bridge. |
+| **LaTeX: Enable Evince Reverse Search** | Manually start or reuse the singleton bridge. |
 | **LaTeX: Disable Evince Reverse Search** | Stop the bridge after verifying PID, script realpath, and process start time. |
-| **LaTeX: Toggle Evince Reverse Search** | One click starts it, the next click stops it; the toolbar exposes the same button. |
 
-> Note: Winc's declarative plugin manifest does not currently support dynamic "pressed/released" button states, so the toolbar button's appearance does not change. The output notification or log tells you whether the bridge was started or stopped.
+> Note: when `viewer` is `evince`, the plugin **automatically** starts the reverse-search bridge before opening the PDF. The explicit start/stop commands are only for manual intervention.
 
 ### Forward Search (Source → Evince PDF)
 

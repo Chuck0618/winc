@@ -56,13 +56,12 @@ Bun 辅助程序按需启动 `latexmk`、`winc`、Evince 和随插件发布的 P
 | LaTeX：编译 PDF | 保存全部文档，在主文件目录编译；成功后用配置的 Winc inline 或 Evince 阅读器打开存在且完整的 PDF。 |
 | LaTeX：监视并重新编译 | 保存全部文档，以 `-pvc -view=none` 持续监视；已有有效 PDF 在配置的阅读器中立即打开，否则等首次生成的 PDF 完整且写入稳定后打开。 |
 | LaTeX：清理辅助文件 | 在主文件目录执行 `latexmk -c`，保留 PDF。 |
-| LaTeX：启用 Evince 反向跳转 | 启动或复用插件管理的单实例后台桥，不创建项目配置。 |
+| LaTeX：启用 Evince 反向跳转 | 手动启动或复用插件管理的单实例后台桥，不创建项目配置。 |
 | LaTeX：停用 Evince 反向跳转 | 核验 PID、脚本真实路径和启动标识后停止插件桥，不创建项目配置。 |
-| LaTeX：切换 Evince 反向跳转桥 | 同一个命令/按钮，点一下启动、再点一下停止。 |
 | LaTeX：正向搜索到 Evince | 从当前 `.tex` 光标位置调用 Evince `SyncView` 跳转到 PDF 对应位置；工具栏按钮 + 默认单键 `F8`（Linux）。 |
 | LaTeX：打开/跳转到 PDF | 不编译，直接打开或聚焦项目 PDF；工具栏按钮 + 默认单键 `F9`。 |
 
-Evince 模式会在打开 PDF 前自动启用桥，因此不需要桌面自启。桥持续运行到执行停用/切换命令或退出登录；重复编译不会重复启动。inline 模式不会启动桥。启停与切换命令不依赖当前 TeX 文件，可随时使用。
+> 当 `viewer` 为 `evince` 时，打开 PDF 前会自动启用反向跳转桥，不需要桌面自启。桥持续运行到执行停用命令或退出登录；重复编译不会重复启动。inline 模式不会启动桥。启停命令不依赖当前 TeX 文件，可随时使用。
 
 编译使用 `-file-line-error` 时，形如 `./main.tex:12: Undefined control sequence.` 的输出会成为编辑器诊断或终端链接。
 

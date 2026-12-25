@@ -1,7 +1,7 @@
 import { watch } from "node:fs"
 import { mkdir, stat } from "node:fs/promises"
 import { basename, dirname, resolve } from "node:path"
-import { ensureEvinceBridge, stopEvinceBridge, toggleEvinceBridge } from "./bridge"
+import { ensureEvinceBridge, stopEvinceBridge } from "./bridge"
 import {
   ensureProjectConfig,
   readProjectConfig,
@@ -201,27 +201,20 @@ async function runOpenPdf(
 }
 
 function usage(): string {
-  return "Usage: latex.ts <build|watch|clean|open-pdf> --project <directory> [--current <file>] --engine <pdf|xelatex|lualatex> [--viewer <inline|evince>]; or latex.ts <evince-start|evince-stop|evince-toggle>; or latex.ts forward --project <directory> --current <file> --line <line> [--column <column>]"
+  return "Usage: latex.ts <build|watch|clean|open-pdf> --project <directory> [--current <file>] --engine <pdf|xelatex|lualatex> [--viewer <inline|evince>]; or latex.ts <evince-start|evince-stop>; or latex.ts forward --project <directory> --current <file> --line <line> [--column <column>]"
 }
 
 export async function main(argv: string[]): Promise<number> {
   try {
     const action = argv[2]
-    if (action === "evince-start" || action === "evince-stop" || action === "evince-toggle") {
+    if (action === "evince-start" || action === "evince-stop") {
       if (argv.length !== 3) throw new Error(usage())
       if (action === "evince-start") {
         const bridge = await ensureEvinceBridge()
         console.log(`Evince reverse-search bridge running as PID ${bridge.pid}`)
-      } else if (action === "evince-stop") {
+      } else {
         const stopped = await stopEvinceBridge()
         console.log(stopped ? "Evince reverse-search bridge stopped" : "Evince reverse-search bridge was not running")
-      } else {
-        const result = await toggleEvinceBridge()
-        console.log(
-          result.started
-            ? `Evince reverse-search bridge started (PID ${result.pid})`
-            : "Evince reverse-search bridge stopped",
-        )
       }
       return 0
     }

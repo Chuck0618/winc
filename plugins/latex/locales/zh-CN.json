@@ -22,13 +22,11 @@
   "command.clean": "LaTeX：清理辅助文件",
   "command.evinceStart": "LaTeX：启用 Evince 反向跳转",
   "command.evinceStop": "LaTeX：停用 Evince 反向跳转",
-  "command.evinceToggle": "LaTeX：切换 Evince 反向跳转桥",
   "command.forwardSearch": "LaTeX：正向搜索到 Evince",
   "command.openPdf": "LaTeX：打开/跳转到 PDF",
 
   "button.buildPdf": "编译 PDF",
   "button.watch": "监视并重新编译",
-  "button.evinceToggle": "切换 Evince 反向跳转",
   "button.forwardSearch": "正向搜索到 Evince",
   "button.openPdf": "打开/跳转到 PDF",
 

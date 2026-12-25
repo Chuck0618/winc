@@ -94,7 +94,7 @@ Winc 的三个编译命令 ID 保持 `build-pdf`、`watch`、`clean`，所以原
 
 可以配合。默认 `args` 中的 `-synctex=1` 会在项目 PDF 旁生成 `.synctex.gz`。当 `viewer` 为 `evince` 时，插件在打开 PDF 前自动启动随插件发布的 `evince_backsearch.py`，无需桌面自启。Evince Ctrl+点击广播 `org.gnome.evince.Window.SyncSource`，桥执行 `winc --goto 文件:行`，跳回 Winc 源码。
 
-新增的「切换 Evince 反向跳转桥」命令让同一个按钮/命令在启动与停止之间切换；工具栏按钮外观不变（Winc 清单暂不支持动态按下态），但每次点击后会在输出中报告当前状态。
+当 `viewer` 为 `evince` 时，插件在打开 PDF 前自动启动反向跳转桥，无需手动开启；显式启停命令仅在需要手动干预时使用。
 
 正向搜索通过 `evince_backsearch.py --forward <pdf> <tex> <line> <column>` 调用 Evince 的 `SyncView` D-Bus 方法，自动尝试 `org.gnome.Evince.Daemon`（Evince 49+）和旧版 `org.gnome.evince.Daemon`，从而从源码光标位置跳转到 PDF 对应处。
 

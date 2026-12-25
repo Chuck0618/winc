@@ -141,14 +141,6 @@
         "in": "background"
       },
       {
-        "id": "evince-toggle",
-        "title": "%command.evinceToggle%",
-        "shell": false,
-        "command": "${setting:bunPath}",
-        "args": ["${plugin:dir}/scripts/latex.ts", "evince-toggle"],
-        "in": "background"
-      },
-      {
         "id": "forward-search",
         "title": "%command.forwardSearch%",
         "shell": false,
@@ -197,13 +189,6 @@
         "title": "%button.watch%",
         "icon": "winc:refresh",
         "when": { "extensions": ["tex"] }
-      },
-      {
-        "command": "chuck.winc-latex.evince-toggle",
-        "where": "toolbar",
-        "title": "%button.evinceToggle%",
-        "icon": "winc:sync",
-        "when": { "extensions": ["tex"], "platforms": ["linux"] }
       },
       {
         "command": "chuck.winc-latex.forward-search",

@@ -22,13 +22,11 @@
   "command.clean": "LaTeX: Clean Auxiliary Files",
   "command.evinceStart": "LaTeX: Enable Evince Reverse Search",
   "command.evinceStop": "LaTeX: Disable Evince Reverse Search",
-  "command.evinceToggle": "LaTeX: Toggle Evince Reverse Search",
   "command.forwardSearch": "LaTeX: Forward Search to Evince",
   "command.openPdf": "LaTeX: Open/Jump to PDF",
 
   "button.buildPdf": "Build PDF",
   "button.watch": "Watch and Rebuild",
-  "button.evinceToggle": "Toggle Evince Reverse Search",
   "button.forwardSearch": "Forward Search to Evince",
   "button.openPdf": "Open/Jump to PDF",
 

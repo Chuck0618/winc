@@ -42,17 +42,8 @@
     <text class="text label" x="30" y="21">监视并重编</text>
   </g>
 
-  <!-- Button 3: Toggle Evince Reverse Search -->
+  <!-- Button 3: Forward Search to Evince -->
   <g transform="translate(310, 58)">
-    <rect class="btn" width="150" height="32" rx="4" />
-    <svg x="10" y="8" width="16" height="16" viewBox="0 0 16 16">
-      <path class="icon" d="M2.5 8.5 5 11 7.5 8.5M13.5 7.5 11 5 8.5 7.5M5 11V5a3 3 0 0 1 6 0v6" />
-    </svg>
-    <text class="text label" x="30" y="21">切换 Evince 跳转</text>
-  </g>
-
-  <!-- Button 4: Forward Search to Evince -->
-  <g transform="translate(475, 58)">
     <rect class="btn" width="150" height="32" rx="4" />
     <svg x="10" y="8" width="16" height="16" viewBox="0 0 16 16">
       <path class="icon" d="M4 12 12 4M12 4H6M12 4V10" />
@@ -60,8 +51,8 @@
     <text class="text label" x="30" y="21">正向搜索到 Evince</text>
   </g>
 
-  <!-- Button 5: Open/Jump to PDF -->
-  <g transform="translate(640, 58)">
+  <!-- Button 4: Open/Jump to PDF -->
+  <g transform="translate(475, 58)">
     <rect class="btn" width="130" height="32" rx="4" />
     <svg x="10" y="8" width="16" height="16" viewBox="0 0 16 16">
       <rect class="icon" x="2.5" y="2.5" width="11" height="11" rx="1" />
@@ -80,14 +71,11 @@
     <text class="text label" x="0" y="28">监视并重编</text>
     <text class="text desc" x="100" y="28">-pvc -view=none 持续监听，PDF 生成或更新后自动打开</text>
 
-    <text class="text label" x="0" y="56">切换 Evince 反向跳转</text>
-    <text class="text desc" x="150" y="56">点一下启动 Evince 反向跳转桥，再点一下停止（仅 Linux/evince 模式）</text>
+    <text class="text label" x="0" y="56">正向搜索到 Evince</text>
+    <text class="text desc" x="150" y="56">按 F8 从当前光标位置跳转到 Evince PDF 对应处（仅 Linux/evince 模式）</text>
 
-    <text class="text label" x="0" y="84">正向搜索到 Evince</text>
-    <text class="text desc" x="150" y="84">按 F8 从当前光标位置跳转到 Evince PDF 对应处（仅 Linux/evince 模式）</text>
-
-    <text class="text label" x="0" y="112">打开/跳转到 PDF</text>
-    <text class="text desc" x="150" y="112">按 F9 打开或聚焦项目 PDF，不重新编译</text>
+    <text class="text label" x="0" y="84">打开/跳转到 PDF</text>
+    <text class="text desc" x="150" y="84">按 F9 打开或聚焦项目 PDF，不重新编译</text>
   </g>
 
   <!-- Other UI surfaces -->
@@ -95,7 +83,7 @@
 
   <g transform="translate(40, 270)">
     <text class="text label" x="0" y="0">命令面板（Ctrl+Shift+P）</text>
-    <text class="text desc" x="190" y="0">编译 PDF / 监视并重编 / 清理辅助文件 / 启用·停用·切换 Evince 反向跳转 / 正向搜索到 Evince</text>
+    <text class="text desc" x="190" y="0">编译 PDF / 监视并重编 / 清理辅助文件 / 启用·停用 Evince 反向跳转 / 正向搜索到 Evince / 打开/跳转到 PDF</text>
 
     <text class="text label" x="0" y="28">右键菜单（文件/标签/编辑器）</text>
     <text class="text desc" x="210" y="28">编译 PDF / 监视并重编 / 清理辅助文件</text>

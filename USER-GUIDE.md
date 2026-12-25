@@ -113,7 +113,7 @@ my-paper/
 
 > 如果点击后没有反应，检查 Evince 桥是否运行：在 Winc 命令面板运行 **LaTeX：启用 Evince 反向搜索**。
 >
-> 你也可以使用工具栏的 **切换 Evince 反向跳转** 按钮，点一下开、再点一下关。
+> 当 `viewer` 为 `evince` 时，插件会在打开 PDF 前自动启动反向跳转桥。
 
 ---
 
@@ -126,7 +126,6 @@ my-paper/
 | LaTeX：清理辅助文件 | LaTeX: Clean Auxiliary Files | 删除 `.aux`、`.log`、`.synctex.gz` 等辅助文件，保留 PDF。 |
 | LaTeX：启用 Evince 反向搜索 | LaTeX: Enable Evince Reverse Search | 手动启动 Evince 反向跳转桥。 |
 | LaTeX：停用 Evince 反向搜索 | LaTeX: Disable Evince Reverse Search | 安全停止反向跳转桥。 |
-| LaTeX：切换 Evince 反向跳转桥 | LaTeX: Toggle Evince Reverse Search | 点一下启动、再点一下停止。 |
 | LaTeX：正向搜索到 Evince | LaTeX: Forward Search to Evince | 从当前 LaTeX 光标位置跳转到 Evince PDF 对应处。 |
 | LaTeX：打开/跳转到 PDF | LaTeX: Open/Jump to PDF | 不编译，直接打开或聚焦项目 PDF。 |
 
