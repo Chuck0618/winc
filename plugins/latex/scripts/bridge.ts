@@ -166,8 +166,16 @@ async function ensureEvinceBridgeLocked(
   options: BridgeOptions,
 ): Promise<{ pid: number; alreadyRunning: boolean }> {
   const raw = await readFile(metadataPath(options), "utf8").catch(() => null)
-  const existing = await verifyBridge(options, await readMetadata(options))
+  const metadata = await readMetadata(options)
+  const existing = await verifyBridge(options, metadata)
   if (existing !== null) return { pid: existing.pid, alreadyRunning: true }
+
+  // The recorded script path may differ (e.g. an older plugin copy), but if the
+  // PID is still alive and holds the lock, reuse it instead of spawning a
+  // second process that would immediately exit 0.
+  if (metadata !== null && (await isRunning(metadata.pid))) {
+    return { pid: metadata.pid, alreadyRunning: true }
+  }
 
   await removeMetadata(options, raw)
   await mkdir(options.runtimeDir, { recursive: true, mode: 0o700 })
