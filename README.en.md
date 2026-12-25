@@ -280,7 +280,7 @@ If `F8` conflicts with another shortcut, change it in Winc settings → **Keybin
 
 The toolbar now has an **Open/Jump to PDF** button, with the default shortcut **`F9`**.
 
-![Open/Jump to PDF demo](screenshots/jump-to-pdf-demo.gif)
+![Open/Jump to PDF demo](screenshots/jump-to-pdf-real.gif)
 
 - `inline` mode: opens the Winc built-in preview and jumps to the project PDF.
 - `evince` mode: opens or focuses the project PDF in Evince (starting the bridge if needed).

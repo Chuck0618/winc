@@ -281,7 +281,7 @@ winc plugin check ~/.config/winc/plugins/chuck.winc-latex
 
 工具栏新增 **打开/跳转到 PDF** 按钮，默认快捷键 **`F9`**。
 
-![打开/跳转到 PDF 演示](screenshots/jump-to-pdf-demo.gif)
+![打开/跳转到 PDF 演示](screenshots/jump-to-pdf-real.gif)
 
 - `inline` 模式：打开 Winc 内置预览并跳转到项目 PDF。
 - `evince` 模式：打开/聚焦 Evince 中的项目 PDF（必要时启动反向跳转桥）。
