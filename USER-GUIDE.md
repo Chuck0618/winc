@@ -1,0 +1,248 @@
+# Winc LaTeX 插件使用指南
+
+本指南面向最终用户，假设你已经安装好 Winc、Bun、latexmk 和一个 TeX 发行版。如果还没有，先看 [README.md](README.md) 的系统要求部分。
+
+---
+
+## 目录
+
+- [安装插件](#安装插件)
+- [打开项目](#打开项目)
+- [第一次编译](#第一次编译)
+- [选择阅读模式](#选择阅读模式)
+  - [inline：Winc 内置预览](#inlinewinc-内置预览)
+  - [evince：系统 Evince + 反向跳转](#evince系统-evince--反向跳转)
+- [日常命令](#日常命令)
+- [修改项目配置](#修改项目配置)
+- [常见问题与排查](#常见问题与排查)
+- [卸载插件](#卸载插件)
+
+---
+
+## 安装插件
+
+### 1. 复制插件到 Winc 插件目录
+
+```bash
+mkdir -p ~/.config/winc/plugins
+cp -r /path/to/winc/plugins/latex ~/.config/winc/plugins/winc.latex
+```
+
+### 2. 验证插件清单
+
+```bash
+winc plugin check ~/.config/winc/plugins/winc.latex
+```
+
+看到 `0 errors, 0 warnings` 表示清单有效。
+
+### 3. 在 Winc 里启用
+
+打开 Winc → **Settings → Plugins**，找到 `winc.latex`，勾选启用。
+
+首次运行插件命令时，Winc 会弹出 `process` 权限请求，请允许；插件需要启动 `latexmk`、阅读器和反向跳转桥。
+
+---
+
+## 打开项目
+
+**必须在 Winc 中打开一个目录**，而不是单个 `.tex` 文件。插件依赖项目根目录来存放 `.winc/latex.json`。
+
+推荐项目结构：
+
+```
+my-paper/
+├── main.tex
+├── refs.bib
+├── figures/
+└── .winc/          ← 插件会自动创建
+```
+
+---
+
+## 第一次编译
+
+1. 在 Winc 中打开任意 `.tex` 文件。
+2. 按 `Ctrl+Shift+P` 打开命令面板。
+3. 输入并选择 **LaTeX：编译 PDF**（英文界面为 **LaTeX: Build PDF**）。
+4. 插件会：
+   - 保存所有打开的文档。
+   - 递归查找项目中的 `.tex` 文件，选出修改时间最新的作为主文件。
+   - 在项目根创建 `.winc/latex.json`。
+   - 调用 `latexmk` 编译。
+   - 成功后按默认阅读器（`inline`）打开 PDF。
+
+![inline 模式流程](screenshots/latex-inline-flow.gif)
+
+> 第一次生成 `.winc/latex.json` 后，插件不会再改动它；如果主文件选错，请手动编辑。
+
+---
+
+## 选择阅读模式
+
+插件支持两种 PDF 阅读方式，按项目配置。在 `.winc/latex.json` 中修改 `viewer` 字段：
+
+```json
+{
+  "viewer": "inline"
+}
+```
+
+或
+
+```json
+{
+  "viewer": "evince"
+}
+```
+
+### inline：Winc 内置预览
+
+- 不需要 Evince，不需要 Python GI。
+- 编译成功后，Winc 会以内置分栏预览打开 PDF。
+- **正向跳转**：在分栏模式下滚动源码，PDF 预览自动跟随到对应位置。
+- **反向跳转**：用鼠标左键点击 PDF 预览中的文字，Winc 跳回对应源码行。
+
+### evince：系统 Evince + 反向跳转
+
+- 需要 Linux + Evince + Python 3 + `python3-gi`。
+- 编译成功后，插件会启动 Evince 打开 PDF，同时按需启动反向跳转桥。
+- **反向跳转**：在 Evince 中按住 **Ctrl** 并用鼠标左键点击 PDF 正文，Winc 会自动跳转到对应源码位置。
+
+![Evince 反向跳转流程](screenshots/latex-evince-flow.gif)
+
+> 如果点击后没有反应，检查 Evince 桥是否运行：在 Winc 命令面板运行 **LaTeX：启用 Evince 反向搜索**。
+
+---
+
+## 日常命令
+
+| 中文命令 | 英文命令 | 作用 |
+|----------|----------|------|
+| LaTeX：编译 PDF | LaTeX: Build PDF | 保存、编译、按配置打开 PDF。 |
+| LaTeX：监视并重编 | LaTeX: Watch and Rebuild | 持续监听文件改动并自动重编。 |
+| LaTeX：清理辅助文件 | LaTeX: Clean Auxiliary Files | 删除 `.aux`、`.log`、`.synctex.gz` 等辅助文件，保留 PDF。 |
+| LaTeX：启用 Evince 反向搜索 | LaTeX: Enable Evince Reverse Search | 手动启动 Evince 反向跳转桥。 |
+| LaTeX：停用 Evince 反向搜索 | LaTeX: Disable Evince Reverse Search | 安全停止反向跳转桥。 |
+
+最常用的就是 **编译 PDF**；写长文档时可用 **监视并重编** 自动刷新。
+
+---
+
+## 修改项目配置
+
+`.winc/latex.json` 示例：
+
+```json
+{
+  "version": 1,
+  "root": "main.tex",
+  "engine": "xelatex",
+  "pdf": "main.pdf",
+  "viewer": "inline",
+  "args": [
+    "-interaction=nonstopmode",
+    "-file-line-error",
+    "-synctex=1"
+  ]
+}
+```
+
+### 常用调整
+
+| 场景 | 修改项 |
+|------|--------|
+| 需要中文支持 | `"engine": "xelatex"` 或 `"lualatex"` |
+| 想用 Evince | `"viewer": "evince"` |
+| 主文件不是最新 `.tex` | 修改 `"root"` 和 `"pdf"` |
+| 需要额外参数 | 在 `"args"` 里追加，例如 `"-shell-escape"` |
+| 生成的 PDF 文件名不同 | 修改 `"pdf"` |
+
+### 不要做的事
+
+- 不要期望插件会自动修复/补齐/格式化这个文件。
+- 不要直接删除 `.winc/latex.json` 后抱怨配置丢失；重新生成会再次按“最新修改”原则选主文件。
+- 不要在已有配置时改插件设置里的 `engine` 或 `pdfViewer` 并指望它覆盖项目配置；这两个设置只对**还没有** `.winc/latex.json` 的项目生效。
+
+---
+
+## 常见问题与排查
+
+### 1. 命令面板找不到 LaTeX 命令
+
+- 确认插件已启用（Settings → Plugins → `winc.latex`）。
+- 确认当前打开的是**项目目录**，不是单个文件。
+- 确认当前活动文件是 `.tex` 文件（命令的 `when` 条件限制扩展名）。
+
+### 2. 第一次编译报错 "找不到主文件"
+
+- 项目中至少需要一个 `.tex` 文件。
+- 如果所有 `.tex` 都在被跳过的目录里（`.git`、`.winc`、`node_modules`、`dist`、`build`、`out`），插件找不到候选文件。
+
+### 3. 编译成功但 PDF 没打开
+
+- 检查 `.winc/latex.json` 中的 `"pdf"` 路径是否正确。
+- inline 模式：确认系统有 `pdftoppm` 和 `pdfinfo`（poppler-utils）。
+- evince 模式：确认系统有 Evince，并且插件已请求并获得了 `process` 权限。
+
+### 4. Evince 反向跳转没反应
+
+1. 确认 `.winc/latex.json` 中 `"viewer": "evince"`。
+2. 在 Winc 命令面板运行 **LaTeX：启用 Evince 反向搜索**。
+3. 在终端检查桥是否运行：
+
+   ```bash
+   pgrep -af evince_backsearch
+   ```
+
+4. 检查日志：
+
+   ```bash
+   tail -f ~/.local/state/winc/evince-backsearch.log
+   ```
+
+5. 确认 Python GI 可用：
+
+   ```bash
+   python3 -c "import gi; gi.require_version('Gio','2.0')"
+   ```
+
+### 5. 插件提示 "Bun 未找到"
+
+- 检查 Bun 是否在 `~/.bun/bin/bun`。
+- 如果不在，在 Winc 设置里把 `winc.latex` 的 `bunPath` 改成实际路径。
+
+### 6. 我想从 inline 切换到 evince
+
+直接改 `.winc/latex.json`：
+
+```json
+{
+  "viewer": "evince"
+}
+```
+
+然后重新运行 **编译 PDF**。
+
+### 7. 清理时把 PDF 也删了
+
+插件执行的是 `latexmk -c`，默认保留 PDF。如果 PDF 被删，检查你的 `latexmkrc` 或项目级 `latexmk` 配置是否覆盖了 `-c` 的行为。
+
+---
+
+## 卸载插件
+
+```bash
+rm -rf ~/.config/winc/plugins/winc.latex
+```
+
+然后重启 Winc。项目里的 `.winc/latex.json` 不会被删除，可以保留或手动清理。
+
+---
+
+## 进一步阅读
+
+- [README.md](README.md) — 仓库总览与系统要求
+- [LATEX-PLUGIN.md](LATEX-PLUGIN.md) — 插件实现原理
+- [LATEX.md](LATEX.md) — Winc 原生 LaTeX 机制详解
+- [plugins/latex/README.zh-CN.md](plugins/latex/README.zh-CN.md) — 插件自带中文说明

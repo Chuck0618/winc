@@ -1,0 +1,248 @@
+# Winc LaTeX Plugin User Guide
+
+This guide is for end users. It assumes Winc, Bun, `latexmk`, and a TeX distribution are already installed. If not, see the [README.md](README.md) system requirements first.
+
+---
+
+## Table of Contents
+
+- [Install the Plugin](#install-the-plugin)
+- [Open a Project](#open-a-project)
+- [First Build](#first-build)
+- [Choose a Viewer Mode](#choose-a-viewer-mode)
+  - [inline: Winc Built-in Preview](#inline-winc-built-in-preview)
+  - [evince: System Evince + Reverse Search](#evince-system-evince--reverse-search)
+- [Daily Commands](#daily-commands)
+- [Edit the Project Configuration](#edit-the-project-configuration)
+- [Troubleshooting](#troubleshooting)
+- [Uninstall the Plugin](#uninstall-the-plugin)
+
+---
+
+## Install the Plugin
+
+### 1. Copy the plugin into Winc's plugin directory
+
+```bash
+mkdir -p ~/.config/winc/plugins
+cp -r /path/to/winc/plugins/latex ~/.config/winc/plugins/winc.latex
+```
+
+### 2. Verify the plugin manifest
+
+```bash
+winc plugin check ~/.config/winc/plugins/winc.latex
+```
+
+You should see `0 errors, 0 warnings`.
+
+### 3. Enable it in Winc
+
+Open Winc → **Settings → Plugins**, find `winc.latex`, and enable it.
+
+The first time you run a plugin command, Winc will ask for the `process` permission. Please approve it; the plugin needs this to start `latexmk`, the viewer, and the reverse-search bridge.
+
+---
+
+## Open a Project
+
+**You must open a directory in Winc**, not a single `.tex` file. The plugin needs a project root to store `.winc/latex.json`.
+
+Recommended project layout:
+
+```
+my-paper/
+├── main.tex
+├── refs.bib
+├── figures/
+└── .winc/          ← created automatically by the plugin
+```
+
+---
+
+## First Build
+
+1. Open any `.tex` file in Winc.
+2. Press `Ctrl+Shift+P` to open the command palette.
+3. Type and select **LaTeX: Build PDF**.
+4. The plugin will:
+   - Save all open documents.
+   - Recursively find `.tex` files in the project and pick the most recently modified one as the root.
+   - Create `.winc/latex.json` at the project root.
+   - Run `latexmk` to build the PDF.
+   - Open the PDF in the default viewer (`inline`) on success.
+
+![inline mode flow](screenshots/latex-inline-flow.gif)
+
+> After `.winc/latex.json` is created, the plugin will never modify it again. If the wrong root file was chosen, edit it manually.
+
+---
+
+## Choose a Viewer Mode
+
+The plugin supports two PDF viewers, configured per project in `.winc/latex.json`:
+
+```json
+{
+  "viewer": "inline"
+}
+```
+
+or
+
+```json
+{
+  "viewer": "evince"
+}
+```
+
+### inline: Winc Built-in Preview
+
+- No Evince or Python GI needed.
+- On success, Winc opens the PDF in its built-in split preview.
+- **Forward search**: In split mode, scrolling the source automatically scrolls the PDF preview to the matching location.
+- **Reverse search**: Left-click text in the PDF preview and Winc jumps to the corresponding source line.
+
+### evince: System Evince + Reverse Search
+
+- Requires Linux + Evince + Python 3 + `python3-gi`.
+- On success, the plugin starts Evince to open the PDF and starts the reverse-search bridge on demand.
+- **Reverse search**: Hold **Ctrl** and left-click text in Evince; Winc jumps to the corresponding source line.
+
+![Evince reverse-search flow](screenshots/latex-evince-flow.gif)
+
+> If nothing happens on click, check that the bridge is running by running **LaTeX: Enable Evince Reverse Search** from the command palette.
+
+---
+
+## Daily Commands
+
+| Command | Action |
+|---------|--------|
+| **LaTeX: Build PDF** | Save, build, and open the PDF using the configured viewer. |
+| **LaTeX: Watch and Rebuild** | Continuously watch files and rebuild on change. |
+| **LaTeX: Clean Auxiliary Files** | Remove `.aux`, `.log`, `.synctex.gz`, etc., while keeping the PDF. |
+| **LaTeX: Enable Evince Reverse Search** | Manually start the Evince reverse-search bridge. |
+| **LaTeX: Disable Evince Reverse Search** | Safely stop the reverse-search bridge. |
+
+The most commonly used command is **Build PDF**. Use **Watch and Rebuild** when writing a longer document for automatic refresh.
+
+---
+
+## Edit the Project Configuration
+
+Example `.winc/latex.json`:
+
+```json
+{
+  "version": 1,
+  "root": "main.tex",
+  "engine": "xelatex",
+  "pdf": "main.pdf",
+  "viewer": "inline",
+  "args": [
+    "-interaction=nonstopmode",
+    "-file-line-error",
+    "-synctex=1"
+  ]
+}
+```
+
+### Common Adjustments
+
+| Scenario | Change |
+|----------|--------|
+| Need CJK or Unicode fonts | `"engine": "xelatex"` or `"lualatex"` |
+| Want to use Evince | `"viewer": "evince"` |
+| Root file is not the newest `.tex` | Edit `"root"` and `"pdf"` |
+| Need extra arguments | Append to `"args"`, e.g. `"-shell-escape"` |
+| PDF output name differs | Edit `"pdf"` |
+
+### Do Not
+
+- Expect the plugin to auto-repair, auto-fill, or format this file.
+- Delete `.winc/latex.json` and expect the previous root choice to be remembered; regeneration picks the newest `.tex` again.
+- Change the plugin settings `engine` or `pdfViewer` and expect them to override an existing project config; those defaults only apply to projects that do **not** yet have `.winc/latex.json`.
+
+---
+
+## Troubleshooting
+
+### 1. LaTeX commands are missing from the command palette
+
+- Make sure the plugin is enabled (Settings → Plugins → `winc.latex`).
+- Make sure a **project directory** is open, not a single file.
+- Make sure the active editor is a `.tex` file (commands are gated by extension).
+
+### 2. First build fails with "cannot find root file"
+
+- The project needs at least one `.tex` file.
+- If all `.tex` files live inside skipped directories (`.git`, `.winc`, `node_modules`, `dist`, `build`, `out`), the plugin cannot pick a candidate.
+
+### 3. Build succeeds but PDF does not open
+
+- Check that `"pdf"` in `.winc/latex.json` points to the correct file.
+- For inline mode: ensure `pdftoppm` and `pdfinfo` (poppler-utils) are installed.
+- For evince mode: ensure Evince is installed and that the plugin was granted the `process` permission.
+
+### 4. Evince reverse search does nothing
+
+1. Confirm `"viewer": "evince"` in `.winc/latex.json`.
+2. Run **LaTeX: Enable Evince Reverse Search** from the command palette.
+3. Check whether the bridge is running:
+
+   ```bash
+   pgrep -af evince_backsearch
+   ```
+
+4. Check the log:
+
+   ```bash
+   tail -f ~/.local/state/winc/evince-backsearch.log
+   ```
+
+5. Verify Python GI is available:
+
+   ```bash
+   python3 -c "import gi; gi.require_version('Gio','2.0')"
+   ```
+
+### 5. Plugin reports "Bun not found"
+
+- Check that Bun is at `~/.bun/bin/bun`.
+- If not, set the `winc.latex` setting `bunPath` to the actual absolute path in Winc settings.
+
+### 6. Switching from inline to evince
+
+Edit `.winc/latex.json`:
+
+```json
+{
+  "viewer": "evince"
+}
+```
+
+Then run **LaTeX: Build PDF** again.
+
+### 7. Clean removed the PDF too
+
+The plugin runs `latexmk -c`, which normally preserves the PDF. If the PDF was removed, check your `latexmkrc` or project-level `latexmk` configuration for overrides to the `-c` behavior.
+
+---
+
+## Uninstall the Plugin
+
+```bash
+rm -rf ~/.config/winc/plugins/winc.latex
+```
+
+Then restart Winc. The project-level `.winc/latex.json` files are not removed; keep or delete them manually as desired.
+
+---
+
+## Further Reading
+
+- [README.md](README.md) — Repository overview and system requirements
+- [LATEX-PLUGIN.md](LATEX-PLUGIN.md) — Plugin implementation details
+- [LATEX.md](LATEX.md) — Deep dive into Winc's native LaTeX mechanisms
+- [plugins/latex/README.md](plugins/latex/README.md) — Plugin's built-in English documentation
