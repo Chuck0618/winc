@@ -7,7 +7,7 @@
 ## 所需程序
 
 - Winc `0.3.978` 或更高版本。
-- Bun `1.5` 或更高版本。插件设置 `bunPath` 默认为 `~/.bun/bin/bun`（Winc 会展开 `~/`），也可写其他绝对路径，例如 `/home/gmk/.bun/bin/bun`。
+- Bun `1.5` 或更高版本。插件设置 `bunPath` 默认为 `~/.bun/bin/bun`（Winc 会展开 `~/`），也可写其他绝对路径，例如 `/usr/bin/bun`、`/opt/bun/bin/bun` 或 `/home/gmk/.bun/bin/bun`。
 - `latexmk` 及包含所选引擎的 TeX 发行版。
 - 仅 Evince 模式需要 Linux、Evince、Python 3 与 Python GI/Gio。inline 模式不需要这些组件，也不会启动后台桥。
 
@@ -80,4 +80,4 @@ Evince 模式会在打开 PDF 前自动启用桥，因此不需要桌面自启�
 - **Evince 没有打开**：确认 `viewer` 为 `evince`、Evince 在 PATH 中，并检查 `$XDG_STATE_HOME/winc/evince-backsearch.log`（默认 `~/.local/state/winc/evince-backsearch.log`）。
 - **Ctrl+点击没有跳转**：确认已生成 `.synctex.gz`，运行「启用 Evince 反向跳转」，并检查上述日志中的 `[jump]`。如果仍有桌面自启旧桥，请先停用旧桥，避免重复跳转。
 - **想完全停用后台桥**：运行「停用 Evince 反向跳转」。下次在 Evince 模式编译会按需重新启用；inline 模式不会启用。
-- **Bun 找不到**：把插件设置 `bunPath` 改为实际绝对路径；本机与 `gmk` 可用 `~/.bun/bin/bun`。
+- **Bun 找不到**：把插件设置 `bunPath` 改为实际绝对路径（如 `/usr/bin/bun` 或 `~/.bun/bin/bun`）。

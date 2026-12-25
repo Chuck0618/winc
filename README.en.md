@@ -79,8 +79,10 @@ It extends the official `winc.latex` 1.1.1 plugin to version **1.3.0** and provi
 # Winc version
 winc --version
 
-# Bun version
-~/.bun/bin/bun --version
+# Bun version (may also be /usr/bin/bun, etc.)
+bun --version
+# or ~/.bun/bin/bun --version
+# or /usr/bin/bun --version
 
 # Build tools
 which latexmk && which pdflatex
@@ -127,21 +129,21 @@ Expected output:
 
 ### 4. Configure the Bun path if needed
 
-If Bun is not at the default path `~/.bun/bin/bun`, specify it in `~/.config/winc/config.json`:
+If Bun is not at the default path `~/.bun/bin/bun`, specify its actual path in `~/.config/winc/config.json`:
 
 ```json
 {
   "plugins": {
     "settings": {
       "winc.latex": {
-        "bunPath": "/your/absolute/path/to/bun"
+        "bunPath": "/usr/bin/bun"
       }
     }
   }
 }
 ```
 
-> Winc expands `~/`, so `~/.bun/bin/bun` works on most Linux systems.
+> `bunPath` accepts any absolute path, such as `/usr/bin/bun`, `/opt/bun/bin/bun`, or `/home/gmk/.bun/bin/bun`. Winc also expands `~/`, so `~/.bun/bin/bun` works on most Linux systems.
 
 ### 5. Enable the plugin
 
@@ -312,7 +314,8 @@ winc/
 
 ```bash
 cd /path/to/winc
-/home/chuck/.bun/bin/bun test
+bun test
+# If bun is not on PATH, use the full path, e.g. /usr/bin/bun test
 ```
 
 Current status: **50 pass, 0 fail, 191 assertions**.

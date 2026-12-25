@@ -78,8 +78,10 @@
 # Winc 版本
 winc --version
 
-# Bun 版本
-~/.bun/bin/bun --version
+# Bun 版本（也可能是 /usr/bin/bun 等）
+bun --version
+# 或 ~/.bun/bin/bun --version
+# 或 /usr/bin/bun --version
 
 # 编译工具
 which latexmk && which pdflatex
@@ -126,21 +128,21 @@ winc plugin check ~/.config/winc/plugins/winc.latex
 
 ### 4. 配置 Bun 路径（如需要）
 
-如果 Bun 不在默认路径 `~/.bun/bin/bun`，在 `~/.config/winc/config.json` 中指定：
+如果 Bun 不在默认路径 `~/.bun/bin/bun`，在 `~/.config/winc/config.json` 中指定实际路径：
 
 ```json
 {
   "plugins": {
     "settings": {
       "winc.latex": {
-        "bunPath": "/your/absolute/path/to/bun"
+        "bunPath": "/usr/bin/bun"
       }
     }
   }
 }
 ```
 
-> Winc 会展开 `~/`，因此 `~/.bun/bin/bun` 在大多数 Linux 上可直接使用。
+> `bunPath` 接受任意绝对路径，例如 `/usr/bin/bun`、`/opt/bun/bin/bun`、`/home/gmk/.bun/bin/bun`。Winc 也会展开 `~/`，因此 `~/.bun/bin/bun` 在大多数 Linux 上可直接使用。
 
 ### 5. 启用插件
 
@@ -313,7 +315,8 @@ winc/
 
 ```bash
 cd /path/to/winc
-/home/chuck/.bun/bin/bun test
+bun test
+# 如果 bun 不在 PATH，请用完整路径，例如 /usr/bin/bun test
 ```
 
 当前状态：**50 通过，0 失败，191 个断言**。

@@ -209,8 +209,11 @@ Example `.winc/latex.json`:
 
 ### 5. Plugin reports "Bun not found"
 
-- Check that Bun is at `~/.bun/bin/bun`.
-- If not, set the `winc.latex` setting `bunPath` to the actual absolute path in Winc settings.
+- First confirm Bun is actually installed. Common locations:
+  - `~/.bun/bin/bun` (official install default)
+  - `/usr/bin/bun` (package-manager install)
+  - `/opt/bun/bin/bun`
+- In Winc settings, set the `winc.latex` `bunPath` to the actual absolute path, e.g. `/usr/bin/bun`.
 
 ### 6. Switching from inline to evince
 

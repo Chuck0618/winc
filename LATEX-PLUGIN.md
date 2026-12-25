@@ -82,7 +82,7 @@ Winc 的三个编译命令 ID 保持 `build-pdf`、`watch`、`clean`，所以原
 
 ## 权限与安全
 
-- `bunPath` 默认为 `~/.bun/bin/bun`，Winc 会展开开头的 `~/`；如果 Bun 在其他位置，可在插件设置中指定绝对路径。
+- `bunPath` 默认为 `~/.bun/bin/bun`，Winc 会展开开头的 `~/`；如果 Bun 在其他位置（如 `/usr/bin/bun`、`/opt/bun/bin/bun`），可在插件设置中指定绝对路径。
 - 因为运行时设置可以是绝对路径，清单声明通用 `process` 权限。
 - Bun 辅助程序会直接启动 latexmk，并按 viewer 启动 `winc` 或 Evince；Evince 模式还会启动 Python 桥。Winc 对 Bun 的审批不能限制这些子进程，所以只应安装和运行信任的本插件源码。
 - 配置不能指定任意编译程序或 shell 字符串；编译程序固定为 latexmk。

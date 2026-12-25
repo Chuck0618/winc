@@ -209,8 +209,11 @@ my-paper/
 
 ### 5. 插件提示 "Bun 未找到"
 
-- 检查 Bun 是否在 `~/.bun/bin/bun`。
-- 如果不在，在 Winc 设置里把 `winc.latex` 的 `bunPath` 改成实际路径。
+- 先确认系统里实际安装了 Bun，常见位置：
+  - `~/.bun/bin/bun`（官方 install 默认）
+  - `/usr/bin/bun`（包管理器安装）
+  - `/opt/bun/bin/bun`
+- 在 Winc 设置里把 `winc.latex` 的 `bunPath` 改成实际绝对路径，例如 `/usr/bin/bun`。
 
 ### 6. 我想从 inline 切换到 evince
 
