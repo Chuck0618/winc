@@ -131,9 +131,13 @@ my-paper/
 
 最常用的就是 **编译 PDF**；写长文档时可用 **监视并重编** 自动刷新。
 
-### 给正向搜索绑定快捷键
+### 正向搜索快捷键
 
-打开 Winc 设置 → **Keybindings**，搜索 **LaTeX：正向搜索到 Evince**，绑定一个你喜欢的组合键（例如 `Ctrl+Alt+F`）。之后在 `.tex` 文件中按该快捷键，即可直接跳到 Evince 的对应位置。
+默认快捷键为 **`Ctrl+Alt+F`**（仅 Linux、`.tex` 文件内有效）。
+
+在 `.tex` 文件里把光标放到目标行，按 `Ctrl+Alt+F`，Evince 就会跳转到 PDF 对应位置。
+
+如果快捷键冲突，可在 Winc 设置 → **Keybindings** 里搜索 **LaTeX：正向搜索到 Evince** 自行修改。
 
 ---
 

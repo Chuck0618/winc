@@ -211,6 +211,14 @@
         "title": "%menu.clean%",
         "when": { "extensions": ["tex"] }
       }
+    ],
+    "keybindings": [
+      {
+        "command": "chuck.winc-latex.forward-search",
+        "key": "ctrl+alt+f",
+        "language": "tex",
+        "platforms": ["linux"]
+      }
     ]
   }
 }

@@ -265,13 +265,13 @@ When `viewer` is `evince`, the plugin manages the bridge automatically; you can 
 
 ### Forward Search (Source → Evince PDF)
 
-In `evince` mode, press `Ctrl+Shift+P` and run **LaTeX: Forward Search to Evince** to jump from the current cursor position in the LaTeX source to the matching location in the Evince PDF. The command:
+In `evince` mode, the default shortcut **`Ctrl+Alt+F`** jumps from the current cursor position in the LaTeX source to the matching location in the Evince PDF. You can also press `Ctrl+Shift+P` and run **LaTeX: Forward Search to Evince**. The command:
 
 1. Reads `.winc/latex.json` to find the project PDF.
 2. Calls Evince's `SyncView` method over D-Bus.
 3. Works with both Evince 49+ `org.gnome.Evince.Daemon` and the older `org.gnome.evince.Daemon`.
 
-You can also bind a keyboard shortcut to `LaTeX: Forward Search to Evince` for one-key jumps.
+If `Ctrl+Alt+F` conflicts with another shortcut, change it in Winc settings → **Keybindings**.
 
 ### How the Bridge Works
 

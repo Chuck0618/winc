@@ -131,9 +131,13 @@ or
 
 The most commonly used command is **Build PDF**. Use **Watch and Rebuild** when writing a longer document for automatic refresh.
 
-### Binding a shortcut to forward search
+### Forward search shortcut
 
-Open Winc settings → **Keybindings**, search for **LaTeX: Forward Search to Evince**, and bind a shortcut you like (for example `Ctrl+Alt+F`). Then, while editing a `.tex` file, press that shortcut to jump straight to the corresponding Evince location.
+The default shortcut is **`Ctrl+Alt+F`** (Linux only, valid inside `.tex` files).
+
+Place the cursor on the target line in a `.tex` file and press `Ctrl+Alt+F`; Evince will jump to the corresponding PDF location.
+
+If the shortcut conflicts with another binding, change it in Winc settings → **Keybindings** by searching for **LaTeX: Forward Search to Evince**.
 
 ---
 
