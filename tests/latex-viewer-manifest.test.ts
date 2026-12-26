@@ -7,7 +7,7 @@ const manifestPath = resolve(pluginDir, "plugin.json")
 
 test("declares viewer setting and forwards it to all latex actions", async () => {
   const manifest = await Bun.file(manifestPath).json()
-  expect(manifest.version).toBe("1.3.0")
+  expect(manifest.version).toBe("1.4.0")
   const viewer = manifest.contributes.settings.find((setting: any) => setting.key === "pdfViewer")
   expect(viewer?.type).toBe("choice")
   expect(viewer?.options).toEqual(["inline", "evince"])

@@ -166,13 +166,13 @@ git commit -m "由 LaTeX 插件管理 Evince 反向跳转桥生命周期"
 - Create: `tests/latex-viewer-manifest.test.ts`
 
 **Interfaces:**
-- 插件版本升为 `1.3.0`。
+- 插件版本升为 `1.4.0`。
 - 新增 `pdfViewer` choice 设置：`inline` 默认、`evince` 可选。
 - 新增命令 ID `evince-start`、`evince-stop`，只进入命令面板，不加工具栏按钮，也不加 `.tex` 文件条件，确保可随时停用。
 
 - [ ] **Step 1: 写清单失败测试**
 
-断言 `pdfViewer` 的选项和默认值；build/watch/clean 都追加独立的 `--viewer`、`${setting:pdfViewer}` 参数；start/stop 调用正确 action，不含项目/引擎参数且不带 `.tex` 条件。断言版本 1.3.0，并检查 Python 桥和 Bun/TS 源文件都被引用且存在。
+断言 `pdfViewer` 的选项和默认值；build/watch/clean 都追加独立的 `--viewer`、`${setting:pdfViewer}` 参数；start/stop 调用正确 action，不含项目/引擎参数且不带 `.tex` 条件。断言版本 1.4.0，并检查 Python 桥和 Bun/TS 源文件都被引用且存在。
 
 - [ ] **Step 2: 确认失败并修改清单/文案**
 
@@ -183,7 +183,7 @@ Expected: FAIL。
 
 - [ ] **Step 3: 更新文档**
 
-说明 viewer 默认值和项目覆盖、后台桥生命周期、停用安全、自启迁移、本机旧 Winc 限制、Linux/Python GI 要求。CHANGELOG 增加 1.3.0；README 和 `LATEX-PLUGIN.md` 删除“必须已有自启桥”的旧印象。
+说明 viewer 默认值和项目覆盖、后台桥生命周期、停用安全、自启迁移、本机旧 Winc 限制、Linux/Python GI 要求。CHANGELOG 增加 1.4.0；README 和 `LATEX-PLUGIN.md` 删除“必须已有自启桥”的旧印象。
 
 - [ ] **Step 4: 验证**
 
@@ -218,7 +218,7 @@ git commit -m "增加 LaTeX 阅读器设置与 Evince 桥管理命令"
 
 - [ ] **Step 2: 建立隔离 Evince 项目**
 
-在 `/tmp/opencode/latex-evince-e2e` 创建带唯一标记且标记位于第 8 行的最小 `main.tex`，配置 `viewer: "evince"` 并记录配置哈希。用独立 Xvfb、私有 D-Bus、私有 runtime 启动普通主实例 Winc，确认插件 1.3.0 为 On。
+在 `/tmp/opencode/latex-evince-e2e` 创建带唯一标记且标记位于第 8 行的最小 `main.tex`，配置 `viewer: "evince"` 并记录配置哈希。用独立 Xvfb、私有 D-Bus、私有 runtime 启动普通主实例 Winc，确认插件 1.4.0 为 On。
 
 - [ ] **Step 3: 验证插件启动阅读器与桥**
 

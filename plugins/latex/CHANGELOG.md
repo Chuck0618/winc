@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.0
+
+- Remove the Evince reverse-search toggle command/button; the bridge now starts automatically in `evince` mode.
+- Add an **Open/Jump to PDF** toolbar button and default `F9` shortcut; forward search keeps `F8`.
+- Fix forward search on newer PyGObject by using `Gio.DBusProxy.new_sync` instead of the removed `get_sync`.
+- Reuse an already-running bridge even when its recorded script path differs from the current plugin directory.
+- Focus the Winc window after Evince reverse search using `kdotool` (raise + demand attention + activate).
+- Exit the bridge automatically when no Winc processes remain.
+
 ## 1.3.0
 
 - Add per-project `viewer: "inline" | "evince"` and the `pdfViewer` default setting.
