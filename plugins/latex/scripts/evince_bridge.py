@@ -110,13 +110,14 @@ def focus_winc_window(source_path):
     basename = os.path.basename(source_path)
     project = os.path.basename(os.path.dirname(source_path))
     try:
-        result = subprocess.run([kdotool, "search", "--class", "winc"], capture_output=True, text=True, timeout=2)
+        kenv = dict(os.environ, KDE_SESSION_VERSION="6", KDE_FULL_SESSION="true", XDG_CURRENT_DESKTOP="KDE")
+        result = subprocess.run([kdotool, "search", "--class", "winc"], capture_output=True, text=True, timeout=2, env=kenv)
         if result.returncode != 0:
             return
         window_ids = [line.strip() for line in result.stdout.splitlines() if line.strip()]
         fallback = None
         for wid in window_ids:
-            title = subprocess.run([kdotool, "getwindowname", wid], capture_output=True, text=True, timeout=2).stdout.strip()
+            title = subprocess.run([kdotool, "getwindowname", wid], capture_output=True, text=True, timeout=2, env=kenv).stdout.strip()
             if basename in title or project in title:
                 _activate(kdotool, wid, title)
                 return
@@ -129,9 +130,10 @@ def focus_winc_window(source_path):
 
 
 def _activate(kdotool, wid, title):
-    subprocess.run([kdotool, "windowstate", "--add", "DEMANDS_ATTENTION", wid], capture_output=True, timeout=2)
-    subprocess.run([kdotool, "windowraise", wid], capture_output=True, timeout=2)
-    subprocess.run([kdotool, "windowactivate", wid], capture_output=True, timeout=2)
+    env = dict(os.environ, KDE_SESSION_VERSION="6", KDE_FULL_SESSION="true", XDG_CURRENT_DESKTOP="KDE")
+    subprocess.run([kdotool, "windowstate", "--add", "DEMANDS_ATTENTION", wid], capture_output=True, timeout=2, env=env)
+    subprocess.run([kdotool, "windowraise", wid], capture_output=True, timeout=2, env=env)
+    subprocess.run([kdotool, "windowactivate", wid], capture_output=True, timeout=2, env=env)
     log(f"[focus] activated Winc window {wid} ({title})")
 
 
