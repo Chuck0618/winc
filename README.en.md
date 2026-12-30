@@ -71,7 +71,8 @@ It extends the official `winc.latex` 1.1.1 plugin to version **1.5.1** and provi
 |------------|--------|--------|-------|
 | `pdftoppm`, `pdfinfo` (poppler-utils) | Yes | No | Winc uses these on Linux to render the built-in preview. |
 | Evince | No | Yes | External PDF viewer. |
-| Python 3 + `python3-gi` (Gio/GLib) | No | Yes | Listens to Evince `SyncSource` and runs `winc --goto`. |
+| Python 3 (stdlib only, **no `python3-gi` needed**) | No | Yes | Listens to Evince `SyncSource` and runs `winc --goto`. |
+| `gdbus`, `dbus-monitor` (GLib/dbus tools) | No | Yes | Forward search calls `SyncView`; reverse bridge monitors D-Bus signals. |
 
 ### Quick Check
 
@@ -90,9 +91,10 @@ which latexmk && which pdflatex
 # inline mode needs
 which pdftoppm
 
-# evince mode needs
+# evince mode needs (no python3-gi required)
 which evince
-python3 -c "import gi; gi.require_version('Gio','2.0')" && echo "python3-gi OK"
+which gdbus
+which dbus-monitor
 ```
 
 ---
@@ -290,7 +292,7 @@ If `F9` conflicts, change it in Winc settings → **Keybindings**.
 
 ### How the Bridge Works
 
-- Shell script `plugins/latex/scripts/evince_bridge.py (Python stdlib, no python3-gi required)`) listens to the Evince/Atril D-Bus `SyncSource` signal.
+- Python script `plugins/latex/scripts/evince_bridge.py` (Python stdlib only, no `python3-gi`) listens to the Evince/Atril D-Bus `SyncSource` signal via `dbus-monitor`.
 - On signal, it runs `winc --goto file:line[:column]` to jump back to Winc.
 - The bridge holds a file lock at `$XDG_RUNTIME_DIR/winc-latex-evince-bridge.lock` to ensure one listener per user session.
 - Metadata records PID, script realpath, and `/proc` start time; the `Disable` command only kills processes that pass identity verification.
@@ -337,7 +339,7 @@ winc/
 ├── plugins/latex/            # Plugin 1.5.1 full source
 │   ├── plugin.json           # Declarative manifest
 │   ├── scripts/              # Bun/TypeScript helpers
-│   ├── scripts/evince_bridge.py (Python stdlib, no python3-gi required))
+│   ├── scripts/evince_bridge.py      # Evince reverse-search bridge (Python stdlib, no python3-gi))
 │   ├── locales/              # Chinese/English UI strings
 │   ├── README.md             # Plugin English docs
 │   ├── README.zh-CN.md       # Plugin Chinese docs

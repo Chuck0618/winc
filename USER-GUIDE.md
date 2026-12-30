@@ -105,7 +105,7 @@ my-paper/
 
 ### evince：系统 Evince + 反向跳转
 
-- 需要 Linux + Evince + Python 3 + `python3-gi`。
+- 需要 Linux + Evince + Python 3（标准库即可，**无需 `python3-gi`**）+ `gdbus` / `dbus-monitor`。
 - 编译成功后，插件会启动 Evince 打开 PDF，同时按需启动反向跳转桥。
 - **反向跳转**：在 Evince 中按住 **Ctrl** 并用鼠标左键点击 PDF 正文，Winc 会自动跳转到对应源码位置。
 

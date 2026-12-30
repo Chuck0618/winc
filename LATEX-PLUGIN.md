@@ -88,7 +88,7 @@ Winc 的三个编译命令 ID 保持 `build-pdf`、`watch`、`clean`，所以原
 - Bun 辅助程序会直接启动 latexmk，并按 viewer 启动 `winc` 或 Evince；Evince 模式还会启动 Python 桥。Winc 对 Bun 的审批不能限制这些子进程，所以只应安装和运行信任的本插件源码。
 - 配置不能指定任意编译程序或 shell 字符串；编译程序固定为 latexmk。
 - `latexmkrc` 是可执行 Perl 配置，只编译信任的项目。`args` 是有意提供的高级 latexmk 参数，不另做允许列表，它与 latexmkrc 一样属于受信任项目的一部分。
-- Evince 桥只支持有 Python GI/Gio 的 Linux。SSH 远程项目的 PDF 打开行为未经本插件专门验证，遇到问题时请先使用本地项目排查。
+- Evince 桥支持 Linux + Python 3（标准库）+ `gdbus` / `dbus-monitor`（无需 `python3-gi`）。SSH 远程项目的 PDF 打开行为未经本插件专门验证，遇到问题时请先使用本地项目排查。
 
 ## 与 Evince 反向追踪配合
 

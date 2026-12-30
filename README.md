@@ -70,7 +70,8 @@
 |------|-------------|-------------|------|
 | `pdftoppm`、`pdfinfo`（poppler-utils） | 需要 | 不需要 | Winc 内置预览在 Linux 上渲染 PDF。 |
 | Evince | 不需要 | 需要 | 外部 PDF 阅读器。 |
-| Python 3 + `python3-gi`（Gio/GLib） | 不需要 | 需要 | 监听 Evince `SyncSource` 并执行 `winc --goto`。 |
+| Python 3（标准库即可，**无需 `python3-gi`**） | 不需要 | 需要 | 监听 Evince `SyncSource` 并执行 `winc --goto`。 |
+| `gdbus`、`dbus-monitor`（GLib/dbus 工具） | 不需要 | 需要 | 正向搜索调用 Evince `SyncView`，反向监听 D-Bus 信号。 |
 
 ### 快速检查
 
@@ -89,9 +90,10 @@ which latexmk && which pdflatex
 # inline 模式需要
 which pdftoppm
 
-# evince 模式需要
+# evince 模式需要（无需 python3-gi）
 which evince
-python3 -c "import gi; gi.require_version('Gio','2.0')" && echo "python3-gi OK"
+which gdbus
+which dbus-monitor
 ```
 
 ---

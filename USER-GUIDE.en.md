@@ -105,7 +105,7 @@ or
 
 ### evince: System Evince + Reverse Search
 
-- Requires Linux + Evince + Python 3 + `python3-gi`.
+- Requires Linux + Evince + Python 3 (stdlib only, **no `python3-gi` needed**) + `gdbus` / `dbus-monitor`.
 - On success, the plugin starts Evince to open the PDF and starts the reverse-search bridge on demand.
 - **Reverse search**: Hold **Ctrl** and left-click text in Evince; Winc jumps to the corresponding source line.
 
