@@ -311,7 +311,12 @@ def main():
         gi.require_version("Gio", "2.0")
         from gi.repository import Gio, GLib, GLibUnix
     except Exception as error:
-        print(f"Python GI/Gio unavailable: {error}", file=sys.stderr, flush=True)
+        print(
+            f"Python GI/Gio unavailable: {error} "
+            f"(executable={sys.executable}, path={sys.path}, PATH={os.environ.get('PATH')})",
+            file=sys.stderr,
+            flush=True,
+        )
         return 1
     if not os.path.exists(find_winc()):
         print("winc executable not found", file=sys.stderr, flush=True)

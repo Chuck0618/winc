@@ -1,6 +1,10 @@
 # Changelog
 
-## 1.4.0
+## 1.4.1
+
+- Add diagnostic logging to the Evince bridge startup failure message (executable, sys.path, PATH).
+
+## 1.4.1
 
 - Remove the Evince reverse-search toggle command/button; the bridge now starts automatically in `evince` mode.
 - Add an **Open/Jump to PDF** toolbar button and default `F9` shortcut; forward search keeps `F8`.
