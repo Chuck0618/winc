@@ -57,14 +57,13 @@ The scan skips `.git`, `.winc`, `node_modules`, `dist`, `build`, `out`, and symb
 | LaTeX: Enable Evince Reverse Search | Manually starts or reuses the plugin-managed singleton bridge without creating a project config. |
 | LaTeX: Disable Evince Reverse Search | Verifies PID, script realpath and start identity before stopping the plugin bridge, without creating a project config. |
 | LaTeX: Forward Search to Evince | Calls Evince's `SyncView` D-Bus method from the current `.tex` cursor position to jump to the matching PDF location. Toolbar button + default single-key `F8` (Linux). |
-| LaTeX: Open/Jump to PDF | Open or focus the project PDF without recompiling. Toolbar button + default single-key `F9`. |
 | LaTeX: Initialize Project Config (.winc/latex.json) | Create/check `.winc/latex.json` without compiling. Any LaTeX command also creates it when missing. |
 
 ## GUI interface
 
 | Entry | Contents |
 | ---- | ---- |
-| Toolbar buttons (with `.tex` open) | Build PDF, Watch and Rebuild, Forward Search to Evince (`F8`), Open/Jump to PDF (`F9`) |
+| Toolbar buttons (with `.tex` open) | Build PDF, Watch and Rebuild, Forward Search to Evince (`F8`) |
 | Context menus (file / tab / editor) | Build PDF, Watch and Rebuild, Clean Auxiliary Files |
 | Command palette (`Ctrl+Shift+P`) | All commands above |
 | Plugin settings page | `engine` (default engine), `pdfViewer` (default viewer), `bunPath` (Bun path) |

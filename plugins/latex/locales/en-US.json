@@ -23,13 +23,11 @@
   "command.evinceStart": "LaTeX: Enable Evince Reverse Search",
   "command.evinceStop": "LaTeX: Disable Evince Reverse Search",
   "command.forwardSearch": "LaTeX: Forward Search to Evince",
-  "command.openPdf": "LaTeX: Open/Jump to PDF",
   "command.initConfig": "LaTeX: Initialize Project Config (.winc/latex.json)",
 
   "button.buildPdf": "Build PDF",
   "button.watch": "Watch and Rebuild",
   "button.forwardSearch": "Forward Search to Evince",
-  "button.openPdf": "Open/Jump to PDF",
 
   "menu.buildPdf": "Build PDF",
   "menu.watch": "Watch and Rebuild",

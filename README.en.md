@@ -4,7 +4,7 @@
 
 This repository contains the source code of the **project-config edition** of the LaTeX plugin for the [Winc editor](https://github.com/DEEIX-AI/Winc).
 
-It extends the official `winc.latex` 1.1.1 plugin to version **1.5.3** and provides:
+It extends the official `winc.latex` 1.1.1 plugin to version **1.6.0** and provides:
 
 - Per-project `.winc/latex.json` configuration that is generated once and then treated as **read-only**.
 - One-command `latexmk` build, watch, and clean operations.
@@ -88,7 +88,6 @@ All commands are searchable from the palette, including:
 ### 5. Keybindings
 
 - `F8` → Forward Search to Evince (Linux + `.tex`)
-- `F9` → Open/Jump to PDF (`.tex`)
 
 ---
 
@@ -201,7 +200,7 @@ The first time you run a plugin command, Winc will ask for the `process` permiss
 
 ### Getting-started GIFs
 
-Recorded on `gmk` with Winc 0.3.1030 + plugin 1.5.3:
+Recorded on `gmk` with Winc 0.3.1030 + plugin 1.6.0:
 
 **inline mode**
 
@@ -319,17 +318,6 @@ The command:
 
 If `F8` conflicts with another shortcut, change it in Winc settings → **Keybindings**.
 
-### Open/Jump to PDF
-
-The toolbar now has an **Open/Jump to PDF** button, with the default shortcut **`F9`**.
-
-![Open/Jump to PDF demo](screenshots/jump-to-pdf-real.gif)
-
-- `inline` mode: opens the Winc built-in preview and jumps to the project PDF.
-- `evince` mode: opens or focuses the project PDF in Evince (starting the bridge if needed).
-- It does not recompile; it only opens or focuses the existing PDF.
-
-If `F9` conflicts, change it in Winc settings → **Keybindings**.
 
 ### How the Bridge Works
 
@@ -377,7 +365,7 @@ winc/
 ├── USER-GUIDE.en.md          # English user guide
 ├── LATEX.md                  # Deep dive into Winc's native LaTeX mechanisms
 ├── LATEX-PLUGIN.md           # Implementation notes for this project-config plugin
-├── plugins/latex/            # Plugin 1.5.3 full source
+├── plugins/latex/            # Plugin 1.6.0 full source
 │   ├── plugin.json           # Declarative manifest
 │   ├── scripts/              # Bun/TypeScript helpers
 │   ├── scripts/evince_bridge.py      # Evince reverse-search bridge (Python stdlib, no python3-gi))
@@ -421,7 +409,7 @@ This repository previously shipped standalone bridge scripts such as `bin/winc-e
 
 - If you previously installed the desktop-autostart bridge via `install.sh`:
   1. Disable and remove the old autostart entry.
-  2. Use plugin 1.5.3's `evince` mode; the bridge is managed on demand by the plugin.
+  2. Use plugin 1.6.0's `evince` mode; the bridge is managed on demand by the plugin.
 - New users do not need to know about the old bridge; just install the plugin.
 
 ### From the Official 1.1.1 Plugin

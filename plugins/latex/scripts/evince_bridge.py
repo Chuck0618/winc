@@ -254,15 +254,15 @@ def reverse_search():
     return 0
 
 
-def forward_search(pdf_path, tex_path, line, col):
-    pdf_uri = path_to_uri(pdf_path)
-    source = os.path.abspath(tex_path)
-    timestamp = str(int(time.time()))
-    candidates = [
-        ("org.gnome.Evince.Daemon", "/org/gnome/Evince/Daemon", "org.gnome.Evince.Daemon", "/org/gnome/Evince/Window/0", "org.gnome.Evince.Window"),
-        ("org.gnome.evince.Daemon", "/org/gnome/evince/Daemon", "org.gnome.evince.Daemon", "/org/gnome/evince/Window/0", "org.gnome.evince.Window"),
-    ]
-    for daemon_name, daemon_path, daemon_iface, window_path, window_iface in candidates:
+DAEMON_CANDIDATES = [
+    ("org.gnome.Evince.Daemon", "/org/gnome/Evince/Daemon", "org.gnome.Evince.Daemon", "/org/gnome/Evince/Window/0", "org.gnome.Evince.Window"),
+    ("org.gnome.evince.Daemon", "/org/gnome/evince/Daemon", "org.gnome.evince.Daemon", "/org/gnome/evince/Window/0", "org.gnome.evince.Window"),
+]
+
+
+def find_evince_window(pdf_uri):
+    """Return (dbus_name, window_path, window_iface) if the PDF is open in Evince."""
+    for daemon_name, daemon_path, daemon_iface, window_path, window_iface in DAEMON_CANDIDATES:
         try:
             result = subprocess.run(
                 ["gdbus", "call", "--session", "-d", daemon_name, "-o", daemon_path,
@@ -270,26 +270,77 @@ def forward_search(pdf_path, tex_path, line, col):
                 capture_output=True, text=True, timeout=5,
             )
             if result.returncode != 0:
-                print(f"[forward] {daemon_name} failed: {result.stderr.strip()}", file=sys.stderr)
                 continue
-            m = re.search(r"'([^']*)'", result.stdout)
-            if not m:
-                continue
-            dbus_name = m.group(1)
-            result2 = subprocess.run(
-                ["gdbus", "call", "--session", "-d", dbus_name, "-o", window_path,
-                 "-m", f"{window_iface}.SyncView", source, f"({line}, {col})", timestamp],
-                capture_output=True, text=True, timeout=5,
-            )
-            if result2.returncode == 0:
-                print(f"[forward] {pdf_path} -> {source}:{line}:{col} via {dbus_name}", flush=True)
-                return True
-            print(f"[forward] SyncView failed via {dbus_name}: {result2.stderr.strip()}", file=sys.stderr)
-        except Exception as error:
-            print(f"[forward] {daemon_name} failed: {error}", file=sys.stderr)
+            m = re.search(r"'([^']+)'", result.stdout)
+            if m and m.group(1):
+                return m.group(1), window_path, window_iface
+        except Exception:
             continue
-    print("[forward] could not connect to Evince daemon", file=sys.stderr)
-    return False
+    return None
+
+
+def ensure_synctex(pdf_path, tex_path):
+    """Ensure .synctex.gz exists next to the PDF; build once if missing."""
+    base, _ = os.path.splitext(pdf_path)
+    synctex = base + ".synctex.gz"
+    if os.path.exists(synctex):
+        return
+    tex_dir = os.path.dirname(tex_path) or "."
+    print(f"[forward] synctex missing, running latexmk -synctex=1 ...", flush=True)
+    try:
+        subprocess.run(
+            ["latexmk", "-pdf", "-synctex=1", "-interaction=nonstopmode", "-file-line-error", os.path.basename(tex_path)],
+            cwd=tex_dir,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=120,
+        )
+    except Exception as error:
+        print(f"[forward] synctex build failed: {error}", file=sys.stderr)
+
+
+def forward_search(pdf_path, tex_path, line, col):
+    pdf_path = os.path.abspath(pdf_path)
+    pdf_uri = path_to_uri(pdf_path)
+    source = os.path.abspath(tex_path)
+
+    if not os.path.exists(pdf_path):
+        print(f"[forward] PDF not found: {pdf_path}", file=sys.stderr)
+        return False
+
+    ensure_synctex(pdf_path, tex_path)
+
+    found = find_evince_window(pdf_uri)
+    if found is None:
+        # PDF is not open in Evince yet; open it and wait for its window.
+        print(f"[forward] opening PDF in Evince: {pdf_path}", flush=True)
+        subprocess.Popen(["evince", pdf_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        deadline = time.time() + 12
+        while time.time() < deadline and found is None:
+            time.sleep(0.4)
+            found = find_evince_window(pdf_uri)
+
+    if found is None:
+        print("[forward] could not find the PDF window in Evince", file=sys.stderr)
+        return False
+
+    dbus_name, window_path, window_iface = found
+    # Call SyncView twice with a small gap to ensure Evince scrolls and highlights.
+    for attempt in range(2):
+        timestamp = str(int(time.time()))
+        result = subprocess.run(
+            ["gdbus", "call", "--session", "-d", dbus_name, "-o", window_path,
+             "-m", f"{window_iface}.SyncView", source, f"({line}, {col})", timestamp],
+            capture_output=True, text=True, timeout=5,
+        )
+        if result.returncode == 0:
+            print(f"[forward] {pdf_path} -> {source}:{line}:{col} via {dbus_name}", flush=True)
+            if attempt == 0:
+                time.sleep(0.15)
+            continue
+        print(f"[forward] SyncView failed via {dbus_name}: {result.stderr.strip()}", file=sys.stderr)
+        return False
+    return True
 
 
 def main():

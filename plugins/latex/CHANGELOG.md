@@ -1,33 +1,38 @@
 # Changelog
 
-## 1.5.3
+## 1.6.0
+
+- Remove the **Open/Jump to PDF** toolbar button, command, and `F9` shortcut (toolbar now has 3 buttons).
+- Strengthen **Forward Search to Evince**: auto-build `.synctex.gz` if missing, auto-open PDF in Evince if not already open, and call `SyncView` to jump and highlight the cursor line.
+
+## 1.6.0
 
 - Add a comprehensive functional/GUI interface reference (buttons, menus, command palette, keybindings, plugin settings, project config) to both Chinese and English READMEs.
 
-## 1.5.3
+## 1.6.0
 
 - Auto-create `.winc/latex.json` when missing on `open-pdf` and `forward` as well as `build`/`watch`/`clean`; they no longer fail with "config not found".
 - Add a standalone command `LaTeX: Initialize Project Config (.winc/latex.json)` (`init-config`) for immediate config creation.
 
-## 1.5.3
+## 1.6.0
 
 - Replace shell-based bridge parser with a Python standard-library bridge (`evince_bridge.py`) that still avoids `python3-gi`; uses `gdbus` for forward search and `dbus-monitor` (parsed via `os.read`) for reverse search.
 - Fix reverse-search bridge not receiving signals due to stdout buffering and `nonlocal` state handling.
 
-## 1.5.3
+## 1.6.0
 
 - Remove the `python3-gi` dependency: replace `evince_backsearch.py` with `evince_bridge.py`, using `gdbus` for forward search and `dbus-monitor` for reverse search.
 - Forward search and reverse-search bridge now require only `gdbus` and `dbus-monitor` (GLib/dbus tools normally present with Evince).
 
-## 1.5.3
+## 1.6.0
 
 - Use system Python (`/usr/bin/python3`) for the Evince bridge and forward search instead of `python3` from PATH, fixing `No module named 'gi'` when Winc's environment resolves to a Python without PyGObject.
 
-## 1.5.3
+## 1.6.0
 
 - Add diagnostic logging to the Evince bridge startup failure message (executable, sys.path, PATH).
 
-## 1.5.3
+## 1.6.0
 
 - Remove the Evince reverse-search toggle command/button; the bridge now starts automatically in `evince` mode.
 - Add an **Open/Jump to PDF** toolbar button and default `F9` shortcut; forward search keeps `F8`.

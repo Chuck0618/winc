@@ -129,17 +129,16 @@ my-paper/
 | LaTeX：启用 Evince 反向搜索 | LaTeX: Enable Evince Reverse Search | 手动启动 Evince 反向跳转桥。 |
 | LaTeX：停用 Evince 反向搜索 | LaTeX: Disable Evince Reverse Search | 安全停止反向跳转桥。 |
 | LaTeX：正向搜索到 Evince | LaTeX: Forward Search to Evince | 从当前 LaTeX 光标位置跳转到 Evince PDF 对应处（快捷键 `F8`，Linux）。 |
-| LaTeX：打开/跳转到 PDF | LaTeX: Open/Jump to PDF | 不编译，直接打开或聚焦项目 PDF（快捷键 `F9`）。 |
 | LaTeX：初始化项目配置 (.winc/latex.json) | LaTeX: Initialize Project Config (.winc/latex.json) | 只创建/检查配置，不编译；缺配置时首次运行任意命令也会自动创建。 |
 
 最常用的就是 **编译 PDF**；写长文档时可用 **监视并重编** 自动刷新。
 
 ### GUI 入口速查
 
-- **工具栏按钮**（打开 `.tex` 显示）：编译 PDF、监视并重编、正向搜索到 Evince、打开/跳转到 PDF。
+- **工具栏按钮**（打开 `.tex` 显示）：编译 PDF、监视并重编、正向搜索到 Evince。
 - **右键菜单**（文件 / 标签 / 编辑器）：编译 PDF、监视并重编、清理辅助文件。
 - **命令面板**（`Ctrl+Shift+P`）：上表全部命令。
-- **快捷键**：`F8`（正向搜索）、`F9`（打开/跳转到 PDF）。
+- **快捷键**：`F8`（正向搜索）。
 - **插件设置页**（Settings → Plugins → `chuck.winc-latex`）：`engine`（默认引擎）、`pdfViewer`（默认阅读器）、`bunPath`（Bun 路径）。
 
 ### 正向搜索快捷键
@@ -150,15 +149,6 @@ my-paper/
 
 如果 `F8` 冲突，可在 Winc 设置 → **Keybindings** 里搜索 **LaTeX：正向搜索到 Evince** 自行修改。
 
-### 打开/跳转到 PDF 快捷键
-
-默认快捷键为 **`F9`**。
-
-- `inline` 模式：打开 Winc 内置预览并跳转到 PDF。
-- `evince` 模式：打开/聚焦 Evince 中的 PDF（必要时启动桥）。
-- 不会触发重新编译。
-
-如果 `F9` 冲突，可在 Keybindings 里搜索 **LaTeX：打开/跳转到 PDF** 修改。
 
 ---
 
