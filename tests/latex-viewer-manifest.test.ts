@@ -7,7 +7,7 @@ const manifestPath = resolve(pluginDir, "plugin.json")
 
 test("declares viewer setting and forwards it to all latex actions", async () => {
   const manifest = await Bun.file(manifestPath).json()
-  expect(manifest.version).toBe("1.4.2")
+  expect(manifest.version).toBe("1.5.0")
   const viewer = manifest.contributes.settings.find((setting: any) => setting.key === "pdfViewer")
   expect(viewer?.type).toBe("choice")
   expect(viewer?.options).toEqual(["inline", "evince"])
@@ -40,7 +40,7 @@ test("bridge commands need no project or tex context and sources exist", async (
     expect(command?.when).toBeUndefined()
   }
   expect(manifest.requires.some((requirement: any) => requirement.program === "evince")).toBe(false)
-  for (const script of ["latex.ts", "config.ts", "runner.ts", "bridge.ts", "evince_backsearch.py"]) {
+  for (const script of ["latex.ts", "config.ts", "runner.ts", "bridge.ts", "evince_bridge.sh"]) {
     expect(existsSync(resolve(pluginDir, "scripts", script))).toBe(true)
   }
 })

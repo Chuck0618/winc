@@ -83,4 +83,4 @@ Bun 辅助程序按需启动 `latexmk`、`winc`、Evince 和随插件发布的 P
 - **Ctrl+点击没有跳转**：确认已生成 `.synctex.gz`，运行「启用 Evince 反向跳转」，并检查上述日志中的 `[jump]`。如果仍有桌面自启旧桥，请先停用旧桥，避免重复跳转。
 - **想完全停用后台桥**：运行「停用 Evince 反向跳转」。下次在 Evince 模式编译会按需重新启用；inline 模式不会启用。
 - **Bun 找不到**：把插件设置 `bunPath` 改为实际绝对路径（如 `/usr/bin/bun` 或 `~/.bun/bin/bun`）。
-- **正向搜索没反应**：确认 `viewer` 为 `evince`、PDF 已用 Evince 打开，并且 `python3-gi` 可用。该命令依赖 Evince 的 D-Bus `SyncView` 接口。
+- **正向搜索没反应**：确认 `viewer` 为 `evince`、PDF 已用 Evince 打开，并且系统安装了 `gdbus`（GLib 工具，通常随 Evince 一起安装）。该命令依赖 Evince 的 D-Bus `SyncView` 接口。

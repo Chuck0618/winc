@@ -1,7 +1,7 @@
 import { watch } from "node:fs"
 import { mkdir, stat } from "node:fs/promises"
 import { basename, dirname, resolve } from "node:path"
-import { ensureEvinceBridge, pythonWithGi, stopEvinceBridge } from "./bridge"
+import { ensureEvinceBridge, stopEvinceBridge } from "./bridge"
 import {
   ensureProjectConfig,
   readProjectConfig,
@@ -170,10 +170,9 @@ async function runForwardSearch(
   const config = await readProjectConfig(projectRoot)
   const pdfPath = resolve(projectRoot, config.pdf)
   const texPath = resolve(currentFile)
-  const scriptPath = resolve(import.meta.dir, "evince_backsearch.py")
-  const python = pythonWithGi()
+  const scriptPath = process.env.LATEX_PLUGIN_BRIDGE_SCRIPT ?? resolve(import.meta.dir, "evince_bridge.sh")
   const child = Bun.spawn(
-    [python, scriptPath, "--forward", pdfPath, texPath, String(line), String(column)],
+    [scriptPath, "--forward", pdfPath, texPath, String(line), String(column)],
     {
       env: process.env,
       stdout: "inherit",

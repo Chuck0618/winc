@@ -4,7 +4,7 @@
 
 This repository contains the source code of the **project-config edition** of the LaTeX plugin for the [Winc editor](https://github.com/DEEIX-AI/Winc).
 
-It extends the official `winc.latex` 1.1.1 plugin to version **1.4.2** and provides:
+It extends the official `winc.latex` 1.1.1 plugin to version **1.5.0** and provides:
 
 - Per-project `.winc/latex.json` configuration that is generated once and then treated as **read-only**.
 - One-command `latexmk` build, watch, and clean operations.
@@ -161,7 +161,7 @@ The first time you run a plugin command, Winc will ask for the `process` permiss
 
 ### Getting-started GIFs
 
-Recorded on `gmk` with Winc 0.3.1030 + plugin 1.4.2:
+Recorded on `gmk` with Winc 0.3.1030 + plugin 1.5.0:
 
 **inline mode**
 
@@ -290,7 +290,7 @@ If `F9` conflicts, change it in Winc settings → **Keybindings**.
 
 ### How the Bridge Works
 
-- Python script `plugins/latex/scripts/evince_backsearch.py` listens to the Evince/Atril D-Bus `SyncSource` signal.
+- Shell script `plugins/latex/scripts/evince_bridge.sh` (via `dbus-monitor`) listens to the Evince/Atril D-Bus `SyncSource` signal.
 - On signal, it runs `winc --goto file:line[:column]` to jump back to Winc.
 - The bridge holds a file lock at `$XDG_RUNTIME_DIR/winc-latex-evince-bridge.lock` to ensure one listener per user session.
 - Metadata records PID, script realpath, and `/proc` start time; the `Disable` command only kills processes that pass identity verification.
@@ -334,10 +334,10 @@ winc/
 ├── USER-GUIDE.en.md          # English user guide
 ├── LATEX.md                  # Deep dive into Winc's native LaTeX mechanisms
 ├── LATEX-PLUGIN.md           # Implementation notes for this project-config plugin
-├── plugins/latex/            # Plugin 1.4.2 full source
+├── plugins/latex/            # Plugin 1.5.0 full source
 │   ├── plugin.json           # Declarative manifest
 │   ├── scripts/              # Bun/TypeScript helpers
-│   ├── scripts/evince_backsearch.py  # Evince reverse-search bridge
+│   ├── scripts/evince_bridge.sh      # Evince reverse-search bridge (pure shell + dbus-monitor)
 │   ├── locales/              # Chinese/English UI strings
 │   ├── README.md             # Plugin English docs
 │   ├── README.zh-CN.md       # Plugin Chinese docs
@@ -378,7 +378,7 @@ This repository previously shipped standalone bridge scripts such as `bin/winc-e
 
 - If you previously installed the desktop-autostart bridge via `install.sh`:
   1. Disable and remove the old autostart entry.
-  2. Use plugin 1.4.2's `evince` mode; the bridge is managed on demand by the plugin.
+  2. Use plugin 1.5.0's `evince` mode; the bridge is managed on demand by the plugin.
 - New users do not need to know about the old bridge; just install the plugin.
 
 ### From the Official 1.1.1 Plugin

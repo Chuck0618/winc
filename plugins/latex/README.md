@@ -79,6 +79,6 @@ With `-file-line-error`, output such as `./main.tex:12: Undefined control sequen
 - **The wrong root was selected:** first creation follows the latest mtime. Edit `root` and adjust `pdf` accordingly; the plugin will not overwrite the file afterward.
 - **Evince does not open:** check `viewer: "evince"`, ensure Evince is on PATH, and inspect `$XDG_STATE_HOME/winc/evince-backsearch.log` (by default `~/.local/state/winc/evince-backsearch.log`).
 - **Ctrl+click does not jump:** ensure a `.synctex.gz` was produced, run **Enable Evince Reverse Search**, and look for `[jump]` in that log. Disable any older desktop-autostart bridge to avoid duplicate jumps.
-- **Forward search does not jump:** ensure the PDF is open in Evince, `viewer` is `evince`, and `python3-gi` is available. The command relies on Evince's D-Bus `SyncView` interface.
+- **Forward search does not jump:** ensure the PDF is open in Evince, `viewer` is `evince`, and `gdbus` is installed (GLib tool, usually installed alongside Evince). The command relies on Evince's D-Bus `SyncView` interface.
 - **Stop the background bridge completely:** run **Disable Evince Reverse Search**. A later Evince-mode build restarts it on demand; inline builds never start it.
 - **Bun is not found:** set `bunPath` to its absolute path (e.g. `/usr/bin/bun` or `~/.bun/bin/bun`).

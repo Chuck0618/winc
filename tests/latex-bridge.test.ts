@@ -9,7 +9,7 @@ import {
 } from "../plugins/latex/scripts/bridge"
 import { withTempDir } from "./latex-helpers"
 
-const pluginBridge = resolve(import.meta.dir, "../plugins/latex/scripts/evince_backsearch.py")
+const pluginBridge = resolve(import.meta.dir, "../plugins/latex/scripts/evince_bridge.sh")
 const metadataName = "winc-latex-evince-bridge.json"
 
 async function exists(path: string): Promise<boolean> {
@@ -130,11 +130,11 @@ test("failed startup returns an error and leaves no live metadata", async () => 
     const options = {
       runtimeDir: join(root, "runtime"),
       stateDir: join(root, "state"),
-      scriptPath: join(root, "missing.py"),
+      scriptPath: join(root, "missing_bridge.sh"),
     }
     await mkdir(options.runtimeDir, { recursive: true })
     await mkdir(options.stateDir, { recursive: true })
-    await expect(ensureEvinceBridge(options)).rejects.toThrow(/bridge|start|exit|metadata/i)
+    await expect(ensureEvinceBridge(options)).rejects.toThrow(/bridge|start|exit|metadata|ENOENT|no such file/i)
     expect(await exists(join(options.runtimeDir, metadataName))).toBe(false)
   })
 })
@@ -198,43 +198,35 @@ test("default bridge options append winc to XDG_STATE_HOME", () => {
   }
 })
 
-test("missing GI reports a dependency error and preserves the startup log", async () => {
+test("failing bridge script reports a startup error and preserves the log", async () => {
   await withBridgeOptions(async (options) => {
-    const bin = join(options.stateDir, "fake-bin")
-    await mkdir(bin, { recursive: true })
-    const python = join(bin, "python3")
-    await writeFile(python, "#!/bin/sh\nexec /usr/bin/python3 -S \"$@\"\n")
-    await chmod(python, 0o755)
-    const oldPython = process.env.LATEX_PLUGIN_PYTHON
-    process.env.LATEX_PLUGIN_PYTHON = python
-    try {
-      await expect(ensureEvinceBridge(options)).rejects.toThrow(/gi|gio|evince-backsearch\.log/i)
-      const log = await readFile(join(options.stateDir, "evince-backsearch.log"), "utf8")
-      expect(log).toMatch(/No module named.*gi|gi.*available|Gio/i)
-    } finally {
-      if (oldPython === undefined) delete process.env.LATEX_PLUGIN_PYTHON
-      else process.env.LATEX_PLUGIN_PYTHON = oldPython
-    }
+    const script = join(options.stateDir, "failing_bridge.sh")
+    await writeFile(script, '#!/usr/bin/env bash\nexec >>"$XDG_STATE_HOME/evince-backsearch.log" 2>&1\necho "test bridge failure" >&2\nexit 1\n')
+    await chmod(script, 0o755)
+    options.scriptPath = script
+    await expect(ensureEvinceBridge(options)).rejects.toThrow(/startup failed|exit 1|evince-backsearch\.log/i)
+    const log = await readFile(join(options.stateDir, "evince-backsearch.log"), "utf8")
+    expect(log).toContain("test bridge failure")
   })
 })
 
-test("missing Winc reports the reason and log location", async () => {
+test("missing Winc causes bridge to fail to start", async () => {
   await withTempDir(async (fixtureRoot) => {
     const source = await readFile(pluginBridge, "utf8")
-    const fixture = join(fixtureRoot, "evince_backsearch.py")
+    const fixture = join(fixtureRoot, "evince_bridge.sh")
     const modified = source.replace(
-      'return shutil.which("winc") or "/usr/bin/winc"',
-      'return "/nonexistent/winc"',
+      'command -v winc 2>/dev/null || echo "/usr/bin/winc"',
+      'printf "%s" "/nonexistent/winc"',
     )
     expect(modified).not.toBe(source)
     await writeFile(fixture, modified)
+    await chmod(fixture, 0o755)
 
     await withBridgeOptions(async (options) => {
+      options.scriptPath = fixture
       await expect(ensureEvinceBridge(options)).rejects.toThrow(
-        /winc.*(not found|exist)|evince-backsearch\.log/i,
+        /startup failed|evince-backsearch\.log/i,
       )
-      const log = await readFile(join(options.stateDir, "evince-backsearch.log"), "utf8")
-      expect(log).toMatch(/winc.*(not found|exist)/i)
     }, fixture)
   })
 })

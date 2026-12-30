@@ -37,7 +37,7 @@ export interface FakePrograms {
   latexLog: string
   wincLog: string
   evinceLog: string
-  pythonLog?: string
+  bridgeLog?: string
 }
 
 export async function withFakePrograms(
@@ -51,7 +51,7 @@ export async function withFakePrograms(
     evinceStayAlive?: boolean
     recordPgid?: boolean
     includeEvince?: boolean
-    includePython?: boolean
+    includeBridgeScript?: boolean
     isolatedPath?: boolean
   },
   run: (programs: FakePrograms) => Promise<void>,
@@ -62,7 +62,7 @@ export async function withFakePrograms(
   const latexLog = join(directory, "latexmk.ndjson")
   const wincLog = join(directory, "winc.ndjson")
   const evinceLog = join(directory, "evince.ndjson")
-  const pythonLog = options.includePython ? join(directory, "python.ndjson") : undefined
+  const bridgeLog = options.includeBridgeScript ? join(directory, "bridge.ndjson") : undefined
   const latexExit = options.latexExit ?? 0
   const createPdf = options.createPdf
   const pdfContents = options.pdfContents ?? "%PDF-1.4\n% fake\n%%EOF\n"
@@ -109,15 +109,19 @@ if (${options.recordPgid === true}) {
 await appendFile(${JSON.stringify(evinceLog)}, JSON.stringify(record) + "\\n")
 if (${options.evinceStayAlive === true}) await Bun.sleep(1000)
 `
-  const pythonSource = `#!/usr/bin/env bun
-import { appendFile } from "node:fs/promises"
-const record = { argv: Bun.argv.slice(2), cwd: process.cwd() }
-await appendFile(${JSON.stringify(pythonLog)}, JSON.stringify(record) + "\\n")
+  const bridgeSource = `#!/usr/bin/env bash
+printf '{"argv":[' > ${JSON.stringify(bridgeLog)}
+sep=''
+for arg in "$@"; do
+  printf '%s"%s"' "$sep" "$arg" >> ${JSON.stringify(bridgeLog)}
+  sep=','
+done
+printf '],"cwd":"%s"}\\n' "$PWD" >> ${JSON.stringify(bridgeLog)}
 `
   const latexmk = join(bin, "latexmk")
   const winc = join(bin, "winc")
   const evince = join(bin, "evince")
-  const python3 = join(bin, "python3")
+  const bridgeScript = join(directory, "evince_bridge.sh")
   await writeFile(latexmk, latexSource)
   await writeFile(winc, wincSource)
   await chmod(latexmk, 0o755)
@@ -126,24 +130,24 @@ await appendFile(${JSON.stringify(pythonLog)}, JSON.stringify(record) + "\\n")
     await writeFile(evince, evinceSource)
     await chmod(evince, 0o755)
   }
-  if (options.includePython && pythonLog) {
-    await writeFile(python3, pythonSource)
-    await chmod(python3, 0o755)
+  if (options.includeBridgeScript && bridgeLog) {
+    await writeFile(bridgeScript, bridgeSource)
+    await chmod(bridgeScript, 0o755)
   }
 
   const oldPath = process.env.PATH ?? ""
-  const oldPython = process.env.LATEX_PLUGIN_PYTHON
+  const oldBridgeScript = process.env.LATEX_PLUGIN_BRIDGE_SCRIPT
   const executablePath = `${bin}:${dirname(process.execPath)}`
   process.env.PATH = options.isolatedPath ? executablePath : `${executablePath}:${oldPath}`
-  if (options.includePython) {
-    process.env.LATEX_PLUGIN_PYTHON = python3
+  if (options.includeBridgeScript) {
+    process.env.LATEX_PLUGIN_BRIDGE_SCRIPT = bridgeScript
   }
   try {
-    await run({ latexLog, wincLog, evinceLog, pythonLog })
+    await run({ latexLog, wincLog, evinceLog, bridgeLog })
   } finally {
     process.env.PATH = oldPath
-    if (oldPython === undefined) delete process.env.LATEX_PLUGIN_PYTHON
-    else process.env.LATEX_PLUGIN_PYTHON = oldPython
+    if (oldBridgeScript === undefined) delete process.env.LATEX_PLUGIN_BRIDGE_SCRIPT
+    else process.env.LATEX_PLUGIN_BRIDGE_SCRIPT = oldBridgeScript
   }
 }
 

@@ -332,7 +332,7 @@ test("invalid action or missing project returns nonzero without running latexmk"
   })
 })
 
-test("forward search invokes the python bridge with pdf, tex, line and column", async () => {
+test("forward search invokes the bridge script with pdf, tex, line and column", async () => {
   await withTempDir(async (projectRoot) => {
     await writeTex(projectRoot, "main.tex", 100)
     await writeProjectConfig(projectRoot, config("main.tex", "pdf", "main.pdf", "evince"))
@@ -342,8 +342,8 @@ test("forward search invokes the python bridge with pdf, tex, line and column", 
 
     await withFakePrograms(
       projectRoot,
-      { includePython: true, includeEvince: false },
-      async ({ pythonLog }) => {
+      { includeBridgeScript: true, includeEvince: false },
+      async ({ bridgeLog }) => {
         const child = Bun.spawn(
           [
             process.execPath,
@@ -361,9 +361,9 @@ test("forward search invokes the python bridge with pdf, tex, line and column", 
           { env: process.env, stdout: "pipe", stderr: "pipe" },
         )
         expect(await child.exited).toBe(0)
-        const records = await readFakeLog(pythonLog!)
+        const records = await readFakeLog(bridgeLog!)
         expect(records.length).toBe(1)
-        expect(records[0]?.argv.slice(-5)).toEqual([
+        expect(records[0]?.argv).toEqual([
           "--forward",
           pdf,
           join(projectRoot, "main.tex"),

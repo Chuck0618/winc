@@ -1,14 +1,19 @@
 # Changelog
 
-## 1.4.2
+## 1.5.0
+
+- Remove the `python3-gi` dependency: replace `evince_backsearch.py` with `evince_bridge.sh`, using `gdbus` for forward search and `dbus-monitor` for reverse search.
+- Forward search and reverse-search bridge now require only `gdbus` and `dbus-monitor` (GLib/dbus tools normally present with Evince).
+
+## 1.5.0
 
 - Use system Python (`/usr/bin/python3`) for the Evince bridge and forward search instead of `python3` from PATH, fixing `No module named 'gi'` when Winc's environment resolves to a Python without PyGObject.
 
-## 1.4.2
+## 1.5.0
 
 - Add diagnostic logging to the Evince bridge startup failure message (executable, sys.path, PATH).
 
-## 1.4.2
+## 1.5.0
 
 - Remove the Evince reverse-search toggle command/button; the bridge now starts automatically in `evince` mode.
 - Add an **Open/Jump to PDF** toolbar button and default `F9` shortcut; forward search keeps `F8`.

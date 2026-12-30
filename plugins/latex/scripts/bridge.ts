@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs"
 import { mkdir, readFile, realpath, rmdir, stat, unlink, writeFile } from "node:fs/promises"
 import { homedir } from "node:os"
 import { join, resolve } from "node:path"
@@ -8,6 +7,8 @@ export interface BridgeOptions {
   stateDir: string
   scriptPath: string
 }
+
+export const BRIDGE_SCRIPT_NAME = "evince_bridge.sh"
 
 interface BridgeMetadata {
   pid: number
@@ -20,18 +21,8 @@ export function defaultBridgeOptions(): BridgeOptions {
   return {
     runtimeDir: process.env.XDG_RUNTIME_DIR ?? `/run/user/${uid}`,
     stateDir: join(process.env.XDG_STATE_HOME ?? join(homedir(), ".local", "state"), "winc"),
-    scriptPath: resolve(import.meta.dir, "evince_backsearch.py"),
+    scriptPath: process.env.LATEX_PLUGIN_BRIDGE_SCRIPT ?? resolve(import.meta.dir, BRIDGE_SCRIPT_NAME),
   }
-}
-
-export function pythonWithGi(): string {
-  if (process.env.LATEX_PLUGIN_PYTHON) return process.env.LATEX_PLUGIN_PYTHON
-  // Prefer the system Python where PyGObject is installed by the OS package manager.
-  // Winc's command runner may put a different Python in PATH that lacks gi.
-  for (const candidate of ["/usr/bin/python3", "/usr/local/bin/python3"]) {
-    if (existsSync(candidate)) return candidate
-  }
-  return "python3"
 }
 
 function metadataPath(options: BridgeOptions): string {
@@ -191,8 +182,7 @@ async function ensureEvinceBridgeLocked(
   await removeMetadata(options, raw)
   await mkdir(options.runtimeDir, { recursive: true, mode: 0o700 })
   await mkdir(options.stateDir, { recursive: true })
-  const python = pythonWithGi()
-  const child = Bun.spawn([python, options.scriptPath], {
+  const child = Bun.spawn([options.scriptPath], {
     detached: true,
     env: {
       ...process.env,
