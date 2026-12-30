@@ -1,10 +1,14 @@
 # Changelog
 
-## 1.4.1
+## 1.4.2
+
+- Use system Python (`/usr/bin/python3`) for the Evince bridge and forward search instead of `python3` from PATH, fixing `No module named 'gi'` when Winc's environment resolves to a Python without PyGObject.
+
+## 1.4.2
 
 - Add diagnostic logging to the Evince bridge startup failure message (executable, sys.path, PATH).
 
-## 1.4.1
+## 1.4.2
 
 - Remove the Evince reverse-search toggle command/button; the bridge now starts automatically in `evince` mode.
 - Add an **Open/Jump to PDF** toolbar button and default `F9` shortcut; forward search keeps `F8`.

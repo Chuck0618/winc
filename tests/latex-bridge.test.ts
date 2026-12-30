@@ -205,15 +205,15 @@ test("missing GI reports a dependency error and preserves the startup log", asyn
     const python = join(bin, "python3")
     await writeFile(python, "#!/bin/sh\nexec /usr/bin/python3 -S \"$@\"\n")
     await chmod(python, 0o755)
-    const oldPath = process.env.PATH
-    process.env.PATH = `${bin}:/usr/bin`
+    const oldPython = process.env.LATEX_PLUGIN_PYTHON
+    process.env.LATEX_PLUGIN_PYTHON = python
     try {
       await expect(ensureEvinceBridge(options)).rejects.toThrow(/gi|gio|evince-backsearch\.log/i)
       const log = await readFile(join(options.stateDir, "evince-backsearch.log"), "utf8")
       expect(log).toMatch(/No module named.*gi|gi.*available|Gio/i)
     } finally {
-      if (oldPath === undefined) delete process.env.PATH
-      else process.env.PATH = oldPath
+      if (oldPython === undefined) delete process.env.LATEX_PLUGIN_PYTHON
+      else process.env.LATEX_PLUGIN_PYTHON = oldPython
     }
   })
 })

@@ -132,12 +132,18 @@ await appendFile(${JSON.stringify(pythonLog)}, JSON.stringify(record) + "\\n")
   }
 
   const oldPath = process.env.PATH ?? ""
+  const oldPython = process.env.LATEX_PLUGIN_PYTHON
   const executablePath = `${bin}:${dirname(process.execPath)}`
   process.env.PATH = options.isolatedPath ? executablePath : `${executablePath}:${oldPath}`
+  if (options.includePython) {
+    process.env.LATEX_PLUGIN_PYTHON = python3
+  }
   try {
     await run({ latexLog, wincLog, evinceLog, pythonLog })
   } finally {
     process.env.PATH = oldPath
+    if (oldPython === undefined) delete process.env.LATEX_PLUGIN_PYTHON
+    else process.env.LATEX_PLUGIN_PYTHON = oldPython
   }
 }
 
