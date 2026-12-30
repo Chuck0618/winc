@@ -4,7 +4,6 @@ import { basename, dirname, resolve } from "node:path"
 import { ensureEvinceBridge, stopEvinceBridge } from "./bridge"
 import {
   ensureProjectConfig,
-  readProjectConfig,
   type Engine,
   type EnsureInput,
   type ProjectConfig,
@@ -166,8 +165,15 @@ async function runForwardSearch(
   currentFile: string,
   line: number,
   column: number,
+  defaultEngine: Engine,
+  defaultViewer?: Viewer,
 ): Promise<number> {
-  const config = await readProjectConfig(projectRoot)
+  const ensured = await ensureProjectConfig({ projectRoot, currentFile, defaultEngine, defaultViewer })
+  if (ensured.created) {
+    console.log(`Created ${ensured.configPath}`)
+    console.log(`LaTeX main file: ${ensured.config.root}`)
+  }
+  const config = ensured.config
   const pdfPath = resolve(projectRoot, config.pdf)
   const texPath = resolve(currentFile)
   const scriptPath = process.env.LATEX_PLUGIN_BRIDGE_SCRIPT ?? resolve(import.meta.dir, "evince_bridge.py")
@@ -188,9 +194,17 @@ async function runForwardSearch(
 
 async function runOpenPdf(
   projectRoot: string,
+  currentFile: string | undefined,
+  defaultEngine: Engine,
+  defaultViewer?: Viewer,
   ensureBridge: typeof ensureEvinceBridge = ensureEvinceBridge,
 ): Promise<number> {
-  const config = await readProjectConfig(projectRoot)
+  const ensured = await ensureProjectConfig({ projectRoot, currentFile, defaultEngine, defaultViewer })
+  if (ensured.created) {
+    console.log(`Created ${ensured.configPath}`)
+    console.log(`LaTeX main file: ${ensured.config.root}`)
+  }
+  const config = ensured.config
   const pdfPath = resolve(projectRoot, config.pdf)
   if (!(await validPdf(pdfPath))) {
     console.error(`LaTeX: PDF not found or incomplete: ${pdfPath}`)
@@ -201,7 +215,7 @@ async function runOpenPdf(
 }
 
 function usage(): string {
-  return "Usage: latex.ts <build|watch|clean|open-pdf> --project <directory> [--current <file>] --engine <pdf|xelatex|lualatex> [--viewer <inline|evince>]; or latex.ts <evince-start|evince-stop>; or latex.ts forward --project <directory> --current <file> --line <line> [--column <column>]"
+  return "Usage: latex.ts <build|watch|clean|open-pdf> --project <directory> [--current <file>] [--engine <pdf|xelatex|lualatex>] [--viewer <inline|evince>]; or latex.ts <evince-start|evince-stop>; or latex.ts forward --project <directory> --current <file> --line <line> [--column <column>] [--engine <pdf|xelatex|lualatex>] [--viewer <inline|evince>]"
 }
 
 export async function main(argv: string[]): Promise<number> {
@@ -223,6 +237,8 @@ export async function main(argv: string[]): Promise<number> {
       let currentFile: string | undefined
       let line: number | undefined
       let column = 1
+      let defaultEngine: Engine = "pdf"
+      let defaultViewer: Viewer | undefined
       for (let index = 3; index < argv.length; index += 2) {
         const flag = argv[index]
         const value = argv[index + 1]
@@ -231,25 +247,70 @@ export async function main(argv: string[]): Promise<number> {
         else if (flag === "--current") currentFile = value
         else if (flag === "--line") line = Number(value)
         else if (flag === "--column") column = Number(value)
-        else throw new Error(`Unknown argument: ${flag}\n${usage()}`)
+        else if (flag === "--engine") {
+          if (value !== "pdf" && value !== "xelatex" && value !== "lualatex") throw new Error(`Invalid engine: ${value}`)
+          defaultEngine = value
+        } else if (flag === "--viewer") {
+          if (value !== "inline" && value !== "evince") throw new Error(`Invalid viewer: ${value}`)
+          defaultViewer = value
+        } else throw new Error(`Unknown argument: ${flag}\n${usage()}`)
       }
       if (projectRoot === undefined) throw new Error(`Missing --project\n${usage()}`)
       if (currentFile === undefined) throw new Error(`Missing --current\n${usage()}`)
       if (!Number.isInteger(line) || line < 1) throw new Error(`Invalid --line\n${usage()}`)
       if (!Number.isInteger(column) || column < 1) throw new Error(`Invalid --column\n${usage()}`)
-      return await runForwardSearch(projectRoot, currentFile, line, column)
+      return await runForwardSearch(projectRoot, currentFile, line, column, defaultEngine, defaultViewer)
     }
     if (action === "open-pdf") {
       let projectRoot: string | undefined
+      let currentFile: string | undefined
+      let defaultEngine: Engine = "pdf"
+      let defaultViewer: Viewer | undefined
       for (let index = 3; index < argv.length; index += 2) {
         const flag = argv[index]
         const value = argv[index + 1]
         if (value === undefined) throw new Error(`Missing value for ${flag}\n${usage()}`)
         if (flag === "--project") projectRoot = value
-        else throw new Error(`Unknown argument: ${flag}\n${usage()}`)
+        else if (flag === "--current") currentFile = value
+        else if (flag === "--engine") {
+          if (value !== "pdf" && value !== "xelatex" && value !== "lualatex") throw new Error(`Invalid engine: ${value}`)
+          defaultEngine = value
+        } else if (flag === "--viewer") {
+          if (value !== "inline" && value !== "evince") throw new Error(`Invalid viewer: ${value}`)
+          defaultViewer = value
+        } else throw new Error(`Unknown argument: ${flag}\n${usage()}`)
       }
       if (projectRoot === undefined) throw new Error(`Missing --project\n${usage()}`)
-      return await runOpenPdf(projectRoot)
+      return await runOpenPdf(projectRoot, currentFile, defaultEngine, defaultViewer)
+    }
+    if (action === "init-config") {
+      let projectRoot: string | undefined
+      let currentFile: string | undefined
+      let defaultEngine: Engine = "pdf"
+      let defaultViewer: Viewer | undefined
+      for (let index = 3; index < argv.length; index += 2) {
+        const flag = argv[index]
+        const value = argv[index + 1]
+        if (value === undefined) throw new Error(`Missing value for ${flag}\n${usage()}`)
+        if (flag === "--project") projectRoot = value
+        else if (flag === "--current") currentFile = value
+        else if (flag === "--engine") {
+          if (value !== "pdf" && value !== "xelatex" && value !== "lualatex") throw new Error(`Invalid engine: ${value}`)
+          defaultEngine = value
+        } else if (flag === "--viewer") {
+          if (value !== "inline" && value !== "evince") throw new Error(`Invalid viewer: ${value}`)
+          defaultViewer = value
+        } else throw new Error(`Unknown argument: ${flag}\n${usage()}`)
+      }
+      if (projectRoot === undefined) throw new Error(`Missing --project\n${usage()}`)
+      const ensured = await ensureProjectConfig({ projectRoot, currentFile, defaultEngine, defaultViewer })
+      if (ensured.created) {
+        console.log(`Created ${ensured.configPath}`)
+        console.log(`LaTeX main file: ${ensured.config.root}`)
+      } else {
+        console.log(`LaTeX config already exists: ${ensured.configPath}`)
+      }
+      return 0
     }
     if (action !== "build" && action !== "watch" && action !== "clean") {
       throw new Error(usage())

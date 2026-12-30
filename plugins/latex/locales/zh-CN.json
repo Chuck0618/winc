@@ -24,6 +24,7 @@
   "command.evinceStop": "LaTeX：停用 Evince 反向跳转",
   "command.forwardSearch": "LaTeX：正向搜索到 Evince",
   "command.openPdf": "LaTeX：打开/跳转到 PDF",
+  "command.initConfig": "LaTeX：初始化项目配置 (.winc/latex.json)",
 
   "button.buildPdf": "编译 PDF",
   "button.watch": "监视并重新编译",

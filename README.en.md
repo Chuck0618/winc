@@ -4,7 +4,7 @@
 
 This repository contains the source code of the **project-config edition** of the LaTeX plugin for the [Winc editor](https://github.com/DEEIX-AI/Winc).
 
-It extends the official `winc.latex` 1.1.1 plugin to version **1.5.1** and provides:
+It extends the official `winc.latex` 1.1.1 plugin to version **1.5.2** and provides:
 
 - Per-project `.winc/latex.json` configuration that is generated once and then treated as **read-only**.
 - One-command `latexmk` build, watch, and clean operations.
@@ -163,7 +163,7 @@ The first time you run a plugin command, Winc will ask for the `process` permiss
 
 ### Getting-started GIFs
 
-Recorded on `gmk` with Winc 0.3.1030 + plugin 1.5.1:
+Recorded on `gmk` with Winc 0.3.1030 + plugin 1.5.2:
 
 **inline mode**
 
@@ -174,6 +174,9 @@ Recorded on `gmk` with Winc 0.3.1030 + plugin 1.5.1:
 ![LaTeX Evince reverse-search flow](screenshots/latex-evince-flow.gif)
 
 ---
+
+
+> Note: declarative plugins have no "on project open" hook. This plugin creates `.winc/latex.json` automatically on first use of **Build PDF**, **Open/Jump to PDF**, or **Forward Search**. You can also run **LaTeX: Initialize Project Config (.winc/latex.json)** from the command palette to create it immediately.
 
 ## Project Configuration `.winc/latex.json`
 
@@ -336,7 +339,7 @@ winc/
 ├── USER-GUIDE.en.md          # English user guide
 ├── LATEX.md                  # Deep dive into Winc's native LaTeX mechanisms
 ├── LATEX-PLUGIN.md           # Implementation notes for this project-config plugin
-├── plugins/latex/            # Plugin 1.5.1 full source
+├── plugins/latex/            # Plugin 1.5.2 full source
 │   ├── plugin.json           # Declarative manifest
 │   ├── scripts/              # Bun/TypeScript helpers
 │   ├── scripts/evince_bridge.py      # Evince reverse-search bridge (Python stdlib, no python3-gi))
@@ -380,7 +383,7 @@ This repository previously shipped standalone bridge scripts such as `bin/winc-e
 
 - If you previously installed the desktop-autostart bridge via `install.sh`:
   1. Disable and remove the old autostart entry.
-  2. Use plugin 1.5.1's `evince` mode; the bridge is managed on demand by the plugin.
+  2. Use plugin 1.5.2's `evince` mode; the bridge is managed on demand by the plugin.
 - New users do not need to know about the old bridge; just install the plugin.
 
 ### From the Official 1.1.1 Plugin

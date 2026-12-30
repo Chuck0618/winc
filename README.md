@@ -3,7 +3,7 @@
 [English README](README.en.md) · 简体中文
 
 本仓库是 [Winc 编辑器](https://github.com/DEEIX-AI/Winc) 的 LaTeX 插件源码（项目配置版）。
-它基于官方 `winc.latex` 1.1.1 扩展而来，当前版本 **1.5.1**，核心能力包括：
+它基于官方 `winc.latex` 1.1.1 扩展而来，当前版本 **1.5.2**，核心能力包括：
 
 - 按项目生成并维护 `.winc/latex.json`，首次创建后**只读、不回写、不格式化**。
 - 一条命令完成 `latexmk` 编译、监视重编、清理辅助文件。
@@ -164,7 +164,7 @@ winc plugin check ~/.config/winc/plugins/chuck.winc-latex
 
 ### 上手动画
 
-以下 GIF 在 `gmk` 的 Winc 0.3.1030 + 插件 1.5.1 上录制：
+以下 GIF 在 `gmk` 的 Winc 0.3.1030 + 插件 1.5.2 上录制：
 
 **inline 模式**
 
@@ -175,6 +175,9 @@ winc plugin check ~/.config/winc/plugins/chuck.winc-latex
 ![LaTeX Evince 反向跳转流程](screenshots/latex-evince-flow.gif)
 
 ---
+
+
+> 提示：声明式插件没有“打开项目即执行”的钩子。本插件采用**首次使用时自动创建**策略：首次点「编译 PDF」「打开/跳转到 PDF」或按 `F8` 正向搜索时若缺少 `.winc/latex.json` 会自动生成。也可在命令面板运行 **LaTeX：初始化项目配置 (.winc/latex.json)** 立即创建。
 
 ## 项目配置 `.winc/latex.json`
 
@@ -337,7 +340,7 @@ winc/
 ├── USER-GUIDE.en.md          # 英文使用指南
 ├── LATEX.md                  # Winc 原生 LaTeX 机制详解
 ├── LATEX-PLUGIN.md           # 本项目配置版插件的实现原理
-├── plugins/latex/            # 插件 1.5.1 完整源码
+├── plugins/latex/            # 插件 1.5.2 完整源码
 │   ├── plugin.json           # 声明式清单
 │   ├── scripts/              # Bun/TypeScript 辅助程序
 │   ├── scripts/evince_bridge.py      # Evince 反向跳转桥（Python 标准库，无需 python3-gi）
@@ -381,7 +384,7 @@ bun test
 
 - 若你之前通过 `install.sh` 安装了桌面自启桥，建议：
   1. 停用并删除旧自启项。
-  2. 改用插件 1.5.1 的 `evince` 模式，桥由插件按需管理。
+  2. 改用插件 1.5.2 的 `evince` 模式，桥由插件按需管理。
 - 新用户无需关心旧桥，直接安装插件即可。
 
 ### 从官方 1.1.1 插件迁移

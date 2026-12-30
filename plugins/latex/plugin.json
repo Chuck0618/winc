@@ -5,7 +5,7 @@
   "license": "MIT",
   "id": "chuck.winc-latex",
   "name": "%plugin.name%",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "winc": ">=0.3.978",
   "description": "%plugin.description%",
   "permissions": ["process"],
@@ -155,7 +155,11 @@
           "--line",
           "${file:line}",
           "--column",
-          "${file:column}"
+          "${file:column}",
+          "--engine",
+          "${setting:engine}",
+          "--viewer",
+          "${setting:pdfViewer}"
         ],
         "in": "background",
         "when": { "extensions": ["tex"], "platforms": ["linux"] }
@@ -169,7 +173,33 @@
           "${plugin:dir}/scripts/latex.ts",
           "open-pdf",
           "--project",
-          "${project:root}"
+          "${project:root}",
+          "--current",
+          "${file:path}",
+          "--engine",
+          "${setting:engine}",
+          "--viewer",
+          "${setting:pdfViewer}"
+        ],
+        "in": "background",
+        "when": { "extensions": ["tex"] }
+      },
+      {
+        "id": "init-config",
+        "title": "%command.initConfig%",
+        "shell": false,
+        "command": "${setting:bunPath}",
+        "args": [
+          "${plugin:dir}/scripts/latex.ts",
+          "init-config",
+          "--project",
+          "${project:root}",
+          "--current",
+          "${file:path}",
+          "--engine",
+          "${setting:engine}",
+          "--viewer",
+          "${setting:pdfViewer}"
         ],
         "in": "background",
         "when": { "extensions": ["tex"] }
