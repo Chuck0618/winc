@@ -21,6 +21,8 @@
 
 ## 安装插件
 
+> **关于 Winc 版本与整行高亮**：用官网原版 Winc 也能正常使用本插件（反向跳转自动回退 `--goto` 定位光标，且没有“慢一拍”问题）；要获得反向跳转后**整行选中高亮**，需安装带 `winc --highlight` 的自定义 Winc 二进制（可放到 `/usr/local/bin/winc`，不要覆盖受 pacman 管理的 `/usr/bin/winc`），并用 `winc --help | grep -- --highlight` 验证、**重启 Winc**。完整二进制获取与源码编译步骤见 [README.md「安装」章节](README.md#安装)。
+
 ### 1. 复制插件到 Winc 插件目录
 
 ```bash
@@ -38,7 +40,7 @@ winc plugin check ~/.config/winc/plugins/chuck.winc-latex
 
 ### 3. 在 Winc 里启用
 
-打开 Winc → **Settings → Plugins**，找到 `chuck.winc-latex`，勾选启用。
+打开 Winc → **Settings → Plugins**，找到 `chuck.winc-latex`，勾选启用。若同时存在官方 `winc.latex` 插件，建议禁用 `winc.latex` 以避免工具栏/菜单重复。
 
 首次运行插件命令时，Winc 会弹出 `process` 权限请求，请允许；插件需要启动 `latexmk`、阅读器和反向跳转桥。
 
@@ -107,11 +109,11 @@ my-paper/
 
 - 需要 Linux + Evince + Python 3（标准库即可，**无需 `python3-gi`**）+ `gdbus` / `dbus-monitor`。
 - 编译成功后，插件会启动 Evince 打开 PDF，同时按需启动反向跳转桥。
-- **反向跳转**：在 Evince 中按住 **Ctrl** 并用鼠标左键点击 PDF 正文，Winc 会自动跳转到对应源码位置。
+- **反向跳转**：在 Evince 中按住 **Ctrl** 并用鼠标左键点击 PDF 正文，Winc 会立即跳转到对应源码位置；支持 `--highlight` 的自定义 Winc 会同时**选中并高亮整行**，官方原版 Winc 自动回退为光标定位。
 
 ![Evince 反向跳转流程](screenshots/latex-evince-flow.gif)
 
-> 如果点击后没有反应，检查 Evince 桥是否运行：在 Winc 命令面板运行 **LaTeX：启用 Evince 反向搜索**。
+> 如果点击后没有反应，检查 Evince 桥是否运行：在 Winc 命令面板运行 **LaTeX：启用 Evince 反向跳转**。
 >
 > 当 `viewer` 为 `evince` 时，插件会在打开 PDF 前自动启动反向跳转桥。
 
@@ -221,24 +223,20 @@ my-paper/
 ### 4. Evince 反向跳转没反应
 
 1. 确认 `.winc/latex.json` 中 `"viewer": "evince"`。
-2. 在 Winc 命令面板运行 **LaTeX：启用 Evince 反向搜索**。
-3. 在终端检查桥是否运行：
+2. 在 Winc 命令面板运行 **LaTeX：启用 Evince 反向跳转**。
+3. 在终端检查桥是否运行（进程名是 `evince_bridge.py`，本桥只用 Python 标准库，**不需要 `python3-gi`**）：
 
    ```bash
-   pgrep -af evince_backsearch
+   pgrep -af evince_bridge.py
    ```
 
-4. 检查日志：
+4. 检查日志是否有 `[jump]` 记录与报错：
 
    ```bash
-   tail -f ~/.local/state/winc/evince-backsearch.log
+   tail -n 30 ~/.local/state/winc/evince-backsearch.log
    ```
 
-5. 确认 Python GI 可用：
-
-   ```bash
-   python3 -c "import gi; gi.require_version('Gio','2.0')"
-   ```
+5. 如果日志里有 `[jump]` 但没高亮整行：先运行 `winc --help | grep -- --highlight` 确认当前二进制是否支持 `--highlight`；不支持则属正常回退（仅跳光标）。若刚替换了二进制，请关闭并重开 Winc 窗口以释放旧进程持有的 `winc-app.sock`。KDE Wayland 下若窗口没切到前台，可安装 `kdotool` 辅助聚焦。
 
 ### 5. 插件提示 "Bun 未找到"
 

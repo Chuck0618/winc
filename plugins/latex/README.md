@@ -72,6 +72,13 @@ Evince mode starts the bridge automatically before opening the PDF, so no deskto
 
 With `-file-line-error`, output such as `./main.tex:12: Undefined control sequence.` becomes an editor diagnostic or a terminal link.
 
+
+## Reverse-Search Highlight and Winc Version
+
+- Requires Winc `>=0.3.978` with `process` permission only. If the official `winc.latex` plugin is also installed, enable only this plugin in Settings to avoid duplicate menus.
+- Reverse search calls `winc --highlight` to select and highlight the whole target line, falling back to `winc --goto` (caret jump only) on official Winc builds without `--highlight`. Forward search (`F8`) and Build/Watch behave identically on both binaries.
+- Official Winc 0.4.0 does not ship `--highlight` yet. For whole-line highlight, install the custom binary with `--highlight` (recommended at `/usr/local/bin/winc` rather than overwriting package-managed `/usr/bin/winc`) and **restart Winc** so it owns `winc-app.sock`. Verify with `winc --help | grep -- --highlight`.
+
 ## Security and limitations
 
 - Because `bunPath` accepts an absolute path, the plugin requires general `process` permission. The helper starts `latexmk`, `winc`, Evince, and the Python bridge as configured; Winc's approval of Bun cannot constrain its child processes.

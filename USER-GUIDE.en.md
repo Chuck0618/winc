@@ -21,6 +21,8 @@ This guide is for end users. It assumes Winc, Bun, `latexmk`, and a TeX distribu
 
 ## Install the Plugin
 
+> **Winc version and whole-line highlight**: the official Winc release works fully for building and jumping (reverse search falls back to `--goto` with no lag). For **whole-line selection highlight** on reverse search, install a custom Winc binary with `winc --highlight` (recommended at `/usr/local/bin/winc` rather than overwriting package-managed `/usr/bin/winc`), verify with `winc --help | grep -- --highlight`, and **restart Winc**. Full binary and source-build steps: [README.en.md — Installation](README.en.md#installation).
+
 ### 1. Copy the plugin into Winc's plugin directory
 
 ```bash
@@ -38,7 +40,7 @@ You should see `0 errors, 0 warnings`.
 
 ### 3. Enable it in Winc
 
-Open Winc → **Settings → Plugins**, find `chuck.winc-latex`, and enable it.
+Open Winc → **Settings → Plugins**, find `chuck.winc-latex`, and enable it. If the official `winc.latex` plugin is also present, disable `winc.latex` to avoid duplicate toolbar buttons and menus.
 
 The first time you run a plugin command, Winc will ask for the `process` permission. Please approve it; the plugin needs this to start `latexmk`, the viewer, and the reverse-search bridge.
 
@@ -107,7 +109,7 @@ or
 
 - Requires Linux + Evince + Python 3 (stdlib only, **no `python3-gi` needed**) + `gdbus` / `dbus-monitor`.
 - On success, the plugin starts Evince to open the PDF and starts the reverse-search bridge on demand.
-- **Reverse search**: Hold **Ctrl** and left-click text in Evince; Winc jumps to the corresponding source line.
+- **Reverse search**: Hold **Ctrl** and left-click text in Evince; Winc immediately jumps to the corresponding source line and selects/highlights the whole line on custom Winc builds with `--highlight` (official Winc falls back to caret jump).
 
 ![Evince reverse-search flow](screenshots/latex-evince-flow.gif)
 
@@ -222,23 +224,19 @@ Example `.winc/latex.json`:
 
 1. Confirm `"viewer": "evince"` in `.winc/latex.json`.
 2. Run **LaTeX: Enable Evince Reverse Search** from the command palette.
-3. Check whether the bridge is running:
+3. Check whether the bridge is running (script name is `evince_bridge.py`; it uses Python stdlib only and **does not require `python3-gi`**):
 
    ```bash
-   pgrep -af evince_backsearch
+   pgrep -af evince_bridge.py
    ```
 
-4. Check the log:
+4. Check the log for `[jump]` entries and errors:
 
    ```bash
-   tail -f ~/.local/state/winc/evince-backsearch.log
+   tail -n 30 ~/.local/state/winc/evince-backsearch.log
    ```
 
-5. Verify Python GI is available:
-
-   ```bash
-   python3 -c "import gi; gi.require_version('Gio','2.0')"
-   ```
+5. If `[jump]` appears in the log but the line is not highlighted: run `winc --help | grep -- --highlight`. If unsupported, the plugin is intentionally falling back to `--goto`. If you just replaced the binary, close and reopen Winc so the new binary owns `winc-app.sock`. On KDE Wayland, install `kdotool` if window raising needs extra help.
 
 ### 5. Plugin reports "Bun not found"
 

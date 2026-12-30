@@ -10,7 +10,7 @@ It extends the official `winc.latex` 1.1.1 plugin to version **1.6.1** and provi
 - One-command `latexmk` build, watch, and clean operations.
 - Per-project PDF reader selection:
   - `inline`: Winc's built-in split preview with SyncTeX forward/reverse navigation.
-  - `evince`: System Evince viewer with Ctrl+Click reverse search back to Winc.
+  - `evince`: System Evince viewer with Ctrl+Click reverse search back to Winc and whole-line highlight (when Winc supports `winc --highlight`; otherwise caret jump).
 - Plugin-managed, on-demand Evince reverse-search bridge — **no desktop autostart required**.
 - Simplified Chinese and English UI strings, comprehensive tests, and real-environment validation.
 
@@ -47,9 +47,8 @@ It extends the official `winc.latex` 1.1.1 plugin to version **1.6.1** and provi
 | **Build PDF** | Save all documents → run `latexmk` → open the PDF in the configured viewer on success. |
 | **Watch and Rebuild** | Run `latexmk -pvc -view=none` and open the PDF once it becomes valid and stable. |
 | **Clean Auxiliary Files** | Run `latexmk -c` while preserving the PDF. |
-| **Open/Jump to PDF** | Open or focus the PDF without compiling (`F9`). |
 | **Forward Search to Evince** | Jump from `.tex` cursor to Evince PDF (`F8`, Linux only). |
-| **Evince reverse search** | Auto-starts in evince mode; `Ctrl+click` in Evince jumps back to Winc. |
+| **Evince reverse search** | Auto-starts in evince mode; `Ctrl+click` in Evince jumps back to Winc immediately and highlights the whole line on Winc builds with `--highlight` (falls back to `--goto` caret jump otherwise). |
 | **Bilingual UI** | Simplified Chinese and English interface strings. |
 
 ## GUI Interface Reference
@@ -61,7 +60,6 @@ It extends the official `winc.latex` 1.1.1 plugin to version **1.6.1** and provi
 | Build PDF | `chuck.winc-latex.build-pdf` | Build and open PDF | — |
 | Watch and Rebuild | `chuck.winc-latex.watch` | Watch and rebuild | — |
 | Forward Search to Evince | `chuck.winc-latex.forward-search` | Source → Evince PDF (Linux) | `F8` |
-| Open/Jump to PDF | `chuck.winc-latex.open-pdf` | Open/focus PDF without building | `F9` |
 
 ### 2. Context Menus (file / tab / editor)
 
@@ -74,7 +72,7 @@ It extends the official `winc.latex` 1.1.1 plugin to version **1.6.1** and provi
 All commands are searchable from the palette, including:
 - Build PDF / Watch and Rebuild / Clean Auxiliary Files
 - Enable Evince Reverse Search / Disable Evince Reverse Search
-- Forward Search to Evince / Open/Jump to PDF
+- Forward Search to Evince
 - Initialize Project Config (.winc/latex.json)
 
 ### 4. Plugin Settings Page (Settings → Plugins → chuck.winc-latex)
@@ -108,8 +106,9 @@ All commands are searchable from the palette, including:
 |------------|--------|--------|-------|
 | `pdftoppm`, `pdfinfo` (poppler-utils) | Yes | No | Winc uses these on Linux to render the built-in preview. |
 | Evince | No | Yes | External PDF viewer. |
-| Python 3 (stdlib only, **no `python3-gi` needed**) | No | Yes | Listens to Evince `SyncSource` and runs `winc --goto`. |
+| Python 3 (stdlib only, **no `python3-gi` needed**) | No | Yes | Listens to Evince `SyncSource` and runs `winc --highlight` first (fallback `winc --goto`). |
 | `gdbus`, `dbus-monitor` (GLib/dbus tools) | No | Yes | Forward search calls `SyncView`; reverse bridge monitors D-Bus signals. |
+| `kdotool` (KDE Plasma only) | No | Recommended | Helps raise the matching Winc window on KDE Wayland after reverse search. |
 
 ### Quick Check
 
@@ -137,6 +136,46 @@ which dbus-monitor
 ---
 
 ## Installation
+
+### 0. Prepare Winc: Official build works; `--highlight` custom build enables whole-line selection
+
+The plugin manifest requires Winc `>=0.3.978` and is declarative (it requests **only `process` permission**). The Winc binary determines reverse-search behavior:
+
+| Winc build | Build / 3 toolbar buttons / forward search `F8` | Immediate reverse jump | Whole-line selection highlight |
+|------------|-----------------------------------------------|------------------------|-------------------------------|
+| Official Winc (website / GitHub Releases) | ✅ | ✅ (falls back to `winc --goto`) | ❌ (caret jump only) |
+| Custom Winc with `--highlight` | ✅ | ✅ | ✅ |
+
+The bridge probes automatically: it tries `winc --highlight` first and falls back to `winc --goto` on Winc builds without it, with **no plugin setting to toggle**. If official Winc later adds `--highlight` natively, switching back to official Winc enables whole-line highlight automatically.
+
+To get whole-line highlight on a new Linux x86_64 machine, use either option below:
+
+1. **Copy the prebuilt binary (fastest)**: requires glibc ≥ 2.44 on the target machine (check with `ldd --version | head -1`; the binary links only against `libc/libm/libgcc_s`). It lives at `/home/fx0618/GitDir/Winc/target/release/winc` on the maintainer's primary machine, and the patch is `feat-highlight-cli.patch` in the `winc-highlight` archive repository.
+   - Install official Winc normally first (for icons and `.desktop` launchers), then install the custom binary to **`/usr/local/bin/winc`**:
+     ```bash
+     # Copy from the primary machine (<IP> = real LAN IP; do not use an SSH alias pointing to 127.0.0.1)
+     scp fx0618@<PRIMARY_IP>:/home/fx0618/GitDir/Winc/target/release/winc /tmp/winc
+     sudo install -m 755 /tmp/winc /usr/local/bin/winc
+     ```
+   - **Do not overwrite `/usr/bin/winc`**: on Arch/pacman systems `/usr/bin/winc` is owned by the `winc` package and gets replaced on `pacman -Syu`. `/usr/local/bin/winc` survives package upgrades and has higher `PATH` precedence.
+2. **Build from source on the new machine (any glibc)**: requires Rust (`cargo`/`rustc` ≥ 1.91).
+   ```bash
+   git clone https://github.com/DEEIX-AI/Winc.git
+   cd Winc
+   git checkout 74505b3            # verified patch base commit
+   git apply /path/to/feat-highlight-cli.patch
+   cargo build --release -j "$(nproc)"
+   sudo install -m 755 target/release/winc /usr/local/bin/winc
+   ```
+   You can also clone branch `feat/highlight-cli` (commit `ca7f4ca`) from the maintainer's local bare repository `/home/git/Winc` (referenced via SSH alias `Git` on that machine — use the primary machine's real IP/hostname instead of `127.0.0.1` from another machine).
+
+Verify after installation:
+```bash
+hash -r
+which winc                        # must resolve to your custom binary (typically /usr/local/bin/winc)
+winc --help | grep -- --highlight # confirms --highlight support
+```
+**Close and reopen all already-running Winc windows after replacing the binary**: an older Winc process still running in memory keeps the single-instance socket `winc-app.sock`, which makes forwarded requests fall back to plain jumps without highlight. Restarting hands the socket to the new binary.
 
 ### 1. Clone the repository
 
@@ -213,7 +252,7 @@ Recorded on `gmk` with Winc 0.3.1030 + plugin 1.6.1:
 ---
 
 
-> Note: declarative plugins have no "on project open" hook. This plugin creates `.winc/latex.json` automatically on first use of **Build PDF**, **Open/Jump to PDF**, or **Forward Search**. You can also run **LaTeX: Initialize Project Config (.winc/latex.json)** from the command palette to create it immediately.
+> Note: declarative plugins have no "on project open" hook. This plugin creates `.winc/latex.json` automatically on first use of **Build PDF** or **Forward Search**. You can also run **LaTeX: Initialize Project Config (.winc/latex.json)** from the command palette to create it immediately.
 
 ## Project Configuration `.winc/latex.json`
 
@@ -287,7 +326,7 @@ If the wrong root is chosen, edit `.winc/latex.json` directly and adjust `pdf`; 
 ### evince
 
 - On success, the plugin ensures the reverse-search bridge is running, then starts system Evince to open the PDF.
-- Hold **Ctrl + left-click** in Evince to jump back to the matching Winc source line.
+- Hold **Ctrl + left-click** in Evince to jump immediately back to the matching Winc source line (whole-line selection highlight when Winc supports `--highlight`, otherwise caret jump).
 - The bridge is singleton; repeated builds do not start additional instances.
 - Switch by changing `"viewer"` to `"evince"` in `.winc/latex.json`, or set the plugin `pdfViewer` default to `evince` (only affects new configs).
 
@@ -322,7 +361,8 @@ If `F8` conflicts with another shortcut, change it in Winc settings → **Keybin
 ### How the Bridge Works
 
 - Python script `plugins/latex/scripts/evince_bridge.py` (Python stdlib only, no `python3-gi`) listens to the Evince/Atril D-Bus `SyncSource` signal via `dbus-monitor`.
-- On signal, it runs `winc --goto file:line[:column]` to jump back to Winc.
+- Signal blocks are flushed immediately on the blank-line separator emitted by `dbus-monitor`, so jumps never wait for the next signal.
+- On signal, it runs `winc --highlight file:line:col` to select and highlight the whole target line, falling back to `winc --goto` on Winc binaries without `--highlight`.
 - The bridge holds a file lock at `$XDG_RUNTIME_DIR/winc-latex-evince-bridge.lock` to ensure one listener per user session.
 - Metadata records PID, script realpath, and `/proc` start time; the `Disable` command only kills processes that pass identity verification.
 - Logs default to `~/.local/state/winc/evince-backsearch.log`.
@@ -424,7 +464,7 @@ This repository previously shipped standalone bridge scripts such as `bin/winc-e
 
 This repository is maintained against two remotes:
 
-- Original Git service: `Git:/home/git/winc`
+- Local Git bare repository (`origin`): `Git:/home/git/winc-latex-plugin` (local working copy `/home/fx0618/GitDir/winc-latex-plugin`)
 - GitHub: [https://github.com/Chuck0618/winc.git](https://github.com/Chuck0618/winc)
 
 Feature commits and documentation updates are pushed to both remotes.

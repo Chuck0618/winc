@@ -114,7 +114,7 @@
 复制到项目根：
 
 ```bash
-mkdir -p .winc && cp ~/GitDir/winc/run.json.example .winc/run.json
+mkdir -p .winc && cp run.json.example .winc/run.json
 ```
 
 字段（源码 `run.rs` 的 `RunConfig`，约 23–34 行；文件位置 `.winc/run.json`）：

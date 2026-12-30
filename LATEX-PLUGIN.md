@@ -1,6 +1,6 @@
 # Winc LaTeX 插件：实现原理与项目配置
 
-本仓库的 [`plugins/latex/`](plugins/latex/) 是基于官方 `winc.latex` 1.1.1 修改的项目配置版插件，当前版本为 **1.8.0**，插件标识为 **`chuck.winc-latex`**，以避免与官方 `winc.latex` 冲突。官方基础源码来自 [DEEIX-AI/winc-plugins](https://github.com/DEEIX-AI/winc-plugins) 的 `plugins/latex/`。
+本仓库的 [`plugins/latex/`](plugins/latex/) 是基于官方 `winc.latex` 1.1.1 修改的项目配置版插件，当前版本为 **1.8.1**，插件标识为 **`chuck.winc-latex`**，以避免与官方 `winc.latex` 冲突。官方基础源码来自 [DEEIX-AI/winc-plugins](https://github.com/DEEIX-AI/winc-plugins) 的 `plugins/latex/`。
 
 ## 一句话原理
 
@@ -92,7 +92,7 @@ Winc 的三个编译命令 ID 保持 `build-pdf`、`watch`、`clean`，所以原
 
 ## 与 Evince 反向追踪配合
 
-可以配合。默认 `args` 中的 `-synctex=1` 会在项目 PDF 旁生成 `.synctex.gz`。当 `viewer` 为 `evince` 时，插件在打开 PDF 前自动启动随插件发布的 `evince_bridge.py`，无需桌面自启。Evince Ctrl+点击广播 `org.gnome.evince.Window.SyncSource`，桥执行 `winc --goto 文件:行`，跳回 Winc 源码。
+可以配合。默认 `args` 中的 `-synctex=1` 会在项目 PDF 旁生成 `.synctex.gz`。当 `viewer` 为 `evince` 时，插件在打开 PDF 前自动启动随插件发布的 `evince_bridge.py`，无需桌面自启。Evince Ctrl+点击广播 `org.gnome.evince.Window.SyncSource`，桥解析信号块后立即执行 `winc --highlight 文件:行:列`（在支持 `--highlight` 的自定义 Winc 上选中并高亮整行），不支持时自动回退 `winc --goto 文件:行[:列]`。
 
 当 `viewer` 为 `evince` 时，插件在打开 PDF 前自动启动反向跳转桥，无需手动开启；显式启停命令仅在需要手动干预时使用。
 
@@ -102,9 +102,9 @@ Evince 与后台桥都以 `detached: true` 的独立进程组运行，终端停�
 
 2026-12-25 在 `gmk` 以 **Evince 48.6 + Winc 0.3.978 + 插件 1.7.1** 验证：Evince 模式由插件自动启动唯一后台桥，真实 Ctrl+点击跳到 `main.tex:8`；重复 Build 不增加桥，已有配置 SHA-256 不变。启停使用同一真实 CLI 入口验证；命令在清单中的注册由 Bun 测试和 Winc 原生检查覆盖，未把无窗口管理器环境中的命令面板自动化点击列为独立验证范围。截图见 [`screenshots/gmk-evince-reverse-search.png`](screenshots/gmk-evince-reverse-search.png) 与 [`screenshots/gmk-evince-viewer-config.png`](screenshots/gmk-evince-viewer-config.png)。
 
-2026-12-30 在 `gmk` 以 **插件 1.8.0 + 支持 `--highlight` 的自定义 Winc 0.4.0** 验证：在隔离的虚拟 KWin 会话中启动 `evince_bridge.py` 并通过会话总线发送真实 `org.gnome.evince.Window.SyncSource` D-Bus 信号，第 11 行与第 27 行信号各自立即触发 `winc --highlight`，高亮带经像素差分与 OCR 核验精确落在对应整行；对不支持 `--highlight` 的官方 Winc 0.4.0 运行实例，`winc --highlight` 通过单实例协议自动回退为普通跳转。同时修复了 `dbus-monitor` 输出解析忽略空行分隔符导致每次跳转延迟到下一次信号才执行的问题。
+2026-12-30 在 `gmk` 以 **插件 1.8.0 + 支持 `--highlight` 的自定义 Winc 0.4.0** 验证：在隔离的虚拟 KWin 会话中启动 `evince_bridge.py` 并通过会话总线发送真实 `org.gnome.evince.Window.SyncSource` D-Bus 信号，第 11 行与第 27 行信号各自立即触发 `winc --highlight`，高亮带经像素差分与 OCR 核验精确落在对应整行；对不支持 `--highlight` 的官方 Winc 0.4.0 运行实例，`winc --highlight` 通过单实例协议自动回退为普通跳转。同时修复了 `dbus-monitor` 输出解析忽略空行分隔符导致每次跳转延迟到下一次信号才执行的问题。随后在 gmk **真实桌面会话**中完成 8/8 组端到端测试（真实主 Winc + 真实 Evince + 真实安装插件）：直接 CLI 转发 `--highlight`、插件 `build` 编译并拉起 Evince 与桥、`SyncView` 正向搜索蓝框高亮、真实线格式 `SyncSource (s,(ii),u)` 反向信号即时高亮（日志延迟 `0.008s`）、快速连点后点胜出、桥单实例复用与停止、无副作用不变量全部通过。
 
-插件清单要求 Winc `>=0.3.978`；低于此版本的 Winc 无法加载 1.8.0 插件清单。`evince_bridge.py` 反向桥优先调用 `winc --highlight`（失败回退 `winc --goto`），可独立于 Winc GUI 通过 CLI 验证。
+插件清单要求 Winc `>=0.3.978`；低于此版本的 Winc 无法加载 1.8.1 插件清单。`evince_bridge.py` 反向桥优先调用 `winc --highlight`（失败回退 `winc --goto`），可独立于 Winc GUI 通过 CLI 验证。
 
 ## 与其他 LaTeX 路径的关系
 

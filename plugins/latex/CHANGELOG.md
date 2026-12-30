@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.1
+
+- Documentation release: add complete installation guide covering official Winc versus `--highlight` custom Winc (pacman-safe `/usr/local/bin/winc`, source build on any glibc, restarting Winc to hand over `winc-app.sock`), clarify whole-line highlight and fallback in both Chinese and English READMEs, user guides, and bundled plugin READMEs, and fix stale permission, `Open/Jump to PDF` (`F9`), Python-GI troubleshooting, and command-name notes. Plugin code and behavior are unchanged from 1.8.0.
+
 ## 1.8.0
 
 - Reverse search now calls `winc --highlight` when available to jump to and select (highlight) the target line, falling back to `winc --goto` on Winc versions without `--highlight`.

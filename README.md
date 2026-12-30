@@ -127,8 +127,9 @@
 |------|-------------|-------------|------|
 | `pdftoppm`、`pdfinfo`（poppler-utils） | 需要 | 不需要 | Winc 内置预览在 Linux 上渲染 PDF。 |
 | Evince | 不需要 | 需要 | 外部 PDF 阅读器。 |
-| Python 3（标准库即可，**无需 `python3-gi`**） | 不需要 | 需要 | 监听 Evince `SyncSource` 并执行 `winc --goto`。 |
+| Python 3（标准库即可，**无需 `python3-gi`**） | 不需要 | 需要 | 监听 Evince `SyncSource` 并优先执行 `winc --highlight`（不支持时回退 `winc --goto`）。 |
 | `gdbus`、`dbus-monitor`（GLib/dbus 工具） | 不需要 | 需要 | 正向搜索调用 Evince `SyncView`，反向监听 D-Bus 信号。 |
+| `kdotool`（仅 KDE Plasma） | 不需要 | 推荐 | 反向跳转后在 Wayland 上辅助匹配并聚焦对应 Winc 窗口。 |
 
 ### 快速检查
 
@@ -156,6 +157,46 @@ which dbus-monitor
 ---
 
 ## 安装
+
+### 0. 准备 Winc：官网版即可运行，整行高亮需 `--highlight` 自定义版
+
+插件清单要求 Winc `>=0.3.978`，本身是声明式插件（**只申请 `process` 权限**）。Winc 二进制决定反向跳转的表现：
+
+| Winc 来源 | 编译 / 3 个工具栏按钮 / 正向搜索 `F8` | 反向跳转即点即跳 | 反向跳后选中高亮整行 |
+|-------------|-------------------------------------|----------------|---------------------|
+| 官网原版 Winc（官网 / GitHub Releases） | ✅ | ✅（自动回退 `winc --goto`） | ❌（仅光标跳到该行） |
+| 带 `--highlight` 的自定义 Winc | ✅ | ✅ | ✅ |
+
+插件自动探测：优先执行 `winc --highlight`，不支持该参数的 Winc 自动回退 `winc --goto`，**不需要在插件设置里手动开关**。将来官方 Winc 原生支持 `--highlight` 后，装回官方版即可自动获得整行高亮。
+
+如果新机器需要整行高亮，按下面两种方式之一准备自定义 Winc（Linux x86_64）：
+
+1. **直接复用编译好的二进制（最快）**：要求新机器 glibc ≥ 2.44（用 `ldd --version | head -1` 检查；该二进制只依赖 `libc/libm/libgcc_s`）。自定义二进制在维护者主力机的 `/home/fx0618/GitDir/Winc/target/release/winc`，补丁文件在归档仓库 `winc-highlight` 的 `feat-highlight-cli.patch`。
+   - 先正常安装官网 Winc（提供菜单图标与 `.desktop` 启动器），再把自定义二进制安装到 **`/usr/local/bin/winc`**：
+     ```bash
+     # 从主力机拷贝（<主力机IP> 换成实际局域网 IP；不要用指向 127.0.0.1 的 SSH 别名）
+     scp fx0618@<主力机IP>:/home/fx0618/GitDir/Winc/target/release/winc /tmp/winc
+     sudo install -m 755 /tmp/winc /usr/local/bin/winc
+     ```
+   - **不要直接覆盖 `/usr/bin/winc`**：Arch/pacman 系统中 `/usr/bin/winc` 归 `winc` 软件包所有，`pacman -Syu` 升级会把它换回官方版；`/usr/local/bin/winc` 不被包管理器覆盖且 PATH 优先级更高。
+2. **在新机器从源码编译（不挑 glibc）**：需要 Rust 工具链（`cargo`/`rustc` ≥ 1.91）。
+   ```bash
+   git clone https://github.com/DEEIX-AI/Winc.git
+   cd Winc
+   git checkout 74505b3            # 已测试的补丁基线
+   git apply /path/to/feat-highlight-cli.patch
+   cargo build --release -j "$(nproc)"
+   sudo install -m 755 target/release/winc /usr/local/bin/winc
+   ```
+   也可从主力机的本机裸仓库克隆现成分支（`Git:/home/git/Winc`，分支 `feat/highlight-cli`，提交 `ca7f4ca`；注意 `Git` 这个 SSH 别名在主力机上指向 `127.0.0.1`，在其它机器上需换成主力机真实 IP/主机名后再访问 `/home/git/Winc`）。
+
+无论哪种方式，安装后执行验证：
+```bash
+hash -r
+which winc                        # 确认优先命中自定义二进制所在路径（通常为 /usr/local/bin/winc）
+winc --help | grep -- --highlight # 有输出即支持 --highlight
+```
+**安装后务必关闭并重新打开所有已打开的 Winc 窗口**：旧版 Winc 进程在内存中仍持有单实例套接字 `winc-app.sock` 时，新 CLI 会自动回退成普通跳转（只跳行不高亮）；重启后由新二进制接管即可。
 
 ### 1. 获取本仓库
 
@@ -205,8 +246,8 @@ winc plugin check ~/.config/winc/plugins/chuck.winc-latex
 
 ### 5. 启用插件
 
-打开 Winc → **Settings → Plugins**，确认 `chuck.winc-latex` 已启用。
-首次启用插件时，Winc 会请求 `process`、`commands`、`file` 权限，请点击同意；分别用于启动 `latexmk`/`evince`、选区高亮和读取当前编辑器内容。
+打开 Winc → **Settings → Plugins**，确认 `chuck.winc-latex` 已启用（若同时安装了官方 `winc.latex` 插件，建议禁用 `winc.latex`，避免工具栏和菜单出现两套按钮）。
+首次运行插件命令时，Winc 会请求 **`process`** 权限，请点击同意；它只用于启动 `latexmk`、Bun 辅助程序、Evince 和 Python 反向跳转桥。选区高亮由 `winc --highlight` 在编辑器内部完成，不需要模拟键盘或额外 `commands`/`file` 权限。
 
 ---
 
@@ -308,7 +349,7 @@ winc plugin check ~/.config/winc/plugins/chuck.winc-latex
 ### evince
 
 - 编译成功后，插件先确保反向跳转桥运行，再启动系统 Evince 打开 PDF。
-- 在 Evince 中按住 **Ctrl + 左键** 点击正文，即可跳回 Winc 源码对应行。
+- 在 Evince 中按住 **Ctrl + 左键** 点击正文，即可立即跳回 Winc 源码对应行（Winc 支持 `--highlight` 时整行高亮选中，否则回退为光标定位）。
 - 桥是单实例的，重复编译不会重复启动。
 - 切换方法：把 `.winc/latex.json` 中的 `"viewer"` 改成 `"evince"`，或在插件设置里把 `pdfViewer` 默认值设为 `evince`（仅影响新配置）。
 
@@ -320,8 +361,8 @@ winc plugin check ~/.config/winc/plugins/chuck.winc-latex
 
 | 命令 | 作用 |
 |------|------|
-| **LaTeX: Enable Evince Reverse Search** | 手动启动或复用单实例桥。 |
-| **LaTeX: Disable Evince Reverse Search** | 核验 PID、脚本真实路径和进程启动时间后，安全停止桥。 |
+| **LaTeX：启用 Evince 反向跳转** | 手动启动或复用单实例桥。 |
+| **LaTeX：停用 Evince 反向跳转** | 核验 PID、脚本真实路径和进程启动时间后，安全停止桥。 |
 
 > 说明：当 `viewer` 为 `evince` 时，插件在打开 PDF 前**自动**启动反向跳转桥，不需要手动开启；显式启停命令仅在需要手动干预时使用。
 
@@ -342,8 +383,9 @@ winc plugin check ~/.config/winc/plugins/chuck.winc-latex
 
 ### 桥的运行机制
 
-- Shell 脚本 `plugins/latex/scripts/evince_bridge.py`（基于 `dbus-monitor`）监听 Evince/Atril 的 D-Bus `SyncSource` 信号。
-- 收到信号后执行 `winc --goto 文件:行[:列]`，跳回 Winc。
+- Python 脚本 `plugins/latex/scripts/evince_bridge.py`（标准库实现，基于 `dbus-monitor`）监听 Evince/Atril 的 D-Bus `SyncSource` 信号；遇到消息分隔空行立即结算当前信号块，**不会积压到下一条信号才执行**。
+- 收到信号后优先执行 `winc --highlight 文件:行[:列]`（选中并高亮整行），二进制不支持 `--highlight` 时自动回退 `winc --goto`；旧版运行实例不支持第 6 版 IPC 协议时 Winc 内部也会自动回退为普通跳转。
+- 桥内置去重间隔为 1 秒（仅针对相同文件相同行）；整行选区不含换行符，状态栏显示选中的字符数。
 - 桥持有 `$XDG_RUNTIME_DIR/winc-latex-evince-bridge.lock` 文件锁，保证同一用户会话只有一个监听器。
 - 元数据记录 PID、脚本 realpath 和 `/proc` 启动时间，`Disable` 命令只杀身份核验通过的进程。
 - 日志默认写入 `~/.local/state/winc/evince-backsearch.log`。
@@ -379,14 +421,14 @@ mkdir -p .winc && cp /path/to/winc/run.json.example .winc/run.json
 ## 目录说明
 
 ```
-winc/
+winc-latex-plugin/
 ├── README.md                 # 本文件（中文主 README）
 ├── README.en.md              # 英文 README
 ├── USER-GUIDE.md             # 中文使用指南
 ├── USER-GUIDE.en.md          # 英文使用指南
 ├── LATEX.md                  # Winc 原生 LaTeX 机制详解
 ├── LATEX-PLUGIN.md           # 本项目配置版插件的实现原理
-├── plugins/latex/            # 插件 1.6.1 完整源码
+├── plugins/latex/            # 插件 1.8.1 完整源码
 │   ├── plugin.json           # 声明式清单
 │   ├── scripts/              # Bun/TypeScript 辅助程序
 │   ├── scripts/evince_bridge.py      # Evince 反向跳转桥（Python 标准库，无需 python3-gi）
@@ -394,7 +436,7 @@ winc/
 │   ├── README.md             # 插件英文说明
 │   ├── README.zh-CN.md       # 插件中文说明
 │   └── CHANGELOG.md          # 版本历史
-├── tests/                    # Bun 测试（50 项）
+├── tests/                    # Bun 测试套件
 ├── screenshots/              # 验证截图与上手动画
 ├── run.json.example          # Winc 运行配置模板
 └── config.json.example       # Winc 设置示例
@@ -445,7 +487,7 @@ bun test
 
 本仓库同时维护两个远端：
 
-- 原 Git 服务：`Git:/home/git/winc`
+- 本机 Git 裸仓库（`origin`）：`Git:/home/git/winc-latex-plugin`（本地工作目录 `/home/fx0618/GitDir/winc-latex-plugin`）
 - GitHub：[https://github.com/Chuck0618/winc.git](https://github.com/Chuck0618/winc)
 
 功能提交与文档更新会同步推送到这两个远端。
