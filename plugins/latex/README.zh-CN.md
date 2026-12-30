@@ -70,7 +70,7 @@ Bun 辅助程序按需启动 `latexmk`、`winc`、Evince 和随插件发布的 P
 | 命令面板（`Ctrl+Shift+P`） | 上方所有命令 |
 | 插件设置页 | `engine`（默认引擎）、`pdfViewer`（默认阅读器）、`bunPath`（Bun 路径） |
 
-> 当 `viewer` 为 `evince` 时，打开 PDF 前会自动启用反向跳转桥，不需要桌面自启。桥持续运行到执行停用命令或退出登录；重复编译不会重复启动。inline 模式不会启动桥。启停命令不依赖当前 TeX 文件，可随时使用。
+> 当 `viewer` 为 `evince` 时，打开 PDF 前会自动启用反向跳转桥，不需要桌面自启。桥持续运行到执行停用命令或退出登录；重复编译不会重复启动。inline 模式不会启动桥。启停命令不依赖当前 TeX 文件，可随时使用。`Ctrl+点击` 反向搜索时，桥优先调用 `winc --highlight` 选中并高亮目标整行（不支持 `--highlight` 的 Winc 自动回退为 `winc --goto` 光标跳转）。
 
 编译使用 `-file-line-error` 时，形如 `./main.tex:12: Undefined control sequence.` 的输出会成为编辑器诊断或终端链接。
 

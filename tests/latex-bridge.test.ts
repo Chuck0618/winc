@@ -231,6 +231,56 @@ test("missing Winc causes bridge to fail to start", async () => {
   })
 })
 
+test("python bridge flushes SyncSource blocks on blank lines and falls back to --goto", async () => {
+  await withTempDir(async (root) => {
+    const fakeWinc = join(root, "fake winc")
+    const record = join(root, "calls.log")
+    await writeFile(
+      fakeWinc,
+      `#!/bin/sh\n{ printf '%s\\n' "$#"; printf '%s\\n' "$@"; } >> "${record}"\n[ "$1" = "--highlight" ] && exit 1\nexit 0\n`,
+    )
+    await chmod(fakeWinc, 0o755)
+
+    const script = `
+import importlib.util, time, sys
+spec = importlib.util.spec_from_file_location("eb", sys.argv[1])
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+
+b = m.SignalBuffer()
+s1 = 'signal time=1 path=/w; interface=org.gnome.evince.Window; member=SyncSource\\n   string "file:///tmp/a.tex"\\n   int32 11\\n   int32 1\\n\\n'
+s2 = 'signal time=2 path=/w; interface=org.gnome.evince.Window; member=SyncSource\\n   string "file:///tmp/a.tex"\\n   int32 27\\n   int32 1\\n\\n'
+one = b.feed(s1)
+two = b.feed(s2)
+assert len(one) == 1 and len(two) == 1, (one, two)
+assert m.parse_signal_block(one[0]) == ("file:///tmp/a.tex", 11, 1)
+assert m.parse_signal_block(two[0]) == ("file:///tmp/a.tex", 27, 1)
+
+# Multiple blocks arriving in a single read must all flush immediately on blank lines.
+b2 = m.SignalBuffer()
+both = b2.feed(s1 + s2)
+assert len(both) == 2, both
+
+m.find_winc = lambda: sys.argv[2]
+m.log = lambda msg: None
+m.run_goto("/tmp/a b.tex", 12, 3)
+time.sleep(0.4)
+`
+    const proc = Bun.spawnSync(["python3", "-c", script, pluginBridge, fakeWinc])
+    expect(proc.stderr.toString()).toBe("")
+    expect(proc.exitCode).toBe(0)
+    const calls = (await readFile(record, "utf8")).trim().split("\n")
+    expect(calls).toEqual([
+      "2",
+      "--highlight",
+      "/tmp/a b.tex:12:3",
+      "2",
+      "--goto",
+      "/tmp/a b.tex:12:3",
+    ])
+  })
+})
+
 test("CLI evince start and stop need no project or engine arguments", async () => {
   await withBridgeOptions(async (options) => {
     const cli = resolve(import.meta.dir, "../plugins/latex/scripts/latex.ts")

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.0
+
+- Reverse search now calls `winc --highlight` when available to jump to and select (highlight) the target line, falling back to `winc --goto` on Winc versions without `--highlight`.
+- Fix reverse-search bridge delaying each SyncSource jump until the next D-Bus signal arrives: completed signal blocks are now flushed immediately on the blank-line separator emitted by `dbus-monitor`.
+- Remove fallback activation of unrelated Winc windows when window title matching fails.
+
 ## 1.7.1
 
 - Revert back to declarative plugin host (Winc `>=0.3.978`) because Winc 0.4.0 `main` processes do not auto-start on document open without user interaction.

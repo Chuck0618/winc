@@ -9,7 +9,7 @@
 - 一条命令完成 `latexmk` 编译、监视重编、清理辅助文件。
 - 每个项目独立选择 PDF 阅读方式：
   - `inline`：Winc 内置分栏预览，源码 ↔ PDF 双向 SyncTeX 跟随/点击跳转。
-  - `evince`：系统 Evince 阅读器，Ctrl+点击反向跳回 Winc 源码并定位光标到该行。
+  - `evince`：系统 Evince 阅读器，Ctrl+点击反向跳回 Winc 源码并高亮整行（支持 `winc --highlight` 时；否则回退为光标跳转）。
 - Evince 反向跳转桥由插件按需启动、单实例管理，**不再需要桌面自启脚本**。
 - 中英文界面、完整单元测试、真实环境验证。
 
@@ -46,9 +46,8 @@
 | **Build PDF** | 保存全部文档 → `latexmk` 编译 → 成功后按 `viewer` 打开 PDF。 |
 | **Watch and Rebuild** | `-pvc -view=none` 持续监听，PDF 就绪后自动在配置的阅读器中打开。 |
 | **Clean Auxiliary Files** | 执行 `latexmk -c`，保留 PDF。 |
-| **Open/Jump to PDF** | 不编译，直接打开或聚焦项目 PDF（`F9`）。 |
 | **Forward Search** | 从 `.tex` 光标位置跳转到 Evince PDF 对应位置（`F8`，仅 Linux）。 |
-| **Evince 反向跳转** | evince 模式下自动启动桥；Evince 中 `Ctrl+点击` PDF 跳回 Winc 源码并定位光标到该行。 |
+| **Evince 反向跳转** | evince 模式下自动启动桥；Evince 中 `Ctrl+点击` PDF 立即跳回 Winc 源码并高亮整行（支持 `winc --highlight` 的 Winc；不支持时回退为 `--goto` 光标跳转）。 |
 | **inline 阅读** | 使用 Winc 内置 PDF 预览，支持 SyncTeX 正向/反向跳转，无需 Evince。 |
 | **中英双语** | 插件界面文案提供简体中文与英文。 |
 
@@ -61,7 +60,6 @@
 | 编译 PDF | `chuck.winc-latex.build-pdf` | 保存 → `latexmk` 编译 → 打开 PDF | — |
 | 监视并重编 | `chuck.winc-latex.watch` | 持续监听重编并自动打开 PDF | — |
 | 正向搜索到 Evince | `chuck.winc-latex.forward-search` | 从源码光标跳转到 Evince PDF 对应处（仅 Linux） | `F8` |
-| 打开/跳转到 PDF | `chuck.winc-latex.open-pdf` | 不编译，打开或聚焦 PDF | `F9` |
 
 ### 2. 命令面板（`Ctrl+Shift+P`）
 
@@ -73,7 +71,6 @@
 | LaTeX：启用 Evince 反向跳转 | LaTeX: Enable Evince Reverse Search | `chuck.winc-latex.evince-start` | 手动启动反向跳转桥（evince 模式下通常自动启动） |
 | LaTeX：停用 Evince 反向跳转 | LaTeX: Disable Evince Reverse Search | `chuck.winc-latex.evince-stop` | 停止反向跳转桥 |
 | LaTeX：正向搜索到 Evince | LaTeX: Forward Search to Evince | `chuck.winc-latex.forward-search` | 源码 → PDF 跳转（Linux，`F8`） |
-| LaTeX：打开/跳转到 PDF | LaTeX: Open/Jump to PDF | `chuck.winc-latex.open-pdf` | 不编译打开/聚焦 PDF（`F9`） |
 | LaTeX：初始化项目配置 (.winc/latex.json) | LaTeX: Initialize Project Config | `chuck.winc-latex.init-config` | 立即生成 `.winc/latex.json`（不编译） |
 
 ### 3. 右键菜单（文件 / 标签 / 编辑器）
@@ -87,7 +84,6 @@
 | 快捷键 | 命令 | 生效条件 |
 |--------|------|----------|
 | `F8` | 正向搜索到 Evince | Linux + 当前 `.tex` 文件 |
-| `F9` | 打开/跳转到 PDF | 当前 `.tex` 文件 |
 
 快捷键冲突时可在 **Settings → Keybindings** 中搜索对应命令修改。
 

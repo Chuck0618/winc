@@ -1,6 +1,6 @@
 # Winc LaTeX 插件：实现原理与项目配置
 
-本仓库的 [`plugins/latex/`](plugins/latex/) 是基于官方 `winc.latex` 1.1.1 修改的项目配置版插件，当前版本为 **1.7.1**，插件标识为 **`chuck.winc-latex`**，以避免与官方 `winc.latex` 冲突。官方基础源码来自 [DEEIX-AI/winc-plugins](https://github.com/DEEIX-AI/winc-plugins) 的 `plugins/latex/`。
+本仓库的 [`plugins/latex/`](plugins/latex/) 是基于官方 `winc.latex` 1.1.1 修改的项目配置版插件，当前版本为 **1.8.0**，插件标识为 **`chuck.winc-latex`**，以避免与官方 `winc.latex` 冲突。官方基础源码来自 [DEEIX-AI/winc-plugins](https://github.com/DEEIX-AI/winc-plugins) 的 `plugins/latex/`。
 
 ## 一句话原理
 
@@ -102,7 +102,9 @@ Evince 与后台桥都以 `detached: true` 的独立进程组运行，终端停�
 
 2026-12-25 在 `gmk` 以 **Evince 48.6 + Winc 0.3.978 + 插件 1.7.1** 验证：Evince 模式由插件自动启动唯一后台桥，真实 Ctrl+点击跳到 `main.tex:8`；重复 Build 不增加桥，已有配置 SHA-256 不变。启停使用同一真实 CLI 入口验证；命令在清单中的注册由 Bun 测试和 Winc 原生检查覆盖，未把无窗口管理器环境中的命令面板自动化点击列为独立验证范围。截图见 [`screenshots/gmk-evince-reverse-search.png`](screenshots/gmk-evince-reverse-search.png) 与 [`screenshots/gmk-evince-viewer-config.png`](screenshots/gmk-evince-viewer-config.png)。
 
-插件清单要求 Winc `>=0.3.978`；低于此版本的 Winc 无法加载 1.7.1 插件清单。`evince_bridge.py` 反向桥可以独立于 Winc GUI 通过 `winc --goto` CLI 验证。本插件已在 **Evince 48.6 + Winc 0.3.978 + 插件 1.7.1** 上完成端到端验证，截图见上文。
+2026-12-30 在 `gmk` 以 **插件 1.8.0 + 支持 `--highlight` 的自定义 Winc 0.4.0** 验证：在隔离的虚拟 KWin 会话中启动 `evince_bridge.py` 并通过会话总线发送真实 `org.gnome.evince.Window.SyncSource` D-Bus 信号，第 11 行与第 27 行信号各自立即触发 `winc --highlight`，高亮带经像素差分与 OCR 核验精确落在对应整行；对不支持 `--highlight` 的官方 Winc 0.4.0 运行实例，`winc --highlight` 通过单实例协议自动回退为普通跳转。同时修复了 `dbus-monitor` 输出解析忽略空行分隔符导致每次跳转延迟到下一次信号才执行的问题。
+
+插件清单要求 Winc `>=0.3.978`；低于此版本的 Winc 无法加载 1.8.0 插件清单。`evince_bridge.py` 反向桥优先调用 `winc --highlight`（失败回退 `winc --goto`），可独立于 Winc GUI 通过 CLI 验证。
 
 ## 与其他 LaTeX 路径的关系
 

@@ -68,7 +68,7 @@ The scan skips `.git`, `.winc`, `node_modules`, `dist`, `build`, `out`, and symb
 | Command palette (`Ctrl+Shift+P`) | All commands above |
 | Plugin settings page | `engine` (default engine), `pdfViewer` (default viewer), `bunPath` (Bun path) |
 
-Evince mode starts the bridge automatically before opening the PDF, so no desktop autostart is needed. The bridge remains until the disable command or logout; repeated builds do not create duplicates. Inline mode never starts it. Start/stop do not require a current TeX file.
+Evince mode starts the bridge automatically before opening the PDF, so no desktop autostart is needed. The bridge remains until the disable command or logout; repeated builds do not create duplicates. Inline mode never starts it. Start/stop do not require a current TeX file. On `Ctrl+click` reverse search, the bridge runs `winc --highlight` to select and highlight the whole target line (falling back to `winc --goto` on Winc builds without `--highlight`).
 
 With `-file-line-error`, output such as `./main.tex:12: Undefined control sequence.` becomes an editor diagnostic or a terminal link.
 

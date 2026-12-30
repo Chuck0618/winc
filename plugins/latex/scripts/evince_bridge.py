@@ -97,10 +97,16 @@ def run_goto(source_path, line, col):
     winc = find_winc()
     if line and line > 0:
         arg = f"{source_path}:{line}" + (f":{col}" if col and col > 0 else "")
-        subprocess.Popen([winc, "--goto", arg], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        # Prefer native --highlight (custom Winc / future upstream); fall back to --goto.
+        subprocess.Popen(
+            ["sh", "-c", '"$1" --highlight "$2" >/dev/null 2>&1 || "$1" --goto "$2"', "sh", winc, arg],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        log(f"[jump] {winc} --highlight {arg} (fallback --goto)")
     else:
         subprocess.Popen([winc, source_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    log(f"[jump] {winc} --goto {source_path}:{line}:{col}")
+        log(f"[jump] {winc} {source_path}")
 
 
 
@@ -116,16 +122,12 @@ def focus_winc_window(source_path):
         if result.returncode != 0:
             return
         window_ids = [line.strip() for line in result.stdout.splitlines() if line.strip()]
-        fallback = None
         for wid in window_ids:
             title = subprocess.run([kdotool, "getwindowname", wid], capture_output=True, text=True, timeout=2, env=kenv).stdout.strip()
             if basename in title or project in title:
                 _activate(kdotool, wid, title)
                 return
-            if fallback is None:
-                fallback = (wid, title)
-        if fallback:
-            _activate(kdotool, *fallback)
+            # Do not fall back to an unrelated Winc window: --highlight already raises the right window.
     except Exception as error:
         log(f"[warn] could not focus Winc window: {error}")
 
@@ -155,6 +157,47 @@ def parse_signal_block(lines):
         col = ints[1] if len(ints) > 1 else 0
         return uri, line, col
     return None
+
+
+class SignalBuffer:
+    """Incremental parser for dbus-monitor text output.
+
+    dbus-monitor separates messages with a blank line; each blank line completes the
+    current signal block immediately so a jump never waits for the next bus message.
+    """
+
+    def __init__(self):
+        self.block = []
+        self.in_signal = False
+
+    def _take(self):
+        completed = self.block if self.in_signal and self.block else None
+        self.block = []
+        self.in_signal = False
+        return completed
+
+    def feed(self, text):
+        completed = []
+        for raw in text.split("\n"):
+            line = raw.rstrip("\r")
+            if not line:
+                block = self._take()
+                if block is not None:
+                    completed.append(block)
+                continue
+            if line.startswith(("signal ", "method call", "method return", "error ")):
+                block = self._take()
+                if block is not None:
+                    completed.append(block)
+                self.in_signal = line.startswith("signal ")
+                self.block = [line] if self.in_signal else []
+            elif self.in_signal:
+                self.block.append(line)
+        return completed
+
+    def flush(self):
+        block = self._take()
+        return [block] if block is not None else []
 
 
 def reverse_search():
@@ -189,15 +232,13 @@ def reverse_search():
     )
 
     last_seen = {}
-    block = []
-    in_signal = False
     pending = ""
+    blocks = SignalBuffer()
 
-    def flush_block():
-        nonlocal block, in_signal
-        if in_signal and block:
-            if "member=SyncSource" in block[0]:
-                parsed = parse_signal_block(block)
+    def handle_blocks(completed):
+        for blk in completed:
+            if "member=SyncSource" in blk[0]:
+                parsed = parse_signal_block(blk)
                 if parsed:
                     uri, line, col = parsed
                     source_path = uri_to_path(uri)
@@ -208,21 +249,6 @@ def reverse_search():
                         run_goto(source_path, line, col)
                         time.sleep(0.3)
                         focus_winc_window(source_path)
-        block = []
-        in_signal = False
-
-    def feed(text):
-        nonlocal block, in_signal
-        for raw in text.split("\n"):
-            line = raw.rstrip("\r")
-            if not line:
-                continue
-            if line.startswith("signal ") or line.startswith("method call") or line.startswith("method return") or line.startswith("error "):
-                flush_block()
-                in_signal = line.startswith("signal ")
-                block = [line] if in_signal else []
-            elif in_signal:
-                block.append(line)
 
     try:
         last_winc_check = time.time()
@@ -238,13 +264,15 @@ def reverse_search():
                 continue
             chunk = os.read(monitor.stdout.fileno(), 65536)
             if not chunk:
+                handle_blocks(blocks.feed(pending) + blocks.flush())
+                pending = ""
                 break
             pending += chunk.decode("utf-8", errors="replace")
             if "\n" in pending:
                 head, pending = pending.rsplit("\n", 1)
-                feed(head + "\n")
-        feed(pending)
-        flush_block()
+                handle_blocks(blocks.feed(head + "\n"))
+        if stop:
+            handle_blocks(blocks.feed(pending) + blocks.flush())
     finally:
         monitor.terminate()
         try:
