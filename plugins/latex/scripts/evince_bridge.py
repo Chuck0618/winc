@@ -6,7 +6,6 @@ import os
 import re
 import shutil
 import signal
-import socket
 import subprocess
 import sys
 import time
@@ -102,35 +101,7 @@ def run_goto(source_path, line, col):
     else:
         subprocess.Popen([winc, source_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     log(f"[jump] {winc} --goto {source_path}:{line}:{col}")
-    if line and line > 0:
-        import threading
-        threading.Thread(target=_request_highlight, args=(source_path, line, col), daemon=True).start()
 
-
-def _request_highlight(source_path, line, col):
-    """Ask the code-plugin main process to select/highlight the line inside Winc."""
-    runtime_dir = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
-    sock_path = os.path.join(runtime_dir, "chuck.winc-latex-sel.sock")
-    deadline = time.time() + 6.0
-    time.sleep(0.4)
-    while time.time() < deadline:
-        try:
-            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
-                sock.settimeout(2.5)
-                sock.connect(sock_path)
-                payload = json.dumps({"line": line, "col": col}).encode() + b"\n"
-                sock.sendall(payload)
-                buf = b""
-                while b"\n" not in buf:
-                    chunk = sock.recv(4096)
-                    if not chunk:
-                        break
-                    buf += chunk
-            log(f"[highlight] line {line} via main: {buf.decode(errors='replace').strip()}")
-            return
-        except (FileNotFoundError, ConnectionRefusedError, socket.timeout, OSError):
-            time.sleep(0.4)
-    log(f"[highlight] main socket not available for line {line}")
 
 
 def focus_winc_window(source_path):

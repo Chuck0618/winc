@@ -6,7 +6,7 @@
 
 ## 所需程序
 
-- Winc `0.4.0` 或更高版本。
+- Winc `0.3.978` 或更高版本。
 - Bun `1.5` 或更高版本。插件设置 `bunPath` 默认为 `~/.bun/bin/bun`（Winc 会展开 `~/`），也可写其他绝对路径，例如 `/usr/bin/bun`、`/opt/bun/bin/bun` 或 `/home/gmk/.bun/bin/bun`。
 - `latexmk` 及包含所选引擎的 TeX 发行版。
 - 仅 Evince 模式需要 Linux、Evince、Python 3 与 Python GI/Gio。inline 模式不需要这些组件，也不会启动后台桥。

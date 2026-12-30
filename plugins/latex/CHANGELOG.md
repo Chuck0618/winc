@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.1
+
+- Revert back to declarative plugin host (Winc `>=0.3.978`) because Winc 0.4.0 `main` processes do not auto-start on document open without user interaction.
+- Reverse search returns to cursor positioning (`winc --goto`) plus reliable Winc window focus on KDE.
+
 ## 1.7.0
 
 - Switch plugin manifest to `type: "code"` (requires Winc `>=0.4.0`) while keeping all declarative commands/buttons unchanged.
