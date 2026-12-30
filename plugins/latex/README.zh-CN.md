@@ -60,6 +60,16 @@ Bun 辅助程序按需启动 `latexmk`、`winc`、Evince 和随插件发布的 P
 | LaTeX：停用 Evince 反向跳转 | 核验 PID、脚本真实路径和启动标识后停止插件桥，不创建项目配置。 |
 | LaTeX：正向搜索到 Evince | 从当前 `.tex` 光标位置调用 Evince `SyncView` 跳转到 PDF 对应位置；工具栏按钮 + 默认单键 `F8`（Linux）。 |
 | LaTeX：打开/跳转到 PDF | 不编译，直接打开或聚焦项目 PDF；工具栏按钮 + 默认单键 `F9`。 |
+| LaTeX：初始化项目配置 (.winc/latex.json) | 只创建/检查 `.winc/latex.json`，不编译。所有 LaTeX 命令在配置缺失时也会自动创建。 |
+
+## GUI 接口
+
+| 入口 | 包含内容 |
+| ---- | ---- |
+| 工具栏按钮（`.tex` 打开时） | 编译 PDF、监视并重编、正向搜索到 Evince（`F8`）、打开/跳转到 PDF（`F9`） |
+| 右键菜单（文件 / 标签 / 编辑器） | 编译 PDF、监视并重编、清理辅助文件 |
+| 命令面板（`Ctrl+Shift+P`） | 上方所有命令 |
+| 插件设置页 | `engine`（默认引擎）、`pdfViewer`（默认阅读器）、`bunPath`（Bun 路径） |
 
 > 当 `viewer` 为 `evince` 时，打开 PDF 前会自动启用反向跳转桥，不需要桌面自启。桥持续运行到执行停用命令或退出登录；重复编译不会重复启动。inline 模式不会启动桥。启停命令不依赖当前 TeX 文件，可随时使用。
 

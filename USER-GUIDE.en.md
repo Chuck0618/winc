@@ -128,10 +128,19 @@ or
 | **LaTeX: Clean Auxiliary Files** | Remove `.aux`, `.log`, `.synctex.gz`, etc., while keeping the PDF. |
 | **LaTeX: Enable Evince Reverse Search** | Manually start the Evince reverse-search bridge. |
 | **LaTeX: Disable Evince Reverse Search** | Safely stop the reverse-search bridge. |
-| **LaTeX: Forward Search to Evince** | Jump from the current LaTeX cursor position to the matching Evince PDF location. |
-| **LaTeX: Open/Jump to PDF** | Open or focus the project PDF without recompiling. |
+| **LaTeX: Forward Search to Evince** | Jump from the current LaTeX cursor position to the matching Evince PDF location (`F8`, Linux). |
+| **LaTeX: Open/Jump to PDF** | Open or focus the project PDF without recompiling (`F9`). |
+| **LaTeX: Initialize Project Config (.winc/latex.json)** | Create/check the config only, without compiling. Any LaTeX command also creates it when missing. |
 
 The most commonly used command is **Build PDF**. Use **Watch and Rebuild** when writing a longer document for automatic refresh.
+
+### GUI entry points at a glance
+
+- **Toolbar buttons** (with `.tex` open): Build PDF, Watch and Rebuild, Forward Search to Evince, Open/Jump to PDF.
+- **Context menus** (file / tab / editor): Build PDF, Watch and Rebuild, Clean Auxiliary Files.
+- **Command palette** (`Ctrl+Shift+P`): all commands in the table above.
+- **Keybindings**: `F8` (Forward Search), `F9` (Open/Jump to PDF).
+- **Plugin settings page** (Settings → Plugins → `chuck.winc-latex`): `engine`, `pdfViewer`, `bunPath`.
 
 ### Forward search shortcut
 

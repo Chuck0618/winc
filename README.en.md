@@ -4,7 +4,7 @@
 
 This repository contains the source code of the **project-config edition** of the LaTeX plugin for the [Winc editor](https://github.com/DEEIX-AI/Winc).
 
-It extends the official `winc.latex` 1.1.1 plugin to version **1.5.2** and provides:
+It extends the official `winc.latex` 1.1.1 plugin to version **1.5.3** and provides:
 
 - Per-project `.winc/latex.json` configuration that is generated once and then treated as **read-only**.
 - One-command `latexmk` build, watch, and clean operations.
@@ -42,15 +42,53 @@ It extends the official `winc.latex` 1.1.1 plugin to version **1.5.2** and provi
 | Feature | Description |
 |---------|-------------|
 | **Per-project configuration** | Each LaTeX project has its own `.winc/latex.json` with root, engine, PDF path, viewer, and `latexmk` arguments. |
-| **First-run auto-generation** | The first time you run `LaTeX: Build PDF`, the plugin picks the most recently modified `.tex` file and creates the config. |
+| **First-run auto-generation** | The first run of any LaTeX command creates `.winc/latex.json` if missing. |
 | **Read-only config guarantee** | An existing `.winc/latex.json` is never overwritten, repaired, formatted, or migrated; missing fields only get in-memory defaults. |
 | **Build PDF** | Save all documents → run `latexmk` → open the PDF in the configured viewer on success. |
 | **Watch and Rebuild** | Run `latexmk -pvc -view=none` and open the PDF once it becomes valid and stable. |
 | **Clean Auxiliary Files** | Run `latexmk -c` while preserving the PDF. |
-| **inline viewer** | Use Winc's built-in PDF preview with SyncTeX forward/reverse navigation; no Evince required. |
-| **evince viewer** | Use system Evince; the plugin starts/reuses a singleton reverse-search bridge automatically. |
-| **Enable/Disable bridge** | Manual `LaTeX: Enable Evince Reverse Search` / `Disable Evince Reverse Search` commands. |
+| **Open/Jump to PDF** | Open or focus the PDF without compiling (`F9`). |
+| **Forward Search to Evince** | Jump from `.tex` cursor to Evince PDF (`F8`, Linux only). |
+| **Evince reverse search** | Auto-starts in evince mode; `Ctrl+click` in Evince jumps back to Winc. |
 | **Bilingual UI** | Simplified Chinese and English interface strings. |
+
+## GUI Interface Reference
+
+### 1. Toolbar Buttons (shown when a `.tex` file is open)
+
+| Button | Command ID | Action | Shortcut |
+|--------|------------|--------|----------|
+| Build PDF | `chuck.winc-latex.build-pdf` | Build and open PDF | — |
+| Watch and Rebuild | `chuck.winc-latex.watch` | Watch and rebuild | — |
+| Forward Search to Evince | `chuck.winc-latex.forward-search` | Source → Evince PDF (Linux) | `F8` |
+| Open/Jump to PDF | `chuck.winc-latex.open-pdf` | Open/focus PDF without building | `F9` |
+
+### 2. Context Menus (file / tab / editor)
+
+- Build PDF
+- Watch and Rebuild
+- Clean Auxiliary Files
+
+### 3. Command Palette (`Ctrl+Shift+P`)
+
+All commands are searchable from the palette, including:
+- Build PDF / Watch and Rebuild / Clean Auxiliary Files
+- Enable Evince Reverse Search / Disable Evince Reverse Search
+- Forward Search to Evince / Open/Jump to PDF
+- Initialize Project Config (.winc/latex.json)
+
+### 4. Plugin Settings Page (Settings → Plugins → chuck.winc-latex)
+
+| Setting Key | Label | Options | Default |
+|-------------|-------|---------|---------|
+| `engine` | TeX engine | `pdf` / `xelatex` / `lualatex` | `pdf` |
+| `pdfViewer` | PDF viewer | `inline` / `evince` | `inline` |
+| `bunPath` | Bun path | File path | `~/.bun/bin/bun` |
+
+### 5. Keybindings
+
+- `F8` → Forward Search to Evince (Linux + `.tex`)
+- `F9` → Open/Jump to PDF (`.tex`)
 
 ---
 
@@ -163,7 +201,7 @@ The first time you run a plugin command, Winc will ask for the `process` permiss
 
 ### Getting-started GIFs
 
-Recorded on `gmk` with Winc 0.3.1030 + plugin 1.5.2:
+Recorded on `gmk` with Winc 0.3.1030 + plugin 1.5.3:
 
 **inline mode**
 
@@ -339,7 +377,7 @@ winc/
 ├── USER-GUIDE.en.md          # English user guide
 ├── LATEX.md                  # Deep dive into Winc's native LaTeX mechanisms
 ├── LATEX-PLUGIN.md           # Implementation notes for this project-config plugin
-├── plugins/latex/            # Plugin 1.5.2 full source
+├── plugins/latex/            # Plugin 1.5.3 full source
 │   ├── plugin.json           # Declarative manifest
 │   ├── scripts/              # Bun/TypeScript helpers
 │   ├── scripts/evince_bridge.py      # Evince reverse-search bridge (Python stdlib, no python3-gi))
@@ -383,7 +421,7 @@ This repository previously shipped standalone bridge scripts such as `bin/winc-e
 
 - If you previously installed the desktop-autostart bridge via `install.sh`:
   1. Disable and remove the old autostart entry.
-  2. Use plugin 1.5.2's `evince` mode; the bridge is managed on demand by the plugin.
+  2. Use plugin 1.5.3's `evince` mode; the bridge is managed on demand by the plugin.
 - New users do not need to know about the old bridge; just install the plugin.
 
 ### From the Official 1.1.1 Plugin

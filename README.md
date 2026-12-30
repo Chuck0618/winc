@@ -3,7 +3,7 @@
 [English README](README.en.md) · 简体中文
 
 本仓库是 [Winc 编辑器](https://github.com/DEEIX-AI/Winc) 的 LaTeX 插件源码（项目配置版）。
-它基于官方 `winc.latex` 1.1.1 扩展而来，当前版本 **1.5.2**，核心能力包括：
+它基于官方 `winc.latex` 1.1.1 扩展而来，当前版本 **1.5.3**，核心能力包括：
 
 - 按项目生成并维护 `.winc/latex.json`，首次创建后**只读、不回写、不格式化**。
 - 一条命令完成 `latexmk` 编译、监视重编、清理辅助文件。
@@ -41,15 +41,76 @@
 | 功能 | 说明 |
 |------|------|
 | **项目级配置** | 每个 LaTeX 项目拥有独立的 `.winc/latex.json`，记录主文件、引擎、PDF 路径、阅读器和 `latexmk` 参数。 |
-| **首次自动生成** | 第一次运行 `LaTeX: Build PDF` 时，插件按“最新修改的 `.tex`”原则自动推选主文件并生成配置。 |
+| **首次自动生成** | 第一次运行任一 LaTeX 命令（`init-config` / `build` / `watch` / `clean` / `open-pdf` / `forward`）时，若缺少配置会自动生成。 |
 | **配置只读保证** | 已有 `.winc/latex.json` 不会被覆盖、修复、补齐或迁移；字段缺失只在内存中使用默认值。 |
 | **Build PDF** | 保存全部文档 → `latexmk` 编译 → 成功后按 `viewer` 打开 PDF。 |
 | **Watch and Rebuild** | `-pvc -view=none` 持续监听，PDF 就绪后自动在配置的阅读器中打开。 |
 | **Clean Auxiliary Files** | 执行 `latexmk -c`，保留 PDF。 |
+| **Open/Jump to PDF** | 不编译，直接打开或聚焦项目 PDF（`F9`）。 |
+| **Forward Search** | 从 `.tex` 光标位置跳转到 Evince PDF 对应位置（`F8`，仅 Linux）。 |
+| **Evince 反向跳转** | evince 模式下自动启动桥；Evince 中 `Ctrl+点击` PDF 跳回 Winc 源码。 |
 | **inline 阅读** | 使用 Winc 内置 PDF 预览，支持 SyncTeX 正向/反向跳转，无需 Evince。 |
-| **evince 阅读** | 使用系统 Evince，插件自动启动/复用单实例反向跳转桥，Ctrl+点击跳回源码。 |
-| **启停 Evince 桥** | `LaTeX: Enable Evince Reverse Search` / `Disable Evince Reverse Search` 手动管理桥生命周期。 |
 | **中英双语** | 插件界面文案提供简体中文与英文。 |
+
+## 功能接口清单
+
+### 1. 工具栏按钮（打开 `.tex` 文件时显示）
+
+| 按钮 | 命令 ID | 作用 | 快捷键 |
+|------|---------|------|--------|
+| 编译 PDF | `chuck.winc-latex.build-pdf` | 保存 → `latexmk` 编译 → 打开 PDF | — |
+| 监视并重编 | `chuck.winc-latex.watch` | 持续监听重编并自动打开 PDF | — |
+| 正向搜索到 Evince | `chuck.winc-latex.forward-search` | 从源码光标跳转到 Evince PDF 对应处（仅 Linux） | `F8` |
+| 打开/跳转到 PDF | `chuck.winc-latex.open-pdf` | 不编译，打开或聚焦 PDF | `F9` |
+
+### 2. 命令面板（`Ctrl+Shift+P`）
+
+| 中文名称 | 英文名称 | 命令 ID | 说明 |
+|----------|----------|---------|------|
+| LaTeX：编译 PDF | LaTeX: Build PDF | `chuck.winc-latex.build-pdf` | 编译并打开 PDF |
+| LaTeX：监视并重新编译 | LaTeX: Watch and Rebuild | `chuck.winc-latex.watch` | 持续监视重编 |
+| LaTeX：清理辅助文件 | LaTeX: Clean Auxiliary Files | `chuck.winc-latex.clean` | `latexmk -c` 清理辅助文件 |
+| LaTeX：启用 Evince 反向跳转 | LaTeX: Enable Evince Reverse Search | `chuck.winc-latex.evince-start` | 手动启动反向跳转桥（evince 模式下通常自动启动） |
+| LaTeX：停用 Evince 反向跳转 | LaTeX: Disable Evince Reverse Search | `chuck.winc-latex.evince-stop` | 停止反向跳转桥 |
+| LaTeX：正向搜索到 Evince | LaTeX: Forward Search to Evince | `chuck.winc-latex.forward-search` | 源码 → PDF 跳转（Linux，`F8`） |
+| LaTeX：打开/跳转到 PDF | LaTeX: Open/Jump to PDF | `chuck.winc-latex.open-pdf` | 不编译打开/聚焦 PDF（`F9`） |
+| LaTeX：初始化项目配置 (.winc/latex.json) | LaTeX: Initialize Project Config | `chuck.winc-latex.init-config` | 立即生成 `.winc/latex.json`（不编译） |
+
+### 3. 右键菜单（文件 / 标签 / 编辑器）
+
+- 编译 PDF
+- 监视并重编
+- 清理辅助文件
+
+### 4. 快捷键
+
+| 快捷键 | 命令 | 生效条件 |
+|--------|------|----------|
+| `F8` | 正向搜索到 Evince | Linux + 当前 `.tex` 文件 |
+| `F9` | 打开/跳转到 PDF | 当前 `.tex` 文件 |
+
+快捷键冲突时可在 **Settings → Keybindings** 中搜索对应命令修改。
+
+### 5. 插件设置项（Settings → Plugins → chuck.winc-latex）
+
+| 设置键 | 名称 | 可选值 | 默认值 | 说明 |
+|--------|------|--------|--------|------|
+| `engine` | TeX 引擎 | `pdf` / `xelatex` / `lualatex` | `pdf` | 默认编译引擎，可被 `.winc/latex.json` 的 `engine` 覆盖 |
+| `pdfViewer` | PDF 阅读器 | `inline` / `evince` | `inline` | 默认阅读器，可被 `.winc/latex.json` 的 `viewer` 覆盖 |
+| `bunPath` | Bun 路径 | 文件路径 | `~/.bun/bin/bun` | Bun 可执行文件路径 |
+
+### 6. 项目配置文件 `.winc/latex.json`
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `version` | `1` | 配置版本号 |
+| `root` | string | 主 `.tex` 文件相对路径 |
+| `engine` | string | `pdf` / `xelatex` / `lualatex` |
+| `pdf` | string | 输出 PDF 相对路径 |
+| `viewer` | string | `inline` / `evince` |
+| `args` | string[] | 传给 `latexmk` 的参数 |
+
+支持 JSONC 注释；已存在的配置不会被插件覆盖。
 
 ---
 
@@ -164,7 +225,7 @@ winc plugin check ~/.config/winc/plugins/chuck.winc-latex
 
 ### 上手动画
 
-以下 GIF 在 `gmk` 的 Winc 0.3.1030 + 插件 1.5.2 上录制：
+以下 GIF 在 `gmk` 的 Winc 0.3.1030 + 插件 1.5.3 上录制：
 
 **inline 模式**
 
@@ -340,7 +401,7 @@ winc/
 ├── USER-GUIDE.en.md          # 英文使用指南
 ├── LATEX.md                  # Winc 原生 LaTeX 机制详解
 ├── LATEX-PLUGIN.md           # 本项目配置版插件的实现原理
-├── plugins/latex/            # 插件 1.5.2 完整源码
+├── plugins/latex/            # 插件 1.5.3 完整源码
 │   ├── plugin.json           # 声明式清单
 │   ├── scripts/              # Bun/TypeScript 辅助程序
 │   ├── scripts/evince_bridge.py      # Evince 反向跳转桥（Python 标准库，无需 python3-gi）
@@ -384,7 +445,7 @@ bun test
 
 - 若你之前通过 `install.sh` 安装了桌面自启桥，建议：
   1. 停用并删除旧自启项。
-  2. 改用插件 1.5.2 的 `evince` 模式，桥由插件按需管理。
+  2. 改用插件 1.5.3 的 `evince` 模式，桥由插件按需管理。
 - 新用户无需关心旧桥，直接安装插件即可。
 
 ### 从官方 1.1.1 插件迁移
