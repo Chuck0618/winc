@@ -9,7 +9,7 @@
 - 一条命令完成 `latexmk` 编译、监视重编、清理辅助文件。
 - 每个项目独立选择 PDF 阅读方式：
   - `inline`：Winc 内置分栏预览，源码 ↔ PDF 双向 SyncTeX 跟随/点击跳转。
-  - `evince`：系统 Evince 阅读器，Ctrl+点击反向跳回 Winc 源码。
+  - `evince`：系统 Evince 阅读器，Ctrl+点击反向跳回 Winc 源码并**选中高亮该行**（通过 Winc 内部 `winc/setSelection` 实现，无需模拟键盘）。
 - Evince 反向跳转桥由插件按需启动、单实例管理，**不再需要桌面自启脚本**。
 - 中英文界面、完整单元测试、真实环境验证。
 
@@ -48,7 +48,7 @@
 | **Clean Auxiliary Files** | 执行 `latexmk -c`，保留 PDF。 |
 | **Open/Jump to PDF** | 不编译，直接打开或聚焦项目 PDF（`F9`）。 |
 | **Forward Search** | 从 `.tex` 光标位置跳转到 Evince PDF 对应位置（`F8`，仅 Linux）。 |
-| **Evince 反向跳转** | evince 模式下自动启动桥；Evince 中 `Ctrl+点击` PDF 跳回 Winc 源码。 |
+| **Evince 反向跳转** | evince 模式下自动启动桥；Evince 中 `Ctrl+点击` PDF 跳回 Winc 源码并**选中高亮该行**（通过 Winc 内部 `winc/setSelection` 实现，无需模拟键盘）。 |
 | **inline 阅读** | 使用 Winc 内置 PDF 预览，支持 SyncTeX 正向/反向跳转，无需 Evince。 |
 | **中英双语** | 插件界面文案提供简体中文与英文。 |
 
@@ -120,7 +120,7 @@
 
 | 依赖 | 版本/说明 | 用途 |
 |------|-----------|------|
-| [Winc](https://github.com/DEEIX-AI/Winc) | ≥ 0.3.978 | 加载声明式插件清单。 |
+| [Winc](https://github.com/DEEIX-AI/Winc) | ≥ 0.4.0 | 支持 `type: "code"` 与 `winc/setSelection` 的插件宿主。 |
 | [Bun](https://bun.sh/) | ≥ 1.5 | 运行插件辅助程序。 |
 | `latexmk` | 任一版本 | 驱动编译；实际引擎由配置决定。 |
 | TeX 发行版 | 包含 `pdflatex` / `xelatex` / `lualatex` 中至少一个 | 提供排版引擎。 |
@@ -210,7 +210,7 @@ winc plugin check ~/.config/winc/plugins/chuck.winc-latex
 ### 5. 启用插件
 
 打开 Winc → **Settings → Plugins**，确认 `chuck.winc-latex` 已启用。
-首次运行插件命令时，Winc 会请求 `process` 权限，请点击同意；插件需要该权限才能启动 `latexmk`、`winc`、Evince 及 Python 桥。
+首次启用插件时，Winc 会请求 `process`、`commands`、`file` 权限，请点击同意；分别用于启动 `latexmk`/`evince`、选区高亮和读取当前编辑器内容。
 
 ---
 

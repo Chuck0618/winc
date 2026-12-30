@@ -1,14 +1,20 @@
 {
   "$schema": "https://winc.si/schema/plugin.schema.json",
   "manifestVersion": 1,
-  "type": "declarative",
+  "type": "code",
   "license": "MIT",
   "id": "chuck.winc-latex",
   "name": "%plugin.name%",
-  "version": "1.6.1",
-  "winc": ">=0.3.978",
+  "version": "1.7.0",
+  "winc": ">=0.4.0",
   "description": "%plugin.description%",
-  "permissions": ["process"],
+  "permissions": ["process", "commands", "file"],
+  "main": {
+    "command": "python3 ${plugin:dir}/scripts/main.py",
+    "documents": ["*"],
+    "documentPatterns": ["*.tex"],
+    "files": ["scripts/main.py"]
+  },
   "requires": [
     {
       "program": "${setting:bunPath}",

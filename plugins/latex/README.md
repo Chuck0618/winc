@@ -6,7 +6,7 @@ Build the LaTeX entry point configured by a project's `.winc/latex.json`, read t
 
 ## Requirements
 
-- Winc `0.3.978` or later.
+- Winc `0.4.0` or later.
 - Bun `1.5` or later. The `bunPath` setting defaults to `~/.bun/bin/bun` (Winc expands `~/`) and also accepts any absolute path such as `/usr/bin/bun`, `/opt/bun/bin/bun`, or `/home/gmk/.bun/bin/bun`.
 - `latexmk` and a TeX distribution containing the selected engine.
 - Evince mode additionally requires Linux, Evince, Python 3, and Python GI/Gio. Inline mode needs none of these and starts no background bridge.

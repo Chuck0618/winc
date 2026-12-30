@@ -32,8 +32,8 @@ test("routes build watch and clean through the project config helper", async () 
 
 test("declares a configurable Bun path and required toolchain", async () => {
   const manifest = await Bun.file(manifestPath).json()
-  expect(manifest.version).toBe("1.6.1")
-  expect(manifest.permissions).toEqual(["process"])
+  expect(manifest.version).toBe("1.7.0")
+  expect(manifest.permissions).toEqual(["process", "commands", "file"])
 
   const bunPath = manifest.contributes.settings.find((setting: any) => setting.key === "bunPath")
   expect(bunPath?.type).toBe("file")

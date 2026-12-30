@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.0
+
+- Switch plugin manifest to `type: "code"` (requires Winc `>=0.4.0`) while keeping all declarative commands/buttons unchanged.
+- Add `scripts/main.py` background helper: reverse search now highlights (selects) the target line inside Winc via the official `winc/setSelection` API instead of OS-level keyboard simulation.
+- New plugin permissions: `commands` (for `winc/setSelection`) and `file` (for `winc/getEditor`).
+
 ## 1.6.1
 
 - Pass KDE environment variables (`KDE_SESSION_VERSION=6`, etc.) to `kdotool` so reverse-search window focusing works reliably on KDE Plasma 6.

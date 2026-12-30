@@ -97,7 +97,7 @@ All commands are searchable from the palette, including:
 
 | Dependency | Version / Notes | Purpose |
 |------------|-----------------|---------|
-| [Winc](https://github.com/DEEIX-AI/Winc) | ≥ 0.3.978 | Loads the declarative plugin manifest. |
+| [Winc](https://github.com/DEEIX-AI/Winc) | ≥ 0.4.0 | Loads the declarative plugin manifest. |
 | [Bun](https://bun.sh/) | ≥ 1.5 | Runs the plugin helper scripts. |
 | `latexmk` | Any version | Drives the build; the actual engine is configured per project. |
 | TeX distribution | Includes at least one of `pdflatex`, `xelatex`, `lualatex` | Provides the typesetting engine. |
