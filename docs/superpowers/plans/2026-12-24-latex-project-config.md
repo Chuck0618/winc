@@ -6,7 +6,7 @@
 
 **Architecture:** Winc 清单继续提供按钮、菜单、保存和诊断匹配；Bun 辅助程序负责项目扫描、排他生成/只读加载配置、调用 latexmk 以及打开 PDF。项目配置保存主入口、引擎、PDF 和参数，插件级 `bunPath` 只负责定位运行时。
 
-**Tech Stack:** Bun 1.5.0、TypeScript、Bun Test、Winc v1 声明式插件、latexmk、Xvfb/xdotool（GUI 验证）。
+**Tech Stack:** Bun 1.5.1、TypeScript、Bun Test、Winc v1 声明式插件、latexmk、Xvfb/xdotool（GUI 验证）。
 
 **Spec:** `docs/superpowers/specs/2026-12-24-latex-project-config-design.md`
 

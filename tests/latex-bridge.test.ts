@@ -9,7 +9,7 @@ import {
 } from "../plugins/latex/scripts/bridge"
 import { withTempDir } from "./latex-helpers"
 
-const pluginBridge = resolve(import.meta.dir, "../plugins/latex/scripts/evince_bridge.sh")
+const pluginBridge = resolve(import.meta.dir, "../plugins/latex/scripts/evince_bridge.py")
 const metadataName = "winc-latex-evince-bridge.json"
 
 async function exists(path: string): Promise<boolean> {
@@ -213,10 +213,10 @@ test("failing bridge script reports a startup error and preserves the log", asyn
 test("missing Winc causes bridge to fail to start", async () => {
   await withTempDir(async (fixtureRoot) => {
     const source = await readFile(pluginBridge, "utf8")
-    const fixture = join(fixtureRoot, "evince_bridge.sh")
+    const fixture = join(fixtureRoot, "evince_bridge.py")
     const modified = source.replace(
-      'command -v winc 2>/dev/null || echo "/usr/bin/winc"',
-      'printf "%s" "/nonexistent/winc"',
+      'return shutil.which("winc") or "/usr/bin/winc"',
+      'return "/nonexistent/winc"',
     )
     expect(modified).not.toBe(source)
     await writeFile(fixture, modified)

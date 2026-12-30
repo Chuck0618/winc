@@ -8,7 +8,7 @@ export interface BridgeOptions {
   scriptPath: string
 }
 
-export const BRIDGE_SCRIPT_NAME = "evince_bridge.sh"
+export const BRIDGE_SCRIPT_NAME = "evince_bridge.py"
 
 interface BridgeMetadata {
   pid: number

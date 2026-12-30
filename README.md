@@ -3,7 +3,7 @@
 [English README](README.en.md) · 简体中文
 
 本仓库是 [Winc 编辑器](https://github.com/DEEIX-AI/Winc) 的 LaTeX 插件源码（项目配置版）。
-它基于官方 `winc.latex` 1.1.1 扩展而来，当前版本 **1.5.0**，核心能力包括：
+它基于官方 `winc.latex` 1.1.1 扩展而来，当前版本 **1.5.1**，核心能力包括：
 
 - 按项目生成并维护 `.winc/latex.json`，首次创建后**只读、不回写、不格式化**。
 - 一条命令完成 `latexmk` 编译、监视重编、清理辅助文件。
@@ -162,7 +162,7 @@ winc plugin check ~/.config/winc/plugins/chuck.winc-latex
 
 ### 上手动画
 
-以下 GIF 在 `gmk` 的 Winc 0.3.1030 + 插件 1.5.0 上录制：
+以下 GIF 在 `gmk` 的 Winc 0.3.1030 + 插件 1.5.1 上录制：
 
 **inline 模式**
 
@@ -291,7 +291,7 @@ winc plugin check ~/.config/winc/plugins/chuck.winc-latex
 
 ### 桥的运行机制
 
-- Shell 脚本 `plugins/latex/scripts/evince_bridge.sh`（基于 `dbus-monitor`）监听 Evince/Atril 的 D-Bus `SyncSource` 信号。
+- Shell 脚本 `plugins/latex/scripts/evince_bridge.py`（基于 `dbus-monitor`）监听 Evince/Atril 的 D-Bus `SyncSource` 信号。
 - 收到信号后执行 `winc --goto 文件:行[:列]`，跳回 Winc。
 - 桥持有 `$XDG_RUNTIME_DIR/winc-latex-evince-bridge.lock` 文件锁，保证同一用户会话只有一个监听器。
 - 元数据记录 PID、脚本 realpath 和 `/proc` 启动时间，`Disable` 命令只杀身份核验通过的进程。
@@ -335,10 +335,10 @@ winc/
 ├── USER-GUIDE.en.md          # 英文使用指南
 ├── LATEX.md                  # Winc 原生 LaTeX 机制详解
 ├── LATEX-PLUGIN.md           # 本项目配置版插件的实现原理
-├── plugins/latex/            # 插件 1.5.0 完整源码
+├── plugins/latex/            # 插件 1.5.1 完整源码
 │   ├── plugin.json           # 声明式清单
 │   ├── scripts/              # Bun/TypeScript 辅助程序
-│   ├── scripts/evince_bridge.sh      # Evince 反向跳转桥（纯 shell + dbus-monitor）
+│   ├── scripts/evince_bridge.py      # Evince 反向跳转桥（Python 标准库，无需 python3-gi）
 │   ├── locales/              # 中英界面文案
 │   ├── README.md             # 插件英文说明
 │   ├── README.zh-CN.md       # 插件中文说明
@@ -379,7 +379,7 @@ bun test
 
 - 若你之前通过 `install.sh` 安装了桌面自启桥，建议：
   1. 停用并删除旧自启项。
-  2. 改用插件 1.5.0 的 `evince` 模式，桥由插件按需管理。
+  2. 改用插件 1.5.1 的 `evince` 模式，桥由插件按需管理。
 - 新用户无需关心旧桥，直接安装插件即可。
 
 ### 从官方 1.1.1 插件迁移

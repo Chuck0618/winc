@@ -170,7 +170,7 @@ async function runForwardSearch(
   const config = await readProjectConfig(projectRoot)
   const pdfPath = resolve(projectRoot, config.pdf)
   const texPath = resolve(currentFile)
-  const scriptPath = process.env.LATEX_PLUGIN_BRIDGE_SCRIPT ?? resolve(import.meta.dir, "evince_bridge.sh")
+  const scriptPath = process.env.LATEX_PLUGIN_BRIDGE_SCRIPT ?? resolve(import.meta.dir, "evince_bridge.py")
   const child = Bun.spawn(
     [scriptPath, "--forward", pdfPath, texPath, String(line), String(column)],
     {
