@@ -77,7 +77,7 @@ With `-file-line-error`, output such as `./main.tex:12: Undefined control sequen
 
 - Requires Winc `>=0.3.978` with `process` permission only. If the official `winc.latex` plugin is also installed, enable only this plugin in Settings to avoid duplicate menus.
 - Reverse search calls `winc --highlight` to select and highlight the whole target line, falling back to `winc --goto` (caret jump only) on official Winc builds without `--highlight`. Forward search (`F8`) and Build/Watch behave identically on both binaries.
-- Official Winc 0.4.0 does not ship `--highlight` yet. For whole-line highlight, install the custom binary with `--highlight` (recommended at `/usr/local/bin/winc` rather than overwriting package-managed `/usr/bin/winc`) and **restart Winc** so it owns `winc-app.sock`. Verify with `winc --help | grep -- --highlight`.
+- Official Winc 0.4.0 does not ship `--highlight` yet. For whole-line highlight, install the custom binary with `--highlight` (recommended at `/usr/local/bin/winc` rather than overwriting package-managed `/usr/bin/winc`) and **restart Winc** so it owns `winc-app.sock`. Verify with `winc --help | grep -- --highlight`. If you see `未找到终端组件` (terminal component not found), `winc-pty` is missing next to the custom `winc` binary (`helper_path` checks only the executable's directory or `WINC_PTY`; also `cargo build --release` alone builds only `winc` due to `default-members` — use `-p winc -p winc-pty`) — place a matching `winc-pty` beside `winc`. `Watch and Rebuild` runs in Winc's built-in terminal; if the terminal module is disabled in Winc settings, Winc prints `终端模块未启用，正在后台运行` and runs it in the background automatically.
 
 ## Security and limitations
 

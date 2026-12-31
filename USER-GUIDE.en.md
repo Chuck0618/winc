@@ -21,7 +21,7 @@ This guide is for end users. It assumes Winc, Bun, `latexmk`, and a TeX distribu
 
 ## Install the Plugin
 
-> **Winc version and whole-line highlight**: the official Winc release works fully for building and jumping (reverse search falls back to `--goto` with no lag). For **whole-line selection highlight** on reverse search, install a custom Winc binary with `winc --highlight` (recommended at `/usr/local/bin/winc` rather than overwriting package-managed `/usr/bin/winc`), verify with `winc --help | grep -- --highlight`, and **restart Winc**. Full binary and source-build steps: [README.en.md — Installation](README.en.md#installation).
+> **Winc version and whole-line highlight**: the official Winc release works fully for building and jumping (reverse search falls back to `--goto` with no lag). For **whole-line selection highlight** on reverse search, install a custom Winc binary with `winc --highlight` together with its terminal helper **`winc-pty` in the same directory** (e.g. both in `/usr/local/bin/`, rather than overwriting package-managed `/usr/bin/winc` and `/usr/bin/winc-pty`), verify with `winc --help | grep -- --highlight`, and **restart Winc**. Full binary and source-build steps: [README.en.md — Installation](README.en.md#installation).
 
 ### 1. Copy the plugin into Winc's plugin directory
 
@@ -238,7 +238,15 @@ Example `.winc/latex.json`:
 
 5. If `[jump]` appears in the log but the line is not highlighted: run `winc --help | grep -- --highlight`. If unsupported, the plugin is intentionally falling back to `--goto`. If you just replaced the binary, close and reopen Winc so the new binary owns `winc-app.sock`. On KDE Wayland, install `kdotool` if window raising needs extra help.
 
-### 5. Plugin reports "Bun not found"
+### 5. `未找到终端组件` (terminal component not found) or `终端模块未启用` (terminal module disabled)
+
+- **`未找到终端组件，请重新安装 Winc`**: Winc cannot find the terminal helper `winc-pty`. `helper_path()` only checks `WINC_PTY` or a file named `winc-pty` **in the same directory as the running `winc` executable** (it does not search `PATH` or `/usr/bin`). Also note Winc's Cargo `default-members` is only `crates/winc`, so a plain `cargo build --release` builds only `winc` and skips `winc-pty`. Common cause: copying only `winc` into `/usr/local/bin/`.
+  - Fix: build both with `cargo build --release -p winc -p winc-pty` and place `target/release/winc-pty` at `/usr/local/bin/winc-pty` (beside `winc`). Close the errored terminal tab and open a new terminal (or click **Watch and Rebuild** again); usually no Winc restart needed.
+- **`终端模块未启用，正在后台运行`**: this is not an error. `Watch and Rebuild` is declared to run in the built-in terminal, but the terminal module is disabled in Winc settings, so Winc runs it in the background automatically and shows this notice. Enable the terminal module in Winc settings if you want an interactive terminal tab.
+
+---
+
+### 6. Plugin reports "Bun not found"
 
 - First confirm Bun is actually installed. Common locations:
   - `~/.bun/bin/bun` (official install default)
@@ -246,7 +254,7 @@ Example `.winc/latex.json`:
   - `/opt/bun/bin/bun`
 - In Winc settings, set the `chuck.winc-latex` `bunPath` to the actual absolute path, e.g. `/usr/bin/bun`.
 
-### 6. Switching from inline to evince
+### 7. Switching from inline to evince
 
 Edit `.winc/latex.json`:
 
@@ -258,7 +266,7 @@ Edit `.winc/latex.json`:
 
 Then run **LaTeX: Build PDF** again.
 
-### 7. Clean removed the PDF too
+### 8. Clean removed the PDF too
 
 The plugin runs `latexmk -c`, which normally preserves the PDF. If the PDF was removed, check your `latexmkrc` or project-level `latexmk` configuration for overrides to the `-c` behavior.
 

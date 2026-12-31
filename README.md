@@ -44,7 +44,7 @@
 | **首次自动生成** | 第一次运行任一 LaTeX 命令（`init-config` / `build` / `watch` / `clean` / `forward`）时，若缺少配置会自动生成。 |
 | **配置只读保证** | 已有 `.winc/latex.json` 不会被覆盖、修复、补齐或迁移；字段缺失只在内存中使用默认值。 |
 | **Build PDF** | 保存全部文档 → `latexmk` 编译 → 成功后按 `viewer` 打开 PDF。 |
-| **Watch and Rebuild** | `-pvc -view=none` 持续监听，PDF 就绪后自动在配置的阅读器中打开。 |
+| **Watch and Rebuild** | 在 Winc 内置终端里以 `-pvc -view=none` 持续监听，PDF 就绪后自动在配置的阅读器中打开（内置终端需要 `winc-pty` 与主程序同目录；若终端模块在设置中关闭，会自动改为后台运行并提示「终端模块未启用，正在后台运行」，属正常降级）。 |
 | **Clean Auxiliary Files** | 执行 `latexmk -c`，保留 PDF。 |
 | **Forward Search** | 从 `.tex` 光标位置跳转到 Evince PDF 对应位置（`F8`，仅 Linux）。 |
 | **Evince 反向跳转** | evince 模式下自动启动桥；Evince 中 `Ctrl+点击` PDF 立即跳回 Winc 源码并高亮整行（支持 `winc --highlight` 的 Winc；不支持时回退为 `--goto` 光标跳转）。 |
@@ -174,19 +174,24 @@ which dbus-monitor
 1. **直接复用编译好的二进制（最快）**：要求新机器 glibc ≥ 2.44（用 `ldd --version | head -1` 检查；该二进制只依赖 `libc/libm/libgcc_s`）。自定义二进制在维护者主力机的 `/home/fx0618/GitDir/Winc/target/release/winc`，补丁文件在归档仓库 `winc-highlight` 的 `feat-highlight-cli.patch`。
    - 先正常安装官网 Winc（提供菜单图标与 `.desktop` 启动器），再把自定义二进制安装到 **`/usr/local/bin/winc`**：
      ```bash
-     # 从主力机拷贝（<主力机IP> 换成实际局域网 IP；不要用指向 127.0.0.1 的 SSH 别名）
+     # 从主力机成对拷贝（<主力机IP> 换成实际局域网 IP；不要用指向 127.0.0.1 的 SSH 别名）
      scp fx0618@<主力机IP>:/home/fx0618/GitDir/Winc/target/release/winc /tmp/winc
+     scp fx0618@<主力机IP>:/home/fx0618/GitDir/Winc/target/release/winc-pty /tmp/winc-pty
      sudo install -m 755 /tmp/winc /usr/local/bin/winc
+     sudo install -m 755 /tmp/winc-pty /usr/local/bin/winc-pty
      ```
-   - **不要直接覆盖 `/usr/bin/winc`**：Arch/pacman 系统中 `/usr/bin/winc` 归 `winc` 软件包所有，`pacman -Syu` 升级会把它换回官方版；`/usr/local/bin/winc` 不被包管理器覆盖且 PATH 优先级更高。
+   - **`winc` 必须与 `winc-pty` 成对放在同一目录**：Winc 的内置终端由独立的辅助进程二进制 `winc-pty` 提供，主程序启动终端时只查找 `WINC_PTY` 环境变量或**主程序自己所在目录**下的 `winc-pty`（不会去找 PATH 里的 `/usr/bin/winc-pty`）。只装 `winc` 而旁边没有 `winc-pty`，打开内置终端或运行「监视并重编」（声明在终端运行）会报 **`未找到终端组件`**。
+   - **不要直接覆盖 `/usr/bin/winc` / `/usr/bin/winc-pty`**：Arch/pacman 系统中它们归 `winc` 软件包所有，`pacman -Syu` 升级会换回官方版；放在 `/usr/local/bin/` 不被包管理器覆盖且 PATH 优先级更高。
 2. **在新机器从源码编译（不挑 glibc）**：需要 Rust 工具链（`cargo`/`rustc` ≥ 1.91）。
    ```bash
    git clone https://github.com/DEEIX-AI/Winc.git
    cd Winc
    git checkout 74505b3            # 已测试的补丁基线
    git apply /path/to/feat-highlight-cli.patch
-   cargo build --release -j "$(nproc)"
+   # 注意：仓库 default-members 只有 crates/winc，单写 cargo build --release 不会编 winc-pty！
+   cargo build --release -p winc -p winc-pty -j "$(nproc)"
    sudo install -m 755 target/release/winc /usr/local/bin/winc
+   sudo install -m 755 target/release/winc-pty /usr/local/bin/winc-pty
    ```
    也可从主力机的本机裸仓库克隆现成分支（`Git:/home/git/Winc`，分支 `feat/highlight-cli`，提交 `ca7f4ca`；注意 `Git` 这个 SSH 别名在主力机上指向 `127.0.0.1`，在其它机器上需换成主力机真实 IP/主机名后再访问 `/home/git/Winc`）。
 
@@ -428,7 +433,7 @@ winc-latex-plugin/
 ├── USER-GUIDE.en.md          # 英文使用指南
 ├── LATEX.md                  # Winc 原生 LaTeX 机制详解
 ├── LATEX-PLUGIN.md           # 本项目配置版插件的实现原理
-├── plugins/latex/            # 插件 1.8.1 完整源码
+├── plugins/latex/            # 插件 1.8.2 完整源码
 │   ├── plugin.json           # 声明式清单
 │   ├── scripts/              # Bun/TypeScript 辅助程序
 │   ├── scripts/evince_bridge.py      # Evince 反向跳转桥（Python 标准库，无需 python3-gi）

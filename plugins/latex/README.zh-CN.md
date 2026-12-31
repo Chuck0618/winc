@@ -79,7 +79,7 @@ Bun 辅助程序按需启动 `latexmk`、`winc`、Evince 和随插件发布的 P
 
 - 插件要求 Winc `>=0.3.978`，只申请 `process` 权限，与官方 `winc.latex` 同时存在时建议在设置里只启用本插件，避免菜单重复。
 - 反向桥优先调用 `winc --highlight` 选中并高亮目标整行，遇到不支持 `--highlight` 的官方 Winc 自动回退 `winc --goto`（仅移动光标）。正向搜索 `F8` 与「编译 PDF / 监视并重编」在两种二进制上都完全相同。
-- 官方原版 Winc 0.4.0 暂不带 `--highlight`；要获得整行高亮，需安装带该参数的自定义二进制（例如放到 `/usr/local/bin/winc`，不要覆盖受 pacman 管理的 `/usr/bin/winc`），并**重启 Winc** 让新二进制接管 `winc-app.sock`。验证命令：`winc --help | grep -- --highlight`。
+- 官方原版 Winc 0.4.0 暂不带 `--highlight`；要获得整行高亮，需安装带该参数的自定义二进制（例如放到 `/usr/local/bin/winc`，不要覆盖受 pacman 管理的 `/usr/bin/winc`），并**重启 Winc** 让新二进制接管 `winc-app.sock`。验证命令：`winc --help | grep -- --highlight`。若遇到「未找到终端组件」，是因为自定义目录里只有 `winc` 而旁边缺了终端辅助程序 `winc-pty`（`helper_path` 只找 `winc` 所在目录或 `WINC_PTY`；且 `cargo build --release` 默认只编 `winc`，需加 `-p winc -p winc-pty`），把配套 `winc-pty` 放到同一目录即可。「监视并重编」默认在 Winc 内置终端中运行，若设置里关掉了终端模块，Winc 会提示「终端模块未启用，正在后台运行」并自动改为后台编译，属正常现象。
 
 ## 安全与限制
 

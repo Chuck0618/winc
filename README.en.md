@@ -45,7 +45,7 @@ It extends the official `winc.latex` 1.1.1 plugin to version **1.6.1** and provi
 | **First-run auto-generation** | The first run of any LaTeX command creates `.winc/latex.json` if missing. |
 | **Read-only config guarantee** | An existing `.winc/latex.json` is never overwritten, repaired, formatted, or migrated; missing fields only get in-memory defaults. |
 | **Build PDF** | Save all documents → run `latexmk` → open the PDF in the configured viewer on success. |
-| **Watch and Rebuild** | Run `latexmk -pvc -view=none` and open the PDF once it becomes valid and stable. |
+| **Watch and Rebuild** | Run `latexmk -pvc -view=none` in Winc's built-in terminal and open the PDF once it becomes valid and stable (requires `winc-pty` beside the `winc` binary; if the terminal module is disabled in Winc settings, it falls back to running in the background). |
 | **Clean Auxiliary Files** | Run `latexmk -c` while preserving the PDF. |
 | **Forward Search to Evince** | Jump from `.tex` cursor to Evince PDF (`F8`, Linux only). |
 | **Evince reverse search** | Auto-starts in evince mode; `Ctrl+click` in Evince jumps back to Winc immediately and highlights the whole line on Winc builds with `--highlight` (falls back to `--goto` caret jump otherwise). |
@@ -153,19 +153,24 @@ To get whole-line highlight on a new Linux x86_64 machine, use either option bel
 1. **Copy the prebuilt binary (fastest)**: requires glibc ≥ 2.44 on the target machine (check with `ldd --version | head -1`; the binary links only against `libc/libm/libgcc_s`). It lives at `/home/fx0618/GitDir/Winc/target/release/winc` on the maintainer's primary machine, and the patch is `feat-highlight-cli.patch` in the `winc-highlight` archive repository.
    - Install official Winc normally first (for icons and `.desktop` launchers), then install the custom binary to **`/usr/local/bin/winc`**:
      ```bash
-     # Copy from the primary machine (<IP> = real LAN IP; do not use an SSH alias pointing to 127.0.0.1)
+     # Copy BOTH binaries from the primary machine (<IP> = real LAN IP; avoid SSH aliases pointing to 127.0.0.1)
      scp fx0618@<PRIMARY_IP>:/home/fx0618/GitDir/Winc/target/release/winc /tmp/winc
+     scp fx0618@<PRIMARY_IP>:/home/fx0618/GitDir/Winc/target/release/winc-pty /tmp/winc-pty
      sudo install -m 755 /tmp/winc /usr/local/bin/winc
+     sudo install -m 755 /tmp/winc-pty /usr/local/bin/winc-pty
      ```
-   - **Do not overwrite `/usr/bin/winc`**: on Arch/pacman systems `/usr/bin/winc` is owned by the `winc` package and gets replaced on `pacman -Syu`. `/usr/local/bin/winc` survives package upgrades and has higher `PATH` precedence.
+   - **`winc` and `winc-pty` must sit in the same directory**: Winc's built-in terminal runs a separate helper binary `winc-pty`. At startup `helper_path()` checks only `WINC_PTY` env var or `winc-pty` next to the running executable — it does **not** search `PATH`. Installing only `winc` without `winc-pty` next to it causes `未找到终端组件` (terminal component not found) when opening a terminal or running `Watch`.
+   - **Do not overwrite `/usr/bin/winc` or `/usr/bin/winc-pty`**: on Arch/pacman systems they belong to the `winc` package and are replaced on `pacman -Syu`. `/usr/local/bin/` is upgrade-safe and takes `PATH` precedence.
 2. **Build from source on the new machine (any glibc)**: requires Rust (`cargo`/`rustc` ≥ 1.91).
    ```bash
    git clone https://github.com/DEEIX-AI/Winc.git
    cd Winc
    git checkout 74505b3            # verified patch base commit
    git apply /path/to/feat-highlight-cli.patch
-   cargo build --release -j "$(nproc)"
+   # NOTE: default-members only builds crates/winc; plain `cargo build --release` skips winc-pty!
+   cargo build --release -p winc -p winc-pty -j "$(nproc)"
    sudo install -m 755 target/release/winc /usr/local/bin/winc
+   sudo install -m 755 target/release/winc-pty /usr/local/bin/winc-pty
    ```
    You can also clone branch `feat/highlight-cli` (commit `ca7f4ca`) from the maintainer's local bare repository `/home/git/Winc` (referenced via SSH alias `Git` on that machine — use the primary machine's real IP/hostname instead of `127.0.0.1` from another machine).
 

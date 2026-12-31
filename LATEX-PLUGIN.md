@@ -1,6 +1,6 @@
 # Winc LaTeX 插件：实现原理与项目配置
 
-本仓库的 [`plugins/latex/`](plugins/latex/) 是基于官方 `winc.latex` 1.1.1 修改的项目配置版插件，当前版本为 **1.8.1**，插件标识为 **`chuck.winc-latex`**，以避免与官方 `winc.latex` 冲突。官方基础源码来自 [DEEIX-AI/winc-plugins](https://github.com/DEEIX-AI/winc-plugins) 的 `plugins/latex/`。
+本仓库的 [`plugins/latex/`](plugins/latex/) 是基于官方 `winc.latex` 1.1.1 修改的项目配置版插件，当前版本为 **1.8.2**，插件标识为 **`chuck.winc-latex`**，以避免与官方 `winc.latex` 冲突。官方基础源码来自 [DEEIX-AI/winc-plugins](https://github.com/DEEIX-AI/winc-plugins) 的 `plugins/latex/`。
 
 ## 一句话原理
 
@@ -104,7 +104,7 @@ Evince 与后台桥都以 `detached: true` 的独立进程组运行，终端停�
 
 2026-12-30 在 `gmk` 以 **插件 1.8.0 + 支持 `--highlight` 的自定义 Winc 0.4.0** 验证：在隔离的虚拟 KWin 会话中启动 `evince_bridge.py` 并通过会话总线发送真实 `org.gnome.evince.Window.SyncSource` D-Bus 信号，第 11 行与第 27 行信号各自立即触发 `winc --highlight`，高亮带经像素差分与 OCR 核验精确落在对应整行；对不支持 `--highlight` 的官方 Winc 0.4.0 运行实例，`winc --highlight` 通过单实例协议自动回退为普通跳转。同时修复了 `dbus-monitor` 输出解析忽略空行分隔符导致每次跳转延迟到下一次信号才执行的问题。随后在 gmk **真实桌面会话**中完成 8/8 组端到端测试（真实主 Winc + 真实 Evince + 真实安装插件）：直接 CLI 转发 `--highlight`、插件 `build` 编译并拉起 Evince 与桥、`SyncView` 正向搜索蓝框高亮、真实线格式 `SyncSource (s,(ii),u)` 反向信号即时高亮（日志延迟 `0.008s`）、快速连点后点胜出、桥单实例复用与停止、无副作用不变量全部通过。
 
-插件清单要求 Winc `>=0.3.978`；低于此版本的 Winc 无法加载 1.8.1 插件清单。`evince_bridge.py` 反向桥优先调用 `winc --highlight`（失败回退 `winc --goto`），可独立于 Winc GUI 通过 CLI 验证。
+插件清单要求 Winc `>=0.3.978`；低于此版本的 Winc 无法加载 1.8.2 插件清单。`evince_bridge.py` 反向桥优先调用 `winc --highlight`（失败回退 `winc --goto`），可独立于 Winc GUI 通过 CLI 验证。
 
 ## 与其他 LaTeX 路径的关系
 

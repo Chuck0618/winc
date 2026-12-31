@@ -21,7 +21,7 @@
 
 ## 安装插件
 
-> **关于 Winc 版本与整行高亮**：用官网原版 Winc 也能正常使用本插件（反向跳转自动回退 `--goto` 定位光标，且没有“慢一拍”问题）；要获得反向跳转后**整行选中高亮**，需安装带 `winc --highlight` 的自定义 Winc 二进制（可放到 `/usr/local/bin/winc`，不要覆盖受 pacman 管理的 `/usr/bin/winc`），并用 `winc --help | grep -- --highlight` 验证、**重启 Winc**。完整二进制获取与源码编译步骤见 [README.md「安装」章节](README.md#安装)。
+> **关于 Winc 版本与整行高亮**：用官网原版 Winc 也能正常使用本插件（反向跳转自动回退 `--goto` 定位光标，且没有“慢一拍”问题）；要获得反向跳转后**整行选中高亮**，需安装带 `winc --highlight` 的自定义 Winc 二进制（**`winc` 和终端辅助程序 `winc-pty` 两个文件一起装到同一目录**，如 `/usr/local/bin/`，不要覆盖受 pacman 管理的 `/usr/bin/winc` 与 `/usr/bin/winc-pty`），并用 `winc --help | grep -- --highlight` 验证、**重启 Winc**。完整二进制获取与源码编译步骤见 [README.md「安装」章节](README.md#安装)。
 
 ### 1. 复制插件到 Winc 插件目录
 
@@ -238,7 +238,15 @@ my-paper/
 
 5. 如果日志里有 `[jump]` 但没高亮整行：先运行 `winc --help | grep -- --highlight` 确认当前二进制是否支持 `--highlight`；不支持则属正常回退（仅跳光标）。若刚替换了二进制，请关闭并重开 Winc 窗口以释放旧进程持有的 `winc-app.sock`。KDE Wayland 下若窗口没切到前台，可安装 `kdotool` 辅助聚焦。
 
-### 5. 插件提示 "Bun 未找到"
+### 5. 提示「未找到终端组件，请重新安装 Winc」或「终端模块未启用」
+
+- **「未找到终端组件，请重新安装 Winc」**：内置终端的辅助进程 `winc-pty` 没找到。主程序只去 **`winc` 所在目录**找 `winc-pty`（或用环境变量 `WINC_PTY` 指定），不会去 `/usr/bin` 或 PATH 找。常见原因是只把自定义 `winc` 拷到了 `/usr/local/bin/`，却没拷 `winc-pty`（另外仓库 `default-members` 只含 `crates/winc`，单独 `cargo build --release` 默认不会编译 `winc-pty`）。
+  - 解决：用 `cargo build --release -p winc -p winc-pty` 编出配套的 `target/release/winc-pty`，放到 `/usr/local/bin/winc-pty`（即自定义 `winc` 旁边），**关掉报错的终端标签重新新建终端**（或再点一次「监视并重编」）即可，一般无需重启 Winc。
+- **「终端模块未启用，正在后台运行」**：这不是故障。插件「监视并重编」声明在内置终端中运行，但 Winc 设置里的终端模块被关掉了，Winc 自动改在后台执行并在消息栏提示。想看到实时编译终端界面，到 Winc 设置里开启终端模块即可。
+
+---
+
+### 6. 插件提示 "Bun 未找到"
 
 - 先确认系统里实际安装了 Bun，常见位置：
   - `~/.bun/bin/bun`（官方 install 默认）
@@ -246,7 +254,7 @@ my-paper/
   - `/opt/bun/bin/bun`
 - 在 Winc 设置里把 `chuck.winc-latex` 的 `bunPath` 改成实际绝对路径，例如 `/usr/bin/bun`。
 
-### 6. 我想从 inline 切换到 evince
+### 7. 我想从 inline 切换到 evince
 
 直接改 `.winc/latex.json`：
 
@@ -258,7 +266,7 @@ my-paper/
 
 然后重新运行 **编译 PDF**。
 
-### 7. 清理时把 PDF 也删了
+### 8. 清理时把 PDF 也删了
 
 插件执行的是 `latexmk -c`，默认保留 PDF。如果 PDF 被删，检查你的 `latexmkrc` 或项目级 `latexmk` 配置是否覆盖了 `-c` 的行为。
 
