@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.3
+
+- Documentation update: the custom `--highlight` patch is now based on the exact official **`v0.4.0` release tag** (`4b1a55ec`, branch `feat/highlight-on-v0.4.0`, commit `b3e2ce363`) instead of the `dev` branch. Official `v0.4.0` and `dev` use different `winc-pty` protocol versions (15 vs 17) and `dev` includes newer Git panel changes; using `v0.4.0` guarantees the UI, Git module, and terminal protocol match official Winc 0.4.0 exactly (verified on gmk with pixel-identical `AE=0` comparisons against pure official Winc, and official `winc-pty` alongside custom `winc`). Also document that Git sidebar/branch indicators appear only inside a git repository (`git.root` present), matching official behavior. Plugin code unchanged.
+
 ## 1.8.2
 
 - Documentation fix: the custom Winc terminal helper `winc-pty` must be built and installed next to the `winc` binary (Winc's `default-members` only builds `crates/winc` with plain `cargo build --release`, and `helper_path` looks for `winc-pty` next to the running executable or via `WINC_PTY`). Update all custom-binary install/build commands and add FAQ entries distinguishing `未找到终端组件` (missing `winc-pty`) from `终端模块未启用，正在后台运行` (terminal module disabled, which runs plugin commands in the background normally). Plugin code unchanged.

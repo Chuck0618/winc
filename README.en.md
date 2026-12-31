@@ -165,14 +165,16 @@ To get whole-line highlight on a new Linux x86_64 machine, use either option bel
    ```bash
    git clone https://github.com/DEEIX-AI/Winc.git
    cd Winc
-   git checkout 74505b3            # verified patch base commit
+   git checkout v0.4.0             # exact official v0.4.0 release tag (not dev)
    git apply /path/to/feat-highlight-cli.patch
    # NOTE: default-members only builds crates/winc; plain `cargo build --release` skips winc-pty!
    cargo build --release -p winc -p winc-pty -j "$(nproc)"
    sudo install -m 755 target/release/winc /usr/local/bin/winc
    sudo install -m 755 target/release/winc-pty /usr/local/bin/winc-pty
    ```
-   You can also clone branch `feat/highlight-cli` (commit `ca7f4ca`) from the maintainer's local bare repository `/home/git/Winc` (referenced via SSH alias `Git` on that machine — use the primary machine's real IP/hostname instead of `127.0.0.1` from another machine).
+   You can also clone branch `feat/highlight-on-v0.4.0` (commit `b3e2ce363`) from the maintainer's local bare repository `/home/git/Winc` (referenced via SSH alias `Git` on that machine — use the primary machine's real IP/hostname instead of `127.0.0.1` from another machine).
+   - **Why the base is pinned to the `v0.4.0` tag rather than `dev`**: `dev` uses `winc-pty` protocol version 17 whereas official `0.4.0` uses **15**, and `dev` contains unreleased Git UI changes. Basing on `v0.4.0` guarantees identical Git UI, menus, and terminal protocol to official 0.4.0 (verified with `AE=0` pixel-identical comparisons against pure official Winc in both git and non-git folders).
+   - **"Git tools disappeared" note**: Winc shows the sidebar commit segment only when `git.root.is_some()` (the opened folder is inside a git repository) and the status-bar branch name when a branch `HEAD` exists. Opening a non-git folder (e.g. a LaTeX folder without `.git`) hides them **in official Winc too**; open a git repository folder to restore them.
 
 Verify after installation:
 ```bash

@@ -186,14 +186,16 @@ which dbus-monitor
    ```bash
    git clone https://github.com/DEEIX-AI/Winc.git
    cd Winc
-   git checkout 74505b3            # 已测试的补丁基线
+   git checkout v0.4.0             # 精确官网 0.4.0 发布 tag（不是 dev 分支）
    git apply /path/to/feat-highlight-cli.patch
    # 注意：仓库 default-members 只有 crates/winc，单写 cargo build --release 不会编 winc-pty！
    cargo build --release -p winc -p winc-pty -j "$(nproc)"
    sudo install -m 755 target/release/winc /usr/local/bin/winc
    sudo install -m 755 target/release/winc-pty /usr/local/bin/winc-pty
    ```
-   也可从主力机的本机裸仓库克隆现成分支（`Git:/home/git/Winc`，分支 `feat/highlight-cli`，提交 `ca7f4ca`；注意 `Git` 这个 SSH 别名在主力机上指向 `127.0.0.1`，在其它机器上需换成主力机真实 IP/主机名后再访问 `/home/git/Winc`）。
+   也可从主力机的本机裸仓库克隆现成分支（`Git:/home/git/Winc`，分支 **`feat/highlight-on-v0.4.0`**，提交 `b3e2ce363`；注意 `Git` 这个 SSH 别名在主力机上指向 `127.0.0.1`，在其它机器上需换成主力机真实 IP/主机名后再访问 `/home/git/Winc`）。
+   - **为什么基线固定为 `v0.4.0` 正式 tag 而不是 `dev` 分支**：`dev` 分支的 `winc-pty` 协议版本是 17，而官网 `0.4.0` 是 **15**（跨协议配错会报终端版本不一致），且 `dev` 包含了大量尚未发版的 Git 界面改动。固定在 `v0.4.0` tag 上的补丁保证除 `--highlight` 外，Git、界面、终端协议与官方 0.4.0 **完全一致**（已实测在 git 仓库与非 git 目录下与纯官方二进制像素差分 `AE=0`）。
+   - **“Git 工具不见了”排查**：Winc 源码中侧栏「提交」入口的显示条件是 `git.root.is_some()`（当前打开的文件夹在 git 仓库内），分支名显示条件是有分支 `HEAD`。打开非 git 目录（例如普通 LaTeX 论文文件夹）时，**官方原版同样不显示这些 Git 入口**；打开含 `.git` 的仓库目录（或仓库内子目录，能向上找到 `.git`）Git 入口即恢复显示。
 
 无论哪种方式，安装后执行验证：
 ```bash
@@ -433,7 +435,7 @@ winc-latex-plugin/
 ├── USER-GUIDE.en.md          # 英文使用指南
 ├── LATEX.md                  # Winc 原生 LaTeX 机制详解
 ├── LATEX-PLUGIN.md           # 本项目配置版插件的实现原理
-├── plugins/latex/            # 插件 1.8.2 完整源码
+├── plugins/latex/            # 插件 1.8.3 完整源码
 │   ├── plugin.json           # 声明式清单
 │   ├── scripts/              # Bun/TypeScript 辅助程序
 │   ├── scripts/evince_bridge.py      # Evince 反向跳转桥（Python 标准库，无需 python3-gi）
