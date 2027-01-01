@@ -5,7 +5,7 @@
   "license": "MIT",
   "id": "chuck.winc-latex",
   "name": "%plugin.name%",
-  "version": "1.8.3",
+  "version": "1.9.0",
   "winc": ">=0.3.978",
   "description": "%plugin.description%",
   "permissions": [
@@ -58,11 +58,13 @@
         "type": "choice",
         "options": [
           "inline",
-          "evince"
+          "evince",
+          "skim"
         ],
         "optionLabels": [
           "%setting.pdfViewer.inline%",
-          "%setting.pdfViewer.evince%"
+          "%setting.pdfViewer.evince%",
+          "%setting.pdfViewer.skim%"
         ],
         "default": "inline"
       },
@@ -201,7 +203,8 @@
             "tex"
           ],
           "platforms": [
-            "linux"
+            "linux",
+            "macos"
           ]
         }
       },
@@ -263,7 +266,8 @@
             "tex"
           ],
           "platforms": [
-            "linux"
+            "linux",
+            "macos"
           ]
         }
       }
@@ -318,7 +322,8 @@
         "key": "f8",
         "language": "tex",
         "platforms": [
-          "linux"
+          "linux",
+          "macos"
         ]
       }
     ]

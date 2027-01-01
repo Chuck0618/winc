@@ -130,14 +130,14 @@ or
 | **LaTeX: Clean Auxiliary Files** | Remove `.aux`, `.log`, `.synctex.gz`, etc., while keeping the PDF. |
 | **LaTeX: Enable Evince Reverse Search** | Manually start the Evince reverse-search bridge. |
 | **LaTeX: Disable Evince Reverse Search** | Safely stop the reverse-search bridge. |
-| **LaTeX: Forward Search to Evince** | Jump from the current LaTeX cursor position to the matching Evince PDF location (`F8`, Linux). |
+| **LaTeX: Forward Search to PDF** | Jump from the current LaTeX cursor position to the PDF location (`evince` → Evince / `skim` → Skim, `F8`). |
 | **LaTeX: Initialize Project Config (.winc/latex.json)** | Create/check the config only, without compiling. Any LaTeX command also creates it when missing. |
 
 The most commonly used command is **Build PDF**. Use **Watch and Rebuild** when writing a longer document for automatic refresh.
 
 ### GUI entry points at a glance
 
-- **Toolbar buttons** (with `.tex` open): Build PDF, Watch and Rebuild, Forward Search to Evince.
+- **Toolbar buttons** (with `.tex` open): Build PDF, Watch and Rebuild, Forward Search to PDF (Linux and macOS).
 - **Context menus** (file / tab / editor): Build PDF, Watch and Rebuild, Clean Auxiliary Files.
 - **Command palette** (`Ctrl+Shift+P`): all commands in the table above.
 - **Keybindings**: `F8` (Forward Search).
@@ -145,11 +145,11 @@ The most commonly used command is **Build PDF**. Use **Watch and Rebuild** when 
 
 ### Forward search shortcut
 
-The default shortcut is **`F8`** (Linux only, valid inside `.tex` files). A **Forward Search to Evince** toolbar button is also available.
+The default shortcut is **`F8`** (Linux and macOS, valid inside `.tex` files; on Mac media-key keyboards press `Fn+F8` or rebind). A **Forward Search to PDF** toolbar button is also available.
 
 Place the cursor on the target line in a `.tex` file and press `F8`; Evince will jump to the corresponding PDF location.
 
-If `F8` conflicts with another binding, change it in Winc settings → **Keybindings** by searching for **LaTeX: Forward Search to Evince**.
+If `F8` conflicts with another binding, change it in Winc settings → **Keybindings** by searching for **LaTeX: Forward Search to PDF**.
 
 
 ---
@@ -188,7 +188,8 @@ Example `.winc/latex.json`:
 | Scenario | Change |
 |----------|--------|
 | Need CJK or Unicode fonts | `"engine": "xelatex"` or `"lualatex"` |
-| Want to use Evince | `"viewer": "evince"` |
+| Want to use Evince (Linux) | `"viewer": "evince"` |
+| Want to use Skim (macOS) | `"viewer": "skim"` (configure Skim reverse command `winc --highlight "%file:%line"`; see the `skim` section in README) |
 | Root file is not the newest `.tex` | Edit `"root"` and `"pdf"` |
 | Need extra arguments | Append to `"args"`, e.g. `"-shell-escape"` |
 | PDF output name differs | Edit `"pdf"` |

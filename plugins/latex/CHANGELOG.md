@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.0
+
+- Add a third PDF viewer option `skim` for macOS (Skim.app, SyncTeX): Build/Watch open the PDF in Skim (`open -a Skim`), and Forward Search (`forward-search` command, toolbar button, and `F8`) is now enabled on both `linux` and `macos` (manifest schema platform value `macos`), running Skim's bundled `displayline -r <line> <pdf> <tex>` when the project viewer is `skim`. Existing Linux `inline`/`evince` behavior is unchanged and `skim` never starts the Evince bridge.
+- Forward-search command/button labels are now viewer-neutral (`LaTeX：正向搜索到 PDF` / `LaTeX: Forward Search to PDF`).
+- Child processes (`latexmk`, `winc`, Skim helpers) inherit an augmented PATH that appends `/opt/homebrew/bin`, `/usr/local/bin`, and `/Library/TeX/texbin` if missing, so launching Winc from Dock/Finder on macOS still finds Homebrew TeX and a `/usr/local/bin/winc` wrapper.
+- Reverse search on Skim needs no background bridge: Skim's native Custom TeX editor sync command calls `winc --highlight "%file:%line"`, which on a patched `--highlight` Winc jumps and highlights the whole target line.
+
 ## 1.8.3
 
 - Documentation update: the custom `--highlight` patch is now based on the exact official **`v0.4.0` release tag** (`4b1a55ec`, branch `feat/highlight-on-v0.4.0`, commit `b3e2ce363`) instead of the `dev` branch. Official `v0.4.0` and `dev` use different `winc-pty` protocol versions (15 vs 17) and `dev` includes newer Git panel changes; using `v0.4.0` guarantees the UI, Git module, and terminal protocol match official Winc 0.4.0 exactly (verified on gmk with pixel-identical `AE=0` comparisons against pure official Winc, and official `winc-pty` alongside custom `winc`). Also document that Git sidebar/branch indicators appear only inside a git repository (`git.root` present), matching official behavior. Plugin code unchanged.

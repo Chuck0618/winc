@@ -2,6 +2,7 @@ import { watch } from "node:fs"
 import { mkdir, stat } from "node:fs/promises"
 import { basename, dirname, resolve } from "node:path"
 import { ensureEvinceBridge, stopEvinceBridge } from "./bridge"
+import { childEnv, openSkimPdf, skimForwardSearch } from "./skim"
 import {
   ensureProjectConfig,
   type Engine,
@@ -47,11 +48,16 @@ async function openPdf(
   viewer: Viewer,
   ensureBridge: typeof ensureEvinceBridge,
 ): Promise<void> {
+  if (viewer === "skim") {
+    await openSkimPdf(path, projectRoot)
+    return
+  }
+
   if (viewer === "evince") {
     await ensureBridge()
     const child = Bun.spawn(["evince", path], {
       cwd: projectRoot,
-      env: process.env,
+      env: childEnv(),
       detached: true,
       stdin: "ignore",
       stdout: "ignore",
@@ -63,7 +69,7 @@ async function openPdf(
 
   const child = Bun.spawn(["winc", path], {
     cwd: projectRoot,
-    env: process.env,
+    env: childEnv(),
     stdin: "ignore",
     stdout: "inherit",
     stderr: "inherit",
@@ -139,7 +145,7 @@ export async function runAction(
 
   const child = Bun.spawn(["latexmk", ...latexArguments(action, config)], {
     cwd: rootDirectory,
-    env: process.env,
+    env: childEnv(),
     stdin: "inherit",
     stdout: "inherit",
     stderr: "inherit",
@@ -176,6 +182,13 @@ async function runForwardSearch(
   const config = ensured.config
   const pdfPath = resolve(projectRoot, config.pdf)
   const texPath = resolve(currentFile)
+  if (config.viewer === "skim") {
+    const code = await skimForwardSearch(projectRoot, pdfPath, texPath, line)
+    if (code !== 0) {
+      console.error(`LaTeX: forward search to Skim failed (exit ${code})`)
+    }
+    return code
+  }
   const scriptPath = process.env.LATEX_PLUGIN_BRIDGE_SCRIPT ?? resolve(import.meta.dir, "evince_bridge.py")
   const child = Bun.spawn(
     [scriptPath, "--forward", pdfPath, texPath, String(line), String(column)],
@@ -193,7 +206,7 @@ async function runForwardSearch(
 }
 
 function usage(): string {
-  return "Usage: latex.ts <build|watch|clean|init-config> --project <directory> [--current <file>] [--engine <pdf|xelatex|lualatex>] [--viewer <inline|evince>]; or latex.ts <evince-start|evince-stop>; or latex.ts forward --project <directory> --current <file> --line <line> [--column <column>] [--engine <pdf|xelatex|lualatex>] [--viewer <inline|evince>]"
+  return "Usage: latex.ts <build|watch|clean|init-config> --project <directory> [--current <file>] [--engine <pdf|xelatex|lualatex>] [--viewer <inline|evince|skim>]; or latex.ts <evince-start|evince-stop>; or latex.ts forward --project <directory> --current <file> --line <line> [--column <column>] [--engine <pdf|xelatex|lualatex>] [--viewer <inline|evince|skim>]"
 }
 
 export async function main(argv: string[]): Promise<number> {
@@ -229,7 +242,7 @@ export async function main(argv: string[]): Promise<number> {
           if (value !== "pdf" && value !== "xelatex" && value !== "lualatex") throw new Error(`Invalid engine: ${value}`)
           defaultEngine = value
         } else if (flag === "--viewer") {
-          if (value !== "inline" && value !== "evince") throw new Error(`Invalid viewer: ${value}`)
+          if (value !== "inline" && value !== "evince" && value !== "skim") throw new Error(`Invalid viewer: ${value}`)
           defaultViewer = value
         } else throw new Error(`Unknown argument: ${flag}\n${usage()}`)
       }
@@ -254,7 +267,7 @@ export async function main(argv: string[]): Promise<number> {
           if (value !== "pdf" && value !== "xelatex" && value !== "lualatex") throw new Error(`Invalid engine: ${value}`)
           defaultEngine = value
         } else if (flag === "--viewer") {
-          if (value !== "inline" && value !== "evince") throw new Error(`Invalid viewer: ${value}`)
+          if (value !== "inline" && value !== "evince" && value !== "skim") throw new Error(`Invalid viewer: ${value}`)
           defaultViewer = value
         } else throw new Error(`Unknown argument: ${flag}\n${usage()}`)
       }
@@ -288,7 +301,7 @@ export async function main(argv: string[]): Promise<number> {
         }
         defaultEngine = value
       } else if (flag === "--viewer") {
-        if (value !== "inline" && value !== "evince") {
+        if (value !== "inline" && value !== "evince" && value !== "skim") {
           throw new Error(`Invalid viewer: ${value}`)
         }
         defaultViewer = value

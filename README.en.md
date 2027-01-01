@@ -47,7 +47,7 @@ It extends the official `winc.latex` 1.1.1 plugin to version **1.6.1** and provi
 | **Build PDF** | Save all documents → run `latexmk` → open the PDF in the configured viewer on success. |
 | **Watch and Rebuild** | Run `latexmk -pvc -view=none` in Winc's built-in terminal and open the PDF once it becomes valid and stable (requires `winc-pty` beside the `winc` binary; if the terminal module is disabled in Winc settings, it falls back to running in the background). |
 | **Clean Auxiliary Files** | Run `latexmk -c` while preserving the PDF. |
-| **Forward Search to Evince** | Jump from `.tex` cursor to Evince PDF (`F8`, Linux only). |
+| **Forward Search to PDF** | Jump from `.tex` cursor to the configured PDF viewer (`evince` on Linux / `skim` on macOS, `F8`). |
 | **Evince reverse search** | Auto-starts in evince mode; `Ctrl+click` in Evince jumps back to Winc immediately and highlights the whole line on Winc builds with `--highlight` (falls back to `--goto` caret jump otherwise). |
 | **Bilingual UI** | Simplified Chinese and English interface strings. |
 
@@ -59,7 +59,7 @@ It extends the official `winc.latex` 1.1.1 plugin to version **1.6.1** and provi
 |--------|------------|--------|----------|
 | Build PDF | `chuck.winc-latex.build-pdf` | Build and open PDF | — |
 | Watch and Rebuild | `chuck.winc-latex.watch` | Watch and rebuild | — |
-| Forward Search to Evince | `chuck.winc-latex.forward-search` | Source → Evince PDF (Linux) | `F8` |
+| Forward Search to PDF | `chuck.winc-latex.forward-search` | Source → PDF viewer (Linux / macOS) | `F8` |
 
 ### 2. Context Menus (file / tab / editor)
 
@@ -80,12 +80,12 @@ All commands are searchable from the palette, including:
 | Setting Key | Label | Options | Default |
 |-------------|-------|---------|---------|
 | `engine` | TeX engine | `pdf` / `xelatex` / `lualatex` | `pdf` |
-| `pdfViewer` | PDF viewer | `inline` / `evince` | `inline` |
+| `pdfViewer` | PDF viewer | `inline` / `evince` / `skim` / `skim` | `inline` |
 | `bunPath` | Bun path | File path | `~/.bun/bin/bun` |
 
 ### 5. Keybindings
 
-- `F8` → Forward Search to Evince (Linux + `.tex`)
+- `F8` → Forward Search to PDF (Linux / macOS + `.tex`; on macOS press `Fn+F8` for media-key keyboards or rebind)
 
 ---
 
@@ -300,7 +300,7 @@ After the first LaTeX command, the following file appears at the project root:
 | `root` | Yes | Project-relative path to the main `.tex` file. |
 | `engine` | No | `pdf`, `xelatex`, or `lualatex`; falls back to the plugin default. |
 | `pdf` | No | Project-relative PDF path; derived from `root` if omitted. |
-| `viewer` | No | `inline` or `evince`; omitted values use the plugin `pdfViewer` default **in memory only**, without backfilling the file. |
+| `viewer` | No | `inline`, `evince`, or `skim`; omitted values use the plugin `pdfViewer` default **in memory only**, without backfilling the file. |
 | `args` | No | String array passed to `latexmk` for `build`/`watch`; clean ignores this field. |
 
 ### How the Root File Is Selected on First Creation
@@ -337,7 +337,25 @@ If the wrong root is chosen, edit `.winc/latex.json` directly and adjust `pdf`; 
 - The bridge is singleton; repeated builds do not start additional instances.
 - Switch by changing `"viewer"` to `"evince"` in `.winc/latex.json`, or set the plugin `pdfViewer` default to `evince` (only affects new configs).
 
+### skim (native Skim on macOS, forward + reverse SyncTeX)
+
+- Requires macOS, [Skim](https://skim-app.sourceforge.io/) (e.g. `/Applications/Skim.app`), `bun` (default `~/.bun/bin/bun`, configurable via `bunPath`), and a `latexmk` TeX distribution.
+- Set `"viewer": "skim"` in `.winc/latex.json` (or set plugin `pdfViewer` default to `skim` for new configs).
+- **Build / Watch**: opens the built PDF via `open -a Skim`. Skim automatically reloads changed PDFs on disk in place — **no background bridge, no D-Bus, no Python helper daemon**.
+- **Forward search (source → PDF)**: press `F8` (`Fn+F8` on Mac media-key keyboards unless you rebind it in Settings → Keybindings) or click **Forward Search to PDF**. The plugin runs Skim's `displayline -r <line> <pdf> <tex>` to jump to and select the line. The plugin appends `/opt/homebrew/bin`, `/usr/local/bin`, and `/Library/TeX/texbin` to child PATH so `latexmk`/`winc` are found even when Winc is launched from Dock/Finder.
+- **Reverse search (Skim PDF → Winc source)**: Skim natively executes a custom command on reverse search. Open **Skim → Settings → Sync**, choose **Custom** as the preset, and set:
+  - **Command**: `/Applications/winc.app/Contents/MacOS/winc` (use a Winc build that supports `--highlight` for whole-line highlight)
+  - **Arguments**: `--highlight "%file:%line"`
+  - Equivalent `defaults write` commands (restart Skim once afterwards):
+    ```bash
+    defaults write net.sourceforge.skim-app.skim SKTeXEditorPreset -string ""
+    defaults write net.sourceforge.skim-app.skim SKTeXEditorCommand -string "/Applications/winc.app/Contents/MacOS/winc"
+    defaults write net.sourceforge.skim-app.skim SKTeXEditorArguments -string '--highlight "%file:%line"'
+    ```
+- Use Skim's own configured reverse-click gesture (typically **Shift+Command+click**). Skim then runs `winc --highlight <file>:<line>` per click, forwarding to your running `--highlight`-patched Winc instance so it raises the `.tex` editor and highlights the entire line. Official unpatched Winc without `--highlight` is not compatible with this Skim command preset.
+
 ---
+
 
 ## Evince Reverse Search
 
@@ -352,7 +370,7 @@ When `viewer` is `evince`, the plugin manages the bridge automatically; you can 
 
 ### Forward Search (Source → Evince PDF)
 
-In `evince` mode, press **`F8`** to jump from the current cursor position in the LaTeX source to the matching location in the Evince PDF. The toolbar also exposes a **Forward Search to Evince** button, and the command is available from `Ctrl+Shift+P`.
+In `evince` mode, press **`F8`** to jump from the current cursor position in the LaTeX source to the matching location in the Evince PDF. The toolbar also exposes a **Forward Search to PDF** button, and the command is available from `Ctrl+Shift+P`.
 
 ![Forward search to Evince demo](screenshots/forward-search-demo.gif)
 

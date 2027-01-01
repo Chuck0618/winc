@@ -130,14 +130,14 @@ my-paper/
 | LaTeX：清理辅助文件 | LaTeX: Clean Auxiliary Files | 删除 `.aux`、`.log`、`.synctex.gz` 等辅助文件，保留 PDF。 |
 | LaTeX：启用 Evince 反向搜索 | LaTeX: Enable Evince Reverse Search | 手动启动 Evince 反向跳转桥。 |
 | LaTeX：停用 Evince 反向搜索 | LaTeX: Disable Evince Reverse Search | 安全停止反向跳转桥。 |
-| LaTeX：正向搜索到 Evince | LaTeX: Forward Search to Evince | 从当前 LaTeX 光标位置跳转到 Evince PDF 对应处（快捷键 `F8`，Linux）。 |
+| LaTeX：正向搜索到 PDF | LaTeX: Forward Search to PDF | 从当前光标跳到 PDF 对应处（`evince` 走 Evince / `skim` 走 Skim，快捷键 `F8`）。 |
 | LaTeX：初始化项目配置 (.winc/latex.json) | LaTeX: Initialize Project Config (.winc/latex.json) | 只创建/检查配置，不编译；缺配置时首次运行任意命令也会自动创建。 |
 
 最常用的就是 **编译 PDF**；写长文档时可用 **监视并重编** 自动刷新。
 
 ### GUI 入口速查
 
-- **工具栏按钮**（打开 `.tex` 显示）：编译 PDF、监视并重编、正向搜索到 Evince。
+- **工具栏按钮**（打开 `.tex` 显示）：编译 PDF、监视并重编、正向搜索到 PDF（支持 Linux 与 macOS）。
 - **右键菜单**（文件 / 标签 / 编辑器）：编译 PDF、监视并重编、清理辅助文件。
 - **命令面板**（`Ctrl+Shift+P`）：上表全部命令。
 - **快捷键**：`F8`（正向搜索）。
@@ -145,11 +145,11 @@ my-paper/
 
 ### 正向搜索快捷键
 
-默认快捷键为 **`F8`**（仅 Linux、`.tex` 文件内有效）。工具栏也提供 **正向搜索到 Evince** 按钮。
+默认快捷键为 **`F8`**（Linux 与 macOS 的 `.tex` 文件内有效；Mac 默认媒体键键盘需 `Fn+F8` 或改绑其他键）。工具栏也提供 **正向搜索到 PDF** 按钮。
 
 在 `.tex` 文件里把光标放到目标行，按一下 `F8`，Evince 就会跳转到 PDF 对应位置。
 
-如果 `F8` 冲突，可在 Winc 设置 → **Keybindings** 里搜索 **LaTeX：正向搜索到 Evince** 自行修改。
+如果 `F8` 冲突，可在 Winc 设置 → **Keybindings** 里搜索 **LaTeX：正向搜索到 PDF** 自行修改。
 
 
 ---
@@ -188,7 +188,8 @@ my-paper/
 | 场景 | 修改项 |
 |------|--------|
 | 需要中文支持 | `"engine": "xelatex"` 或 `"lualatex"` |
-| 想用 Evince | `"viewer": "evince"` |
+| 想用 Evince（Linux） | `"viewer": "evince"` |
+| 想用 Skim（macOS） | `"viewer": "skim"`（Skim 里反向点击配 `winc --highlight "%file:%line"`，详见 README 的 `skim` 章节） |
 | 主文件不是最新 `.tex` | 修改 `"root"` 和 `"pdf"` |
 | 需要额外参数 | 在 `"args"` 里追加，例如 `"-shell-escape"` |
 | 生成的 PDF 文件名不同 | 修改 `"pdf"` |

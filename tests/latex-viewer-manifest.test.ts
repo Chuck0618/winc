@@ -7,10 +7,11 @@ const manifestPath = resolve(pluginDir, "plugin.json")
 
 test("declares viewer setting and forwards it to all latex actions", async () => {
   const manifest = await Bun.file(manifestPath).json()
-  expect(manifest.version).toBe("1.8.3")
+  expect(manifest.version).toBe("1.9.0")
   const viewer = manifest.contributes.settings.find((setting: any) => setting.key === "pdfViewer")
   expect(viewer?.type).toBe("choice")
-  expect(viewer?.options).toEqual(["inline", "evince"])
+  expect(viewer?.options).toEqual(["inline", "evince", "skim"])
+  expect(viewer?.optionLabels).toContain("%setting.pdfViewer.skim%")
   expect(viewer?.default).toBe("inline")
 
   for (const [id, action] of Object.entries({ "build-pdf": "build", watch: "watch", clean: "clean" })) {
@@ -40,7 +41,27 @@ test("bridge commands need no project or tex context and sources exist", async (
     expect(command?.when).toBeUndefined()
   }
   expect(manifest.requires.some((requirement: any) => requirement.program === "evince")).toBe(false)
-  for (const script of ["latex.ts", "config.ts", "runner.ts", "bridge.ts", "evince_bridge.py"]) {
+  for (const script of ["latex.ts", "config.ts", "runner.ts", "bridge.ts", "evince_bridge.py", "skim.ts"]) {
     expect(existsSync(resolve(pluginDir, "scripts", script))).toBe(true)
+  }
+})
+
+test("exposes forward search on both Linux and macOS (schema value macos) and localizes skim label", async () => {
+  const manifest = await Bun.file(manifestPath).json()
+
+  const command = manifest.contributes.commands.find((candidate: any) => candidate.id === "forward-search")
+  expect(command?.when?.extensions).toContain("tex")
+  expect(command?.when?.platforms).toEqual(expect.arrayContaining(["linux", "macos"]))
+
+  const button = manifest.contributes.buttons.find((candidate: any) => candidate.command === "chuck.winc-latex.forward-search")
+  expect(button?.when?.platforms).toEqual(expect.arrayContaining(["linux", "macos"]))
+
+  const keybinding = manifest.contributes.keybindings.find((candidate: any) => candidate.command === "chuck.winc-latex.forward-search")
+  expect(keybinding?.platforms).toEqual(expect.arrayContaining(["linux", "macos"]))
+
+  for (const locale of ["zh-CN", "en-US"]) {
+    const strings = await Bun.file(resolve(pluginDir, `locales/${locale}.json`)).json()
+    expect(typeof strings["setting.pdfViewer.skim"]).toBe("string")
+    expect(strings["setting.pdfViewer.skim"].length).toBeGreaterThan(0)
   }
 })

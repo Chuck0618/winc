@@ -2,14 +2,14 @@
 
 [English](README.md) · 简体中文
 
-使用 `latexmk` 编译项目级 `.winc/latex.json` 中配置的 LaTeX 主入口，可选择 Winc 内置预览（inline）或 Evince 阅读 PDF，并支持监视重编、清理辅助文件和无需自启的 Evince 反向跳转。
+使用 `latexmk` 编译项目级 `.winc/latex.json` 中配置的 LaTeX 主入口，可选择 Winc 内置预览（inline）、Evince（Linux）或 Skim（macOS）阅读 PDF，并支持监视重编、清理辅助文件和正反向跳转。
 
 ## 所需程序
 
 - Winc `0.3.978` 或更高版本。
 - Bun `1.5` 或更高版本。插件设置 `bunPath` 默认为 `~/.bun/bin/bun`（Winc 会展开 `~/`），也可写其他绝对路径，例如 `/usr/bin/bun`、`/opt/bun/bin/bun` 或 `/home/gmk/.bun/bin/bun`。
 - `latexmk` 及包含所选引擎的 TeX 发行版。
-- 仅 Evince 模式需要 Linux、Evince、Python 3 与 Python GI/Gio。inline 模式不需要这些组件，也不会启动后台桥。
+- 仅 Evince 模式需要 Linux、Evince、Python 3 与 Python GI/Gio。`inline` 和 `skim` 模式都不需要 Python GI 或后台桥；`skim` 模式需要 macOS 与 Skim（正向用其自带 `displayline`，反向用 Skim 原生自定义命令）。
 
 Bun 辅助程序按需启动 `latexmk`、`winc`、Evince 和随插件发布的 Python 反向跳转桥。请只安装和运行你信任的本插件源码。
 
@@ -45,7 +45,7 @@ Bun 辅助程序按需启动 `latexmk`、`winc`、Evince 和随插件发布的 P
 | `root` | 必填，项目内的主 `.tex` 相对路径。 |
 | `engine` | `pdf`、`xelatex` 或 `lualatex`。 |
 | `pdf` | 项目内的 PDF 相对路径；省略时由 `root` 推导。 |
-| `viewer` | `inline` 或 `evince`；省略时读取插件默认设置，不回写文件。 |
+| `viewer` | `inline`、`evince` 或 `skim`；省略时读取插件默认设置，不回写文件。 |
 | `args` | build/watch 传给 latexmk 的参数字符串数组；省略时使用上图默认值。clean 不读取此字段。 |
 | `version` | 当前固定为 `1`。 |
 
@@ -58,14 +58,14 @@ Bun 辅助程序按需启动 `latexmk`、`winc`、Evince 和随插件发布的 P
 | LaTeX：清理辅助文件 | 在主文件目录执行 `latexmk -c`，保留 PDF。 |
 | LaTeX：启用 Evince 反向跳转 | 手动启动或复用插件管理的单实例后台桥，不创建项目配置。 |
 | LaTeX：停用 Evince 反向跳转 | 核验 PID、脚本真实路径和启动标识后停止插件桥，不创建项目配置。 |
-| LaTeX：正向搜索到 Evince | 从当前 `.tex` 光标位置调用 Evince `SyncView` 跳转到 PDF 对应位置；工具栏按钮 + 默认单键 `F8`（Linux）。 |
+| LaTeX：正向搜索到 PDF | `evince` 时调 Evince `SyncView`（Linux），`skim` 时调 Skim `displayline`（macOS）；工具栏按钮 + 默认 `F8`（macOS 媒体键键盘可用 `Fn+F8` 或改绑）。 |
 | LaTeX：初始化项目配置 (.winc/latex.json) | 只创建/检查 `.winc/latex.json`，不编译。所有 LaTeX 命令在配置缺失时也会自动创建。 |
 
 ## GUI 接口
 
 | 入口 | 包含内容 |
 | ---- | ---- |
-| 工具栏按钮（`.tex` 打开时） | 编译 PDF、监视并重编、正向搜索到 Evince（`F8`） |
+| 工具栏按钮（`.tex` 打开时） | 编译 PDF、监视并重编、正向搜索到 PDF（`F8`，Linux/macOS） |
 | 右键菜单（文件 / 标签 / 编辑器） | 编译 PDF、监视并重编、清理辅助文件 |
 | 命令面板（`Ctrl+Shift+P`） | 上方所有命令 |
 | 插件设置页 | `engine`（默认引擎）、`pdfViewer`（默认阅读器）、`bunPath`（Bun 路径） |
@@ -74,6 +74,14 @@ Bun 辅助程序按需启动 `latexmk`、`winc`、Evince 和随插件发布的 P
 
 编译使用 `-file-line-error` 时，形如 `./main.tex:12: Undefined control sequence.` 的输出会成为编辑器诊断或终端链接。
 
+
+
+## macOS Skim 模式（viewer 设为 "skim"）
+
+- 在 `.winc/latex.json` 中把 `"viewer"` 设为 `"skim"`。编译/监视成功后用 `open -a Skim` 打开 PDF，Skim 会自动随文件变化刷新，**不需要启动任何后台桥**。插件会自动给子进程 PATH 补上 `/opt/homebrew/bin`、`/usr/local/bin`、`/Library/TeX/texbin`，从 Dock/Finder 启动 Winc 也能找到 `latexmk`。
+- 正向跳转按 `F8`（或点工具栏「正向搜索到 PDF」），调用 Skim 的 `displayline -r <行> <PDF> <TEX>`。首次调用若弹出「Winc 想要控制 Skim」请点「允许」（一次后永久生效；若误拒可在 macOS 系统设置 → 隐私与安全性 → 自动化 中重新勾选 Winc → Skim）。
+- 反向跳转在 Skim → Settings → Sync 里把 Preset 设为 **Custom**：Command 填 `/Applications/winc.app/Contents/MacOS/winc`（带 `--highlight` 的补丁版），Arguments 填 `--highlight "%file:%line"`（或执行 `defaults write net.sourceforge.skim-app.skim SKTeXEditorPreset -string ""`、`SKTeXEditorCommand` 为上述路径、`SKTeXEditorArguments -string '--highlight "%file:%line"'` 后重启 Skim）。在 Skim 里按反跳手势（如 `Shift+Command+点击`）即可让运行中的 Winc 跳到对应 `.tex` 并整行高亮。
+- 若与官方 `winc.latex` 出现重复按钮，请在 Winc 设置中禁用官方 `winc.latex`。
 
 ## 反向跳转高亮与 Winc 版本说明
 

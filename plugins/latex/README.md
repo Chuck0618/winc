@@ -43,7 +43,7 @@ The scan skips `.git`, `.winc`, `node_modules`, `dist`, `build`, `out`, and symb
 | `root` | Required project-relative path to the main `.tex` file. |
 | `engine` | `pdf`, `xelatex`, or `lualatex`. |
 | `pdf` | Project-relative PDF path; derived from `root` when omitted. |
-| `viewer` | `inline` or `evince`; an omitted value uses the plugin default in memory without backfilling. |
+| `viewer` | `inline`, `evince`, or `skim`; an omitted value uses the plugin default in memory without backfilling. |
 | `args` | String arguments passed to latexmk by build/watch; the defaults above are used when omitted. Clean does not read this field. |
 | `version` | Currently fixed at `1`. |
 
@@ -56,14 +56,14 @@ The scan skips `.git`, `.winc`, `node_modules`, `dist`, `build`, `out`, and symb
 | LaTeX: Clean Auxiliary Files | Runs `latexmk -c` in the root file's directory, preserving the PDF. |
 | LaTeX: Enable Evince Reverse Search | Manually starts or reuses the plugin-managed singleton bridge without creating a project config. |
 | LaTeX: Disable Evince Reverse Search | Verifies PID, script realpath and start identity before stopping the plugin bridge, without creating a project config. |
-| LaTeX: Forward Search to Evince | Calls Evince's `SyncView` D-Bus method from the current `.tex` cursor position to jump to the matching PDF location. Toolbar button + default single-key `F8` (Linux). |
+| LaTeX: Forward Search to PDF | Calls Evince `SyncView` for `evince` (Linux) or Skim `displayline` for `skim` (macOS). Toolbar button + `F8` (use `Fn+F8` or rebind on macOS media-key keyboards). |
 | LaTeX: Initialize Project Config (.winc/latex.json) | Create/check `.winc/latex.json` without compiling. Any LaTeX command also creates it when missing. |
 
 ## GUI interface
 
 | Entry | Contents |
 | ---- | ---- |
-| Toolbar buttons (with `.tex` open) | Build PDF, Watch and Rebuild, Forward Search to Evince (`F8`) |
+| Toolbar buttons (with `.tex` open) | Build PDF, Watch and Rebuild, Forward Search to PDF (`F8`, Linux/macOS) |
 | Context menus (file / tab / editor) | Build PDF, Watch and Rebuild, Clean Auxiliary Files |
 | Command palette (`Ctrl+Shift+P`) | All commands above |
 | Plugin settings page | `engine` (default engine), `pdfViewer` (default viewer), `bunPath` (Bun path) |
@@ -78,6 +78,19 @@ With `-file-line-error`, output such as `./main.tex:12: Undefined control sequen
 - Requires Winc `>=0.3.978` with `process` permission only. If the official `winc.latex` plugin is also installed, enable only this plugin in Settings to avoid duplicate menus.
 - Reverse search calls `winc --highlight` to select and highlight the whole target line, falling back to `winc --goto` (caret jump only) on official Winc builds without `--highlight`. Forward search (`F8`) and Build/Watch behave identically on both binaries.
 - Official Winc 0.4.0 does not ship `--highlight` yet. For whole-line highlight, install the custom binary with `--highlight` (recommended at `/usr/local/bin/winc` rather than overwriting package-managed `/usr/bin/winc`) and **restart Winc** so it owns `winc-app.sock`. Verify with `winc --help | grep -- --highlight`. If you see `未找到终端组件` (terminal component not found), `winc-pty` is missing next to the custom `winc` binary (`helper_path` checks only the executable's directory or `WINC_PTY`; also `cargo build --release` alone builds only `winc` due to `default-members` — use `-p winc -p winc-pty`) — place a matching `winc-pty` beside `winc`. `Watch and Rebuild` runs in Winc's built-in terminal; if the terminal module is disabled in Winc settings, Winc prints `终端模块未启用，正在后台运行` and runs it in the background automatically.
+
+
+## macOS Skim Mode (`viewer` = `"skim"`)
+
+- Set `"viewer": "skim"` in `.winc/latex.json`. Build/Watch open the PDF with `open -a Skim` (Skim reloads changed files automatically) — **no background bridge or D-Bus is started**. Child processes get `/opt/homebrew/bin`, `/usr/local/bin`, and `/Library/TeX/texbin` appended to PATH so `latexmk` works even when Winc is launched from Dock/Finder.
+- Forward search (`F8` / toolbar button) runs Skim's `displayline -r <line> <pdf> <tex>`.
+- Reverse search is handled natively by Skim: in **Skim → Settings → Sync**, set Preset to **Custom**, Command to `/Applications/winc.app/Contents/MacOS/winc` (a `--highlight`-patched Winc), and Arguments to `--highlight "%file:%line"`. Alternatively run:
+  ```bash
+  defaults write net.sourceforge.skim-app.skim SKTeXEditorPreset -string ""
+  defaults write net.sourceforge.skim-app.skim SKTeXEditorCommand -string "/Applications/winc.app/Contents/MacOS/winc"
+  defaults write net.sourceforge.skim-app.skim SKTeXEditorArguments -string '--highlight "%file:%line"'
+  ```
+  Restart Skim once after `defaults write`. Using Skim's reverse-click gesture then invokes `winc --highlight <file>:<line>`, highlighting the whole line in your running Winc. If toolbar buttons duplicate with official `winc.latex`, disable `winc.latex` in Winc settings.
 
 ## Security and limitations
 

@@ -336,3 +336,25 @@ test("does not strip comment-like sequences inside string values", async () => {
     expect(await readFile(path, "utf8")).toBe(raw)
   })
 })
+
+test("accepts skim viewer in existing config without modifying bytes", async () => {
+  await withTempDir(async (projectRoot) => {
+    await writeTex(projectRoot, "main.tex", 100)
+    const raw = '{"root":"main.tex","viewer":"skim"}\n'
+    const path = await writeRawConfig(projectRoot, raw)
+    const result = await ensureProjectConfig({ projectRoot, defaultEngine: "pdf" })
+    expect(result.config.viewer).toBe("skim")
+    expect(await readFile(path, "utf8")).toBe(raw)
+  })
+})
+
+test("writes skim defaultViewer and documents skim in generated config comments", async () => {
+  await withTempDir(async (projectRoot) => {
+    await writeTex(projectRoot, "main.tex", 100)
+    const result = await ensureProjectConfig({ projectRoot, defaultEngine: "pdf", defaultViewer: "skim" })
+    expect(result.config.viewer).toBe("skim")
+    const raw = await readFile(result.configPath, "utf8")
+    expect(raw).toContain('"skim"')
+    expect(JSON.parse(stripJsonComments(raw))).toEqual(result.config)
+  })
+})

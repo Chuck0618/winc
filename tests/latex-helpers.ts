@@ -157,3 +157,46 @@ export async function readFakeLog(
   const raw = await readFile(path, "utf8").catch(() => "")
   return raw.trim().split("\n").filter(Boolean).map((line) => JSON.parse(line))
 }
+
+export interface FakeSkim {
+  openLog: string
+  displaylineLog: string
+}
+
+export async function withFakeSkim(
+  projectRoot: string,
+  options: { openExit?: number; displaylineExit?: number } = {},
+  run: (skim: FakeSkim) => Promise<void>,
+): Promise<void> {
+  const directory = join(projectRoot, ".fake-skim")
+  await mkdir(directory, { recursive: true })
+  const openLog = join(directory, "skim-open.ndjson")
+  const displaylineLog = join(directory, "skim-displayline.ndjson")
+
+  const makeScript = (logPath: string, exitCode: number) =>
+    `#!/usr/bin/env bun
+import { appendFile } from "node:fs/promises"
+await appendFile(${JSON.stringify(logPath)}, JSON.stringify({ argv: Bun.argv.slice(2), cwd: process.cwd() }) + "\\n")
+process.exit(${exitCode})
+`
+
+  const openScript = join(directory, "skim-open")
+  const displaylineScript = join(directory, "skim-displayline")
+  await writeFile(openScript, makeScript(openLog, options.openExit ?? 0))
+  await writeFile(displaylineScript, makeScript(displaylineLog, options.displaylineExit ?? 0))
+  await chmod(openScript, 0o755)
+  await chmod(displaylineScript, 0o755)
+
+  const oldOpen = process.env.LATEX_PLUGIN_SKIM_OPEN
+  const oldDisplayline = process.env.LATEX_PLUGIN_SKIM_DISPLAYLINE
+  process.env.LATEX_PLUGIN_SKIM_OPEN = openScript
+  process.env.LATEX_PLUGIN_SKIM_DISPLAYLINE = displaylineScript
+  try {
+    await run({ openLog, displaylineLog })
+  } finally {
+    if (oldOpen === undefined) delete process.env.LATEX_PLUGIN_SKIM_OPEN
+    else process.env.LATEX_PLUGIN_SKIM_OPEN = oldOpen
+    if (oldDisplayline === undefined) delete process.env.LATEX_PLUGIN_SKIM_DISPLAYLINE
+    else process.env.LATEX_PLUGIN_SKIM_DISPLAYLINE = oldDisplayline
+  }
+}

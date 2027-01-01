@@ -5,10 +5,12 @@ import { runAction } from "../plugins/latex/scripts/runner"
 import {
   readFakeLog,
   withFakePrograms,
+  withFakeSkim,
   withTempDir,
   writeProjectConfig,
   writeTex,
 } from "./latex-helpers"
+import { childEnv } from "../plugins/latex/scripts/skim"
 
 const defaultArgs = ["-interaction=nonstopmode", "-file-line-error", "-synctex=1"]
 
@@ -30,7 +32,7 @@ function config(
   root = "main.tex",
   engine = "pdf",
   pdf = "main.pdf",
-  viewer?: "inline" | "evince",
+  viewer?: "inline" | "evince" | "skim",
 ): string {
   const value: Record<string, unknown> = { version: 1, root, engine, pdf, args: defaultArgs }
   if (viewer !== undefined) value.viewer = viewer
@@ -418,4 +420,98 @@ test("init-config creates project config without running latexmk", async () => {
       },
     )
   })
+})
+
+test("skim build runs latexmk then opens Skim without winc or Evince bridge", async () => {
+  await withTempDir(async (projectRoot) => {
+    await writeTex(projectRoot, "main.tex", 100)
+    await writeProjectConfig(projectRoot, config("main.tex", "pdf", "main.pdf", "skim"))
+    const pdf = join(projectRoot, "main.pdf")
+
+    await withFakePrograms(projectRoot, { createPdf: pdf, includeEvince: false }, async ({ wincLog, evinceLog, latexLog }) => {
+      await withFakeSkim(projectRoot, {}, async ({ openLog, displaylineLog }) => {
+        let bridgeStarts = 0
+        const ensureBridge = async () => {
+          bridgeStarts++
+          throw new Error("skim must never start the Evince bridge")
+        }
+        expect(await runAction("build", { projectRoot, defaultEngine: "pdf", defaultViewer: "skim" }, ensureBridge)).toBe(0)
+        expect(bridgeStarts).toBe(0)
+        expect((await readFakeLog(latexLog)).length).toBe(1)
+        expect(await readFakeLog(openLog)).toEqual([{ argv: ["-a", "Skim", pdf], cwd: projectRoot }])
+        expect(await readFakeLog(wincLog)).toEqual([])
+        expect(await readFakeLog(evinceLog)).toEqual([])
+        expect(await readFakeLog(displaylineLog)).toEqual([])
+      })
+    })
+  })
+})
+
+test("skim build rejects when opening Skim fails", async () => {
+  await withTempDir(async (projectRoot) => {
+    await writeTex(projectRoot, "main.tex", 100)
+    await writeProjectConfig(projectRoot, config("main.tex", "pdf", "main.pdf", "skim"))
+    const pdf = join(projectRoot, "main.pdf")
+
+    await withFakePrograms(projectRoot, { createPdf: pdf, includeEvince: false }, async () => {
+      await withFakeSkim(projectRoot, { openExit: 3 }, async () => {
+        await expect(runAction("build", { projectRoot, defaultEngine: "pdf" }, async () => ({ pid: 0, alreadyRunning: false }))).rejects.toThrow(/Skim/)
+      })
+    })
+  })
+})
+
+test("skim forward search invokes displayline and never calls the Evince bridge script", async () => {
+  await withTempDir(async (projectRoot) => {
+    await writeTex(projectRoot, "main.tex", 100)
+    await writeProjectConfig(projectRoot, config("main.tex", "pdf", "main.pdf", "skim"))
+    const pdf = join(projectRoot, "main.pdf")
+    const tex = join(projectRoot, "main.tex")
+    await writeFile(pdf, "%PDF-1.4\n% fake\n%%EOF\n")
+    const cli = resolve(import.meta.dir, "../plugins/latex/scripts/latex.ts")
+
+    await withFakePrograms(projectRoot, { includeBridgeScript: true, includeEvince: false }, async ({ bridgeLog }) => {
+      await withFakeSkim(projectRoot, {}, async ({ displaylineLog }) => {
+        const child = Bun.spawn(
+          [process.execPath, cli, "forward", "--project", projectRoot, "--current", tex, "--line", "8", "--viewer", "skim"],
+          { env: process.env, stdout: "pipe", stderr: "pipe" },
+        )
+        expect(await child.exited).toBe(0)
+        expect(await readFakeLog(displaylineLog)).toEqual([{ argv: ["-r", "8", pdf, tex], cwd: projectRoot }])
+        expect(await readFakeLog(bridgeLog!)).toEqual([])
+      })
+    })
+  })
+})
+
+test("skim forward search returns nonzero exit code when displayline fails", async () => {
+  await withTempDir(async (projectRoot) => {
+    await writeTex(projectRoot, "main.tex", 100)
+    await writeProjectConfig(projectRoot, config("main.tex", "pdf", "main.pdf", "skim"))
+    const pdf = join(projectRoot, "main.pdf")
+    const tex = join(projectRoot, "main.tex")
+    await writeFile(pdf, "%PDF-1.4\n% fake\n%%EOF\n")
+    const cli = resolve(import.meta.dir, "../plugins/latex/scripts/latex.ts")
+
+    await withFakePrograms(projectRoot, { includeBridgeScript: true, includeEvince: false }, async ({ bridgeLog }) => {
+      await withFakeSkim(projectRoot, { displaylineExit: 4 }, async () => {
+        const child = Bun.spawn(
+          [process.execPath, cli, "forward", "--project", projectRoot, "--current", tex, "--line", "8"],
+          { env: process.env, stdout: "pipe", stderr: "pipe" },
+        )
+        expect(await child.exited).toBe(4)
+        expect(await readFakeLog(bridgeLog!)).toEqual([])
+      })
+    })
+  })
+})
+
+test("childEnv appends macOS tool directories at the end of PATH without duplicates", () => {
+  const env = childEnv({ PATH: "/fake/bin:/usr/bin:/opt/homebrew/bin" })
+  const parts = env.PATH!.split(":")
+  expect(parts[0]).toBe("/fake/bin")
+  expect(parts[1]).toBe("/usr/bin")
+  expect(parts.filter((p) => p === "/opt/homebrew/bin").length).toBe(1)
+  expect(parts).toContain("/usr/local/bin")
+  expect(parts).toContain("/Library/TeX/texbin")
 })

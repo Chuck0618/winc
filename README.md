@@ -59,7 +59,7 @@
 |------|---------|------|--------|
 | 编译 PDF | `chuck.winc-latex.build-pdf` | 保存 → `latexmk` 编译 → 打开 PDF | — |
 | 监视并重编 | `chuck.winc-latex.watch` | 持续监听重编并自动打开 PDF | — |
-| 正向搜索到 Evince | `chuck.winc-latex.forward-search` | 从源码光标跳转到 Evince PDF 对应处（仅 Linux） | `F8` |
+| 正向搜索到 PDF | `chuck.winc-latex.forward-search` | 从源码光标跳转到配置的 PDF 阅读器对应处（Linux Evince / macOS Skim） | `F8` |
 
 ### 2. 命令面板（`Ctrl+Shift+P`）
 
@@ -70,7 +70,7 @@
 | LaTeX：清理辅助文件 | LaTeX: Clean Auxiliary Files | `chuck.winc-latex.clean` | `latexmk -c` 清理辅助文件 |
 | LaTeX：启用 Evince 反向跳转 | LaTeX: Enable Evince Reverse Search | `chuck.winc-latex.evince-start` | 手动启动反向跳转桥（evince 模式下通常自动启动） |
 | LaTeX：停用 Evince 反向跳转 | LaTeX: Disable Evince Reverse Search | `chuck.winc-latex.evince-stop` | 停止反向跳转桥 |
-| LaTeX：正向搜索到 Evince | LaTeX: Forward Search to Evince | `chuck.winc-latex.forward-search` | 源码 → PDF 跳转（Linux，`F8`） |
+| LaTeX：正向搜索到 PDF | LaTeX: Forward Search to PDF | `chuck.winc-latex.forward-search` | 源码 → PDF 跳转（Linux `evince` / macOS `skim`，`F8`） |
 | LaTeX：初始化项目配置 (.winc/latex.json) | LaTeX: Initialize Project Config | `chuck.winc-latex.init-config` | 立即生成 `.winc/latex.json`（不编译） |
 
 ### 3. 右键菜单（文件 / 标签 / 编辑器）
@@ -83,7 +83,7 @@
 
 | 快捷键 | 命令 | 生效条件 |
 |--------|------|----------|
-| `F8` | 正向搜索到 Evince | Linux + 当前 `.tex` 文件 |
+| `F8` | 正向搜索到 PDF | Linux 或 macOS + 当前 `.tex` 文件（Mac 默认媒体键需按 `Fn+F8` 或自改快捷键） |
 
 快捷键冲突时可在 **Settings → Keybindings** 中搜索对应命令修改。
 
@@ -92,7 +92,7 @@
 | 设置键 | 名称 | 可选值 | 默认值 | 说明 |
 |--------|------|--------|--------|------|
 | `engine` | TeX 引擎 | `pdf` / `xelatex` / `lualatex` | `pdf` | 默认编译引擎，可被 `.winc/latex.json` 的 `engine` 覆盖 |
-| `pdfViewer` | PDF 阅读器 | `inline` / `evince` | `inline` | 默认阅读器，可被 `.winc/latex.json` 的 `viewer` 覆盖 |
+| `pdfViewer` | PDF 阅读器 | `inline` / `evince` / `skim` | `inline` | 默认阅读器，可被 `.winc/latex.json` 的 `viewer` 覆盖 |
 | `bunPath` | Bun 路径 | 文件路径 | `~/.bun/bin/bun` | Bun 可执行文件路径 |
 
 ### 6. 项目配置文件 `.winc/latex.json`
@@ -103,7 +103,7 @@
 | `root` | string | 主 `.tex` 文件相对路径 |
 | `engine` | string | `pdf` / `xelatex` / `lualatex` |
 | `pdf` | string | 输出 PDF 相对路径 |
-| `viewer` | string | `inline` / `evince` |
+| `viewer` | string | `inline` / `evince` / `skim` |
 | `args` | string[] | 传给 `latexmk` 的参数 |
 
 支持 JSONC 注释；已存在的配置不会被插件覆盖。
@@ -323,7 +323,7 @@ winc plugin check ~/.config/winc/plugins/chuck.winc-latex
 | `root` | 是 | 项目内主 `.tex` 文件的相对路径。 |
 | `engine` | 否 | `pdf`、`xelatex`、`lualatex` 之一；缺失时使用插件默认。 |
 | `pdf` | 否 | 项目内 PDF 的相对路径；省略时由 `root` 改扩展名得到。 |
-| `viewer` | 否 | `inline` 或 `evince`；省略时只在内存中使用插件 `pdfViewer` 默认值，**不回写文件**。 |
+| `viewer` | 否 | `inline`、`evince` 或 `skim`；省略时只在内存中使用插件 `pdfViewer` 默认值，**不回写文件**。 |
 | `args` | 否 | `build`/`watch` 传给 `latexmk` 的字符串数组；省略时使用上图默认值。 |
 
 ### 首次选择主文件的规则
@@ -360,6 +360,25 @@ winc plugin check ~/.config/winc/plugins/chuck.winc-latex
 - 桥是单实例的，重复编译不会重复启动。
 - 切换方法：把 `.winc/latex.json` 中的 `"viewer"` 改成 `"evince"`，或在插件设置里把 `pdfViewer` 默认值设为 `evince`（仅影响新配置）。
 
+### skim（macOS 原生 Skim，支持正反向跳转）
+
+- 适用于 macOS，需已安装 [Skim](https://skim-app.sourceforge.io/)（如 `/Applications/Skim.app`）和 `bun`（默认 `~/.bun/bin/bun`，可在设置里改 `bunPath`）。LaTeX 编译链需已安装 `latexmk` 和 TeX 发行版（如 MacTeX / BasicTeX / Homebrew TeX）。
+- 项目 `.winc/latex.json` 中设置 `"viewer": "skim"`（或在插件设置里把 `pdfViewer` 默认设为 `skim` 后再新建配置）。
+- **编译 / 监视**：用 `latexmk` 编译后通过 `open -a Skim` 打开 PDF；Skim 默认自动检测磁盘文件变化并原位刷新，不需要任何后台桥进程，也不需要 D-Bus。
+- **正向搜索（源码 → PDF）**：在 `.tex` 中按 `F8`（Mac 笔记本/妙控键盘默认媒体键需 `Fn+F8`，或在 Settings → Keybindings 搜索「LaTeX：正向搜索到 PDF」改成自定义组合键）或点工具栏「正向搜索到 PDF」，插件调用 Skim 自带 `displayline -r <行号> <PDF> <TEX>` 跳到对应行并选中、切到 Skim。从 Dock/Finder 启动 Winc 时插件已自动补齐 `/opt/homebrew/bin`、`/usr/local/bin`、`/Library/TeX/texbin` 到子进程 PATH，无需手动改全局环境变量。
+- **反向搜索（Skim PDF → Winc 源码）**：Skim 原生支持点一下调用自定义命令，**无需 Linux 那套 Python/D-Bus 反向桥**。在 Skim 菜单打开 **Skim → Settings…（或 Preferences…）→ Sync（同步）**，Preset 选 **Custom（自定义）**（也可命令行写入 defaults，见下），填写：
+  - **Command**：`/Applications/winc.app/Contents/MacOS/winc`（或你自己的 Winc 可执行文件路径；建议用带 `--highlight` 的补丁版以整行高亮）
+  - **Arguments**：`--highlight "%file:%line"`
+  - 对应 `defaults write`（保存后重启一次 Skim 生效）：
+    ```bash
+    defaults write net.sourceforge.skim-app.skim SKTeXEditorPreset -string ""
+    defaults write net.sourceforge.skim-app.skim SKTeXEditorCommand -string "/Applications/winc.app/Contents/MacOS/winc"
+    defaults write net.sourceforge.skim-app.skim SKTeXEditorArguments -string '--highlight "%file:%line"'
+    ```
+- 反跳手势沿用 Skim 自身的设置（默认通常是 **Shift + Command + 点击** 或按 Skim Sync 页显示的手势）。点中 PDF 某处后，Skim 直接执行 `winc --highlight 文件:行`：运行中的补丁版 Winc 单实例收到指令，立即把对应 `.tex` 切到前台并**选中高亮整行**（如果用的是官方未带 `--highlight` 的 Winc，则不会识别该参数——Skim 模式下反向整行高亮需要 `--highlight` 版 Winc）。
+- **正向首次授权提示**：`displayline` 内部通过 AppleScript 调用 Skim，macOS 首次会弹出「Winc 想要控制 Skim」权限框，**点「允许」一次后永久生效**（前提屏幕处于解锁进桌面状态；锁屏界面下弹窗无法显示）。若误点了「不允许」，到 macOS「系统设置 → 隐私与安全性 → 自动化」里把 **Winc** 下的 **Skim** 开关重新打开即可。
+- **禁用重复官方插件**：若工具栏出现两套 LaTeX 按钮，去 Settings → Plugins 禁用官方 `winc.latex`，只保留 `chuck.winc-latex`。
+
 ---
 
 ## Evince 反向搜索
@@ -375,7 +394,7 @@ winc plugin check ~/.config/winc/plugins/chuck.winc-latex
 
 ### 正向搜索（源码 → Evince PDF）
 
-在 `evince` 模式下，按一下 **`F8`** 即可从当前光标所在的 LaTeX 源码位置跳转到 Evince PDF 的对应位置并高亮。工具栏也提供 **正向搜索到 Evince** 按钮，同样可以按 `Ctrl+Shift+P` 运行命令。
+在 `evince` 模式下，按一下 **`F8`** 即可从当前光标所在的 LaTeX 源码位置跳转到 Evince PDF 的对应位置并高亮。工具栏也提供 **正向搜索到 PDF** 按钮，同样可以按 `Ctrl+Shift+P` 运行命令。
 
 ![正向搜索到 Evince 演示](screenshots/forward-search-demo.gif)
 
@@ -435,7 +454,7 @@ winc-latex-plugin/
 ├── USER-GUIDE.en.md          # 英文使用指南
 ├── LATEX.md                  # Winc 原生 LaTeX 机制详解
 ├── LATEX-PLUGIN.md           # 本项目配置版插件的实现原理
-├── plugins/latex/            # 插件 1.8.3 完整源码
+├── plugins/latex/            # 插件 1.9.0 完整源码
 │   ├── plugin.json           # 声明式清单
 │   ├── scripts/              # Bun/TypeScript 辅助程序
 │   ├── scripts/evince_bridge.py      # Evince 反向跳转桥（Python 标准库，无需 python3-gi）

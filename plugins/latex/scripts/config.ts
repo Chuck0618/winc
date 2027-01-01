@@ -3,7 +3,7 @@ import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node
 import { stripJsonComments } from "./jsonc"
 
 export type Engine = "pdf" | "xelatex" | "lualatex"
-export type Viewer = "inline" | "evince"
+export type Viewer = "inline" | "evince" | "skim"
 
 export interface ProjectConfig {
   version: 1
@@ -167,8 +167,8 @@ async function readExistingConfig(
   const viewer = object.viewer === undefined
     ? (input.defaultViewer ?? "inline")
     : object.viewer
-  if (viewer !== "inline" && viewer !== "evince") {
-    throw new Error(`Invalid LaTeX viewer: ${String(viewer)}; expected inline or evince`)
+  if (viewer !== "inline" && viewer !== "evince" && viewer !== "skim") {
+    throw new Error(`Invalid LaTeX viewer: ${String(viewer)}; expected inline, evince or skim`)
   }
   const args = object.args === undefined ? defaultArgs : object.args
   if (
@@ -299,6 +299,7 @@ function formatConfigContent(config: ProjectConfig): string {
   // PDF 阅读方式。可选：
   //   "inline" — Winc 内置分栏预览，支持源码↔PDF 双向跳转
   //   "evince" — 系统 Evince 阅读器，Ctrl+点击反向跳回源码（仅 Linux）
+  //   "skim"   — macOS Skim 阅读器，支持源码→PDF 正向跳转（反向配 winc --highlight 可整行高亮）
   "viewer": ${JSON.stringify(config.viewer)},
 
   // 传给 latexmk 的编译参数。
