@@ -5,7 +5,7 @@
   "license": "MIT",
   "id": "chuck.winc-latex",
   "name": "%plugin.name%",
-  "version": "1.9.1",
+  "version": "1.10.0",
   "winc": ">=0.3.978",
   "description": "%plugin.description%",
   "permissions": [
@@ -54,12 +54,14 @@
         "options": [
           "inline",
           "evince",
-          "skim"
+          "skim",
+          "sioyek"
         ],
         "optionLabels": [
           "%setting.pdfViewer.inline%",
           "%setting.pdfViewer.evince%",
-          "%setting.pdfViewer.skim%"
+          "%setting.pdfViewer.skim%",
+          "%setting.pdfViewer.sioyek%"
         ],
         "default": "inline"
       },

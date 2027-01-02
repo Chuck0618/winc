@@ -6,6 +6,7 @@ import {
   readFakeLog,
   withFakePrograms,
   withFakeSkim,
+  withFakeSioyek,
   withTempDir,
   writeProjectConfig,
   writeTex,
@@ -503,6 +504,101 @@ test("skim forward search returns nonzero exit code when displayline fails", asy
         expect(await child.exited).toBe(4)
         expect(await readFakeLog(bridgeLog!)).toEqual([])
       })
+    })
+  })
+})
+
+test("sioyek build runs latexmk then opens Sioyek without winc or Evince bridge", async () => {
+  await withTempDir(async (projectRoot) => {
+    await writeTex(projectRoot, "main.tex", 100)
+    await writeProjectConfig(projectRoot, config("main.tex", "pdf", "main.pdf", "sioyek"))
+    const pdf = join(projectRoot, "main.pdf")
+
+    await withFakePrograms(projectRoot, { createPdf: pdf, includeEvince: false }, async ({ wincLog, evinceLog, latexLog }) => {
+      await withFakeSioyek(projectRoot, async ({ sioyekLog }) => {
+        let bridgeStarts = 0
+        const ensureBridge = async () => {
+          bridgeStarts++
+          throw new Error("sioyek must never start the Evince bridge")
+        }
+        expect(await runAction("build", { projectRoot, defaultEngine: "pdf", defaultViewer: "sioyek" }, ensureBridge)).toBe(0)
+        expect(bridgeStarts).toBe(0)
+        expect((await readFakeLog(latexLog)).length).toBe(1)
+        expect(await eventuallyReadFakeLog(sioyekLog)).toEqual([{ argv: [pdf], cwd: projectRoot }])
+        expect(await readFakeLog(wincLog)).toEqual([])
+        expect(await readFakeLog(evinceLog)).toEqual([])
+      })
+    })
+  })
+})
+
+test("sioyek build rejects when the Sioyek binary is missing", async () => {
+  await withTempDir(async (projectRoot) => {
+    await writeTex(projectRoot, "main.tex", 100)
+    await writeProjectConfig(projectRoot, config("main.tex", "pdf", "main.pdf", "sioyek"))
+    const pdf = join(projectRoot, "main.pdf")
+
+    await withFakePrograms(projectRoot, { createPdf: pdf, includeEvince: false }, async () => {
+      process.env.LATEX_PLUGIN_SIOYEK = join(projectRoot, "no-such-sioyek")
+      try {
+        await expect(
+          runAction("build", { projectRoot, defaultEngine: "pdf" }, async () => ({ pid: 0, alreadyRunning: false })),
+        ).rejects.toThrow(/Sioyek/)
+      } finally {
+        delete process.env.LATEX_PLUGIN_SIOYEK
+      }
+    })
+  })
+})
+
+test("sioyek forward search invokes sioyek with SyncTeX forward-search args and never the Evince bridge", async () => {
+  await withTempDir(async (projectRoot) => {
+    await writeTex(projectRoot, "main.tex", 100)
+    await writeProjectConfig(projectRoot, config("main.tex", "pdf", "main.pdf", "sioyek"))
+    const pdf = join(projectRoot, "main.pdf")
+    const tex = join(projectRoot, "main.tex")
+    await writeFile(pdf, "%PDF-1.4\n% fake\n%%EOF\n")
+    const cli = resolve(import.meta.dir, "../plugins/latex/scripts/latex.ts")
+
+    await withFakePrograms(projectRoot, { includeBridgeScript: true, includeEvince: false }, async ({ bridgeLog }) => {
+      await withFakeSioyek(projectRoot, async ({ sioyekLog }) => {
+        const child = Bun.spawn(
+          [process.execPath, cli, "forward", "--project", projectRoot, "--current", tex, "--line", "8", "--viewer", "sioyek"],
+          { env: process.env, stdout: "pipe", stderr: "pipe" },
+        )
+        expect(await child.exited).toBe(0)
+        expect(await eventuallyReadFakeLog(sioyekLog)).toEqual([
+          {
+            argv: ["--forward-search-file", tex, "--forward-search-line", "8", "--forward-search-column", "1", pdf],
+            cwd: projectRoot,
+          },
+        ])
+        expect(await readFakeLog(bridgeLog!)).toEqual([])
+      })
+    })
+  })
+})
+
+test("sioyek forward search returns 127 when the Sioyek binary is missing", async () => {
+  await withTempDir(async (projectRoot) => {
+    await writeTex(projectRoot, "main.tex", 100)
+    await writeProjectConfig(projectRoot, config("main.tex", "pdf", "main.pdf", "sioyek"))
+    const pdf = join(projectRoot, "main.pdf")
+    const tex = join(projectRoot, "main.tex")
+    await writeFile(pdf, "%PDF-1.4\n% fake\n%%EOF\n")
+    const cli = resolve(import.meta.dir, "../plugins/latex/scripts/latex.ts")
+
+    await withFakePrograms(projectRoot, { includeBridgeScript: true, includeEvince: false }, async () => {
+      process.env.LATEX_PLUGIN_SIOYEK = join(projectRoot, "no-such-sioyek")
+      try {
+        const child = Bun.spawn(
+          [process.execPath, cli, "forward", "--project", projectRoot, "--current", tex, "--line", "8"],
+          { env: process.env, stdout: "pipe", stderr: "pipe" },
+        )
+        expect(await child.exited).toBe(127)
+      } finally {
+        delete process.env.LATEX_PLUGIN_SIOYEK
+      }
     })
   })
 })

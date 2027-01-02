@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.0
+
+- Add a fourth PDF viewer option `sioyek` (cross-platform: Linux / macOS / Windows). Build/Watch open the PDF with Sioyek (macOS: auto-detect `/Applications/sioyek.app/Contents/MacOS/sioyek`; other platforms: `sioyek` on the augmented PATH). Sioyek is single-instance: a running instance receives the command over IPC and reloads the PDF in place — no background bridge. Forward Search (`F8` / toolbar) runs Sioyek's native SyncTeX CLI `sioyek --forward-search-file <tex> --forward-search-line <line> [--forward-search-column <col>] <pdf>`, which opens the PDF automatically when not open yet; a missing binary exits 127 with a clear error. Reverse search needs no bridge: set `inverse_search_command` in `~/.config/sioyek/prefs_user.config` to `winc --highlight "%1:%2"` (`%1` file, `%2` line, `%3` column). Existing `inline`/`evince`/`skim` behavior is unchanged; `sioyek` never starts the Evince bridge.
+
 ## 1.9.1
 
 - Fix `未找到「latexmk」` blocking command execution when Winc is launched from Dock / Finder (`open`): macOS gives GUI-launched apps `SHELL=/bin/sh`, so Winc's `requires` login-shell lookup queried `/bin/sh` and got a minimal PATH missing Homebrew (`/opt/homebrew/bin`). The `latexmk` entry is removed from host `requires` and the plugin helper now resolves `latexmk` itself (explicit `LATEX_PLUGIN_LATEXMK` override, augmented `PATH` including `/opt/homebrew/bin`, `/usr/local/bin` and `/Library/TeX/texbin`, then common fallback absolute paths) and invokes it by absolute path, returning a clear error (exit 127) only when truly absent. Verified in a simulated GUI environment (`PATH=/usr/bin:/bin`, `SHELL=/bin/sh`).

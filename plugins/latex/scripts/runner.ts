@@ -3,6 +3,7 @@ import { mkdir, stat } from "node:fs/promises"
 import { basename, dirname, join, resolve } from "node:path"
 import { ensureEvinceBridge, stopEvinceBridge } from "./bridge"
 import { childEnv, openSkimPdf, skimForwardSearch } from "./skim"
+import { openSioyekPdf, sioyekForwardSearch } from "./sioyek"
 import {
   ensureProjectConfig,
   type Engine,
@@ -92,6 +93,11 @@ async function openPdf(
 ): Promise<void> {
   if (viewer === "skim") {
     await openSkimPdf(path, projectRoot)
+    return
+  }
+
+  if (viewer === "sioyek") {
+    await openSioyekPdf(path, projectRoot)
     return
   }
 
@@ -232,6 +238,13 @@ async function runForwardSearch(
   const config = ensured.config
   const pdfPath = resolve(projectRoot, config.pdf)
   const texPath = resolve(currentFile)
+  if (config.viewer === "sioyek") {
+    const code = await sioyekForwardSearch(projectRoot, pdfPath, texPath, line, column)
+    if (code !== 0) {
+      console.error(`LaTeX: forward search to Sioyek failed (exit ${code})`)
+    }
+    return code
+  }
   if (config.viewer === "skim") {
     const code = await skimForwardSearch(projectRoot, pdfPath, texPath, line)
     if (code !== 0) {
@@ -256,7 +269,7 @@ async function runForwardSearch(
 }
 
 function usage(): string {
-  return "Usage: latex.ts <build|watch|clean|init-config> --project <directory> [--current <file>] [--engine <pdf|xelatex|lualatex>] [--viewer <inline|evince|skim>]; or latex.ts <evince-start|evince-stop>; or latex.ts forward --project <directory> --current <file> --line <line> [--column <column>] [--engine <pdf|xelatex|lualatex>] [--viewer <inline|evince|skim>]"
+  return "Usage: latex.ts <build|watch|clean|init-config> --project <directory> [--current <file>] [--engine <pdf|xelatex|lualatex>] [--viewer <inline|evince|skim|sioyek>]; or latex.ts <evince-start|evince-stop>; or latex.ts forward --project <directory> --current <file> --line <line> [--column <column>] [--engine <pdf|xelatex|lualatex>] [--viewer <inline|evince|skim|sioyek>]"
 }
 
 export async function main(argv: string[]): Promise<number> {
@@ -292,7 +305,7 @@ export async function main(argv: string[]): Promise<number> {
           if (value !== "pdf" && value !== "xelatex" && value !== "lualatex") throw new Error(`Invalid engine: ${value}`)
           defaultEngine = value
         } else if (flag === "--viewer") {
-          if (value !== "inline" && value !== "evince" && value !== "skim") throw new Error(`Invalid viewer: ${value}`)
+          if (value !== "inline" && value !== "evince" && value !== "skim" && value !== "sioyek") throw new Error(`Invalid viewer: ${value}`)
           defaultViewer = value
         } else throw new Error(`Unknown argument: ${flag}\n${usage()}`)
       }
@@ -317,7 +330,7 @@ export async function main(argv: string[]): Promise<number> {
           if (value !== "pdf" && value !== "xelatex" && value !== "lualatex") throw new Error(`Invalid engine: ${value}`)
           defaultEngine = value
         } else if (flag === "--viewer") {
-          if (value !== "inline" && value !== "evince" && value !== "skim") throw new Error(`Invalid viewer: ${value}`)
+          if (value !== "inline" && value !== "evince" && value !== "skim" && value !== "sioyek") throw new Error(`Invalid viewer: ${value}`)
           defaultViewer = value
         } else throw new Error(`Unknown argument: ${flag}\n${usage()}`)
       }
@@ -351,7 +364,7 @@ export async function main(argv: string[]): Promise<number> {
         }
         defaultEngine = value
       } else if (flag === "--viewer") {
-        if (value !== "inline" && value !== "evince" && value !== "skim") {
+        if (value !== "inline" && value !== "evince" && value !== "skim" && value !== "sioyek") {
           throw new Error(`Invalid viewer: ${value}`)
         }
         defaultViewer = value

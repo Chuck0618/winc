@@ -43,7 +43,7 @@ The scan skips `.git`, `.winc`, `node_modules`, `dist`, `build`, `out`, and symb
 | `root` | Required project-relative path to the main `.tex` file. |
 | `engine` | `pdf`, `xelatex`, or `lualatex`. |
 | `pdf` | Project-relative PDF path; derived from `root` when omitted. |
-| `viewer` | `inline`, `evince`, or `skim`; an omitted value uses the plugin default in memory without backfilling. |
+| `viewer` | `inline`, `evince`, `skim`, or `sioyek`; an omitted value uses the plugin default in memory without backfilling. |
 | `args` | String arguments passed to latexmk by build/watch; the defaults above are used when omitted. Clean does not read this field. |
 | `version` | Currently fixed at `1`. |
 
@@ -56,7 +56,7 @@ The scan skips `.git`, `.winc`, `node_modules`, `dist`, `build`, `out`, and symb
 | LaTeX: Clean Auxiliary Files | Runs `latexmk -c` in the root file's directory, preserving the PDF. |
 | LaTeX: Enable Evince Reverse Search | Manually starts or reuses the plugin-managed singleton bridge without creating a project config. |
 | LaTeX: Disable Evince Reverse Search | Verifies PID, script realpath and start identity before stopping the plugin bridge, without creating a project config. |
-| LaTeX: Forward Search to PDF | Calls Evince `SyncView` for `evince` (Linux) or Skim `displayline` for `skim` (macOS). Toolbar button + `F8` (use `Fn+F8` or rebind on macOS media-key keyboards). |
+| LaTeX: Forward Search to PDF | Calls Evince `SyncView` for `evince` (Linux), Skim `displayline` for `skim` (macOS), or Sioyek's SyncTeX CLI for `sioyek` (all platforms). Toolbar button + `F8` (use `Fn+F8` or rebind on macOS media-key keyboards). |
 | LaTeX: Initialize Project Config (.winc/latex.json) | Create/check `.winc/latex.json` without compiling. Any LaTeX command also creates it when missing. |
 
 ## GUI interface
@@ -91,6 +91,12 @@ With `-file-line-error`, output such as `./main.tex:12: Undefined control sequen
   defaults write net.sourceforge.skim-app.skim SKTeXEditorArguments -string '--highlight "%file:%line"'
   ```
   Restart Skim once after `defaults write`. Using Skim's reverse-click gesture then invokes `winc --highlight <file>:<line>`, highlighting the whole line in your running Winc. If toolbar buttons duplicate with official `winc.latex`, disable `winc.latex` in Winc settings.
+
+## Sioyek Mode (`viewer` = `"sioyek"`, cross-platform)
+
+- Set `"viewer": "sioyek"` in `.winc/latex.json`. Build/Watch open the PDF with Sioyek (macOS: `/Applications/sioyek.app` auto-detected; elsewhere `sioyek` on PATH) — Sioyek is single-instance and reloads changed PDFs in place, so **no background bridge is started**.
+- Forward search (`F8` / toolbar button) runs Sioyek's native SyncTeX CLI `sioyek --forward-search-file <tex> --forward-search-line <line> <pdf>`; Sioyek opens the PDF automatically when it is not open yet.
+- Reverse search is handled natively by Sioyek: add `inverse_search_command /Applications/winc.app/Contents/MacOS/winc --highlight "%1:%2"` to `~/.config/sioyek/prefs_user.config` (`%1` file, `%2` line, `%3` column). The default reverse gesture is `F4` (toggle synctex mode) then right-click; you can also bind `synctex_under_cursor` in `keys_user.config` or set `control_click_command synctex_under_cursor` in `prefs_user.config`.
 
 ## Security and limitations
 

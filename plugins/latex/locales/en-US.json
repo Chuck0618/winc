@@ -1,7 +1,6 @@
 {
   "plugin.name": "LaTeX",
-  "plugin.description": "Build a project's configured LaTeX entry point with latexmk, read the PDF inline, in Evince, or in Skim, with forward and reverse SyncTeX search.",
-
+  "plugin.description": "Build a project's configured LaTeX entry point with latexmk, read the PDF inline, in Evince, Skim, or Sioyek, with forward and reverse SyncTeX search.",
   "setting.engine.title": "TeX engine",
   "setting.engine.description": "The default engine written when a project's .winc/latex.json is first created. Existing project files take precedence and are never rewritten.",
   "setting.engine.pdf": "pdfLaTeX",
@@ -13,11 +12,9 @@
   "setting.pdfViewer.evince": "Evince with SyncTeX reverse search",
   "setting.pdfViewer.skim": "Skim with SyncTeX (macOS)",
   "setting.bunPath.title": "Bun executable",
-  "setting.bunPath.description": "Program name or absolute path of Bun 1.5 or later. The helper starts latexmk, winc, Evince/Skim, and reverse-search helpers as needed.",
-
+  "setting.bunPath.description": "Program name or absolute path of Bun 1.5 or later. The helper starts latexmk, winc, Evince/Skim/Sioyek, and reverse-search helpers as needed.",
   "require.bun": "Bun 1.5 or later is required to prepare and run the project-level LaTeX configuration.",
   "require.latexmk": "latexmk and a TeX distribution are required to build LaTeX documents.",
-
   "command.buildPdf": "LaTeX: Build PDF",
   "command.watch": "LaTeX: Watch and Rebuild",
   "command.clean": "LaTeX: Clean Auxiliary Files",
@@ -25,12 +22,11 @@
   "command.evinceStop": "LaTeX: Disable Evince Reverse Search",
   "command.forwardSearch": "LaTeX: Forward Search to PDF",
   "command.initConfig": "LaTeX: Initialize Project Config (.winc/latex.json)",
-
   "button.buildPdf": "Build PDF",
   "button.watch": "Watch and Rebuild",
   "button.forwardSearch": "Forward Search to PDF",
-
   "menu.buildPdf": "Build PDF",
   "menu.watch": "Watch and Rebuild",
-  "menu.clean": "Clean Auxiliary Files"
+  "menu.clean": "Clean Auxiliary Files",
+  "setting.pdfViewer.sioyek": "Sioyek with SyncTeX forward and reverse search"
 }

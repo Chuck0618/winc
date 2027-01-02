@@ -200,3 +200,36 @@ process.exit(${exitCode})
     else process.env.LATEX_PLUGIN_SKIM_DISPLAYLINE = oldDisplayline
   }
 }
+
+export interface FakeSioyek {
+  sioyekLog: string
+}
+
+export async function withFakeSioyek(
+  projectRoot: string,
+  run: (sioyek: FakeSioyek) => Promise<void>,
+): Promise<void> {
+  const directory = join(projectRoot, ".fake-sioyek")
+  await mkdir(directory, { recursive: true })
+  const sioyekLog = join(directory, "sioyek.ndjson")
+
+  const script = join(directory, "sioyek")
+  await writeFile(
+    script,
+    `#!/usr/bin/env bun
+import { appendFile } from "node:fs/promises"
+await appendFile(${JSON.stringify(sioyekLog)}, JSON.stringify({ argv: Bun.argv.slice(2), cwd: process.cwd() }) + "\\n")
+process.exit(0)
+`,
+  )
+  await chmod(script, 0o755)
+
+  const oldSioyek = process.env.LATEX_PLUGIN_SIOYEK
+  process.env.LATEX_PLUGIN_SIOYEK = script
+  try {
+    await run({ sioyekLog })
+  } finally {
+    if (oldSioyek === undefined) delete process.env.LATEX_PLUGIN_SIOYEK
+    else process.env.LATEX_PLUGIN_SIOYEK = oldSioyek
+  }
+}

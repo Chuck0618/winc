@@ -47,7 +47,7 @@ It extends the official `winc.latex` 1.1.1 plugin to version **1.6.1** and provi
 | **Build PDF** | Save all documents → run `latexmk` → open the PDF in the configured viewer on success. |
 | **Watch and Rebuild** | Run `latexmk -pvc -view=none` in Winc's built-in terminal and open the PDF once it becomes valid and stable (requires `winc-pty` beside the `winc` binary; if the terminal module is disabled in Winc settings, it falls back to running in the background). |
 | **Clean Auxiliary Files** | Run `latexmk -c` while preserving the PDF. |
-| **Forward Search to PDF** | Jump from `.tex` cursor to the configured PDF viewer (`evince` on Linux / `skim` on macOS, `F8`). |
+| **Forward Search to PDF** | Jump from `.tex` cursor to the configured PDF viewer (`evince` on Linux / `skim` or `sioyek` on macOS, `F8`). |
 | **Evince reverse search** | Auto-starts in evince mode; `Ctrl+click` in Evince jumps back to Winc immediately and highlights the whole line on Winc builds with `--highlight` (falls back to `--goto` caret jump otherwise). |
 | **Bilingual UI** | Simplified Chinese and English interface strings. |
 
@@ -80,7 +80,7 @@ All commands are searchable from the palette, including:
 | Setting Key | Label | Options | Default |
 |-------------|-------|---------|---------|
 | `engine` | TeX engine | `pdf` / `xelatex` / `lualatex` | `pdf` |
-| `pdfViewer` | PDF viewer | `inline` / `evince` / `skim` / `skim` | `inline` |
+| `pdfViewer` | PDF viewer | `inline` / `evince` / `skim` / `sioyek` | `inline` |
 | `bunPath` | Bun path | File path | `~/.bun/bin/bun` |
 
 ### 5. Keybindings
@@ -300,7 +300,7 @@ After the first LaTeX command, the following file appears at the project root:
 | `root` | Yes | Project-relative path to the main `.tex` file. |
 | `engine` | No | `pdf`, `xelatex`, or `lualatex`; falls back to the plugin default. |
 | `pdf` | No | Project-relative PDF path; derived from `root` if omitted. |
-| `viewer` | No | `inline`, `evince`, or `skim`; omitted values use the plugin `pdfViewer` default **in memory only**, without backfilling the file. |
+| `viewer` | No | `inline`, `evince`, `skim`, or `sioyek`; omitted values use the plugin `pdfViewer` default **in memory only**, without backfilling the file. |
 | `args` | No | String array passed to `latexmk` for `build`/`watch`; clean ignores this field. |
 
 ### How the Root File Is Selected on First Creation
@@ -353,6 +353,18 @@ If the wrong root is chosen, edit `.winc/latex.json` directly and adjust `pdf`; 
     defaults write net.sourceforge.skim-app.skim SKTeXEditorArguments -string '--highlight "%file:%line"'
     ```
 - Use Skim's own configured reverse-click gesture (typically **Shift+Command+click**). Skim then runs `winc --highlight <file>:<line>` per click, forwarding to your running `--highlight`-patched Winc instance so it raises the `.tex` editor and highlights the entire line. Official unpatched Winc without `--highlight` is not compatible with this Skim command preset.
+
+### sioyek (cross-platform Sioyek, forward + reverse SyncTeX)
+
+- Works on Linux / macOS / Windows. On macOS the plugin auto-detects `/Applications/sioyek.app`; elsewhere it looks up `sioyek` on PATH (common install dirs are appended to child PATH). Requires [Sioyek](https://sioyek.info/), `bun` (default `~/.bun/bin/bun`, configurable via `bunPath`), and a `latexmk` TeX distribution.
+- Set `"viewer": "sioyek"` in `.winc/latex.json` (or set plugin `pdfViewer` default to `sioyek` for new configs).
+- **Build / Watch**: opens the built PDF with Sioyek. Sioyek is single-instance: when already running, the new process forwards the command over IPC and exits, and the running instance opens/reloads the PDF in place — no background bridge.
+- **Forward search (source → PDF)**: press `F8` or click **Forward Search to PDF**. The plugin runs Sioyek's native SyncTeX CLI `sioyek --forward-search-file <tex> --forward-search-line <line> <pdf>`; Sioyek opens the PDF automatically when it is not open yet.
+- **Reverse search (Sioyek PDF → Winc source)**: Sioyek natively runs `inverse_search_command`. Add to `~/.config/sioyek/prefs_user.config` (the user config dir on macOS and Linux):
+  ```
+  inverse_search_command /Applications/winc.app/Contents/MacOS/winc --highlight "%1:%2"
+  ```
+  `%1` is the file, `%2` the line, `%3` the column. The default reverse gesture is `F4` (toggle synctex mode) then **right-click** the PDF; you can also bind `synctex_under_cursor <key>` in `~/.config/sioyek/keys_user.config` or set `control_click_command synctex_under_cursor` in prefs_user.config for a Ctrl+click reverse jump. The running `--highlight`-patched Winc then raises the `.tex` and highlights the whole line.
 
 ---
 

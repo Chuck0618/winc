@@ -3,7 +3,7 @@ import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node
 import { stripJsonComments } from "./jsonc"
 
 export type Engine = "pdf" | "xelatex" | "lualatex"
-export type Viewer = "inline" | "evince" | "skim"
+export type Viewer = "inline" | "evince" | "skim" | "sioyek"
 
 export interface ProjectConfig {
   version: 1
@@ -167,8 +167,8 @@ async function readExistingConfig(
   const viewer = object.viewer === undefined
     ? (input.defaultViewer ?? "inline")
     : object.viewer
-  if (viewer !== "inline" && viewer !== "evince" && viewer !== "skim") {
-    throw new Error(`Invalid LaTeX viewer: ${String(viewer)}; expected inline, evince or skim`)
+  if (viewer !== "inline" && viewer !== "evince" && viewer !== "skim" && viewer !== "sioyek") {
+    throw new Error(`Invalid LaTeX viewer: ${String(viewer)}; expected inline, evince, skim or sioyek`)
   }
   const args = object.args === undefined ? defaultArgs : object.args
   if (

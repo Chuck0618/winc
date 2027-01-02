@@ -2,14 +2,14 @@
 
 [English](README.md) · 简体中文
 
-使用 `latexmk` 编译项目级 `.winc/latex.json` 中配置的 LaTeX 主入口，可选择 Winc 内置预览（inline）、Evince（Linux）或 Skim（macOS）阅读 PDF，并支持监视重编、清理辅助文件和正反向跳转。
+使用 `latexmk` 编译项目级 `.winc/latex.json` 中配置的 LaTeX 主入口，可选择 Winc 内置预览（inline）、Evince（Linux）、Skim（macOS）或 Sioyek（跨平台）阅读 PDF，并支持监视重编、清理辅助文件和正反向跳转。
 
 ## 所需程序
 
 - Winc `0.3.978` 或更高版本。
 - Bun `1.5` 或更高版本。插件设置 `bunPath` 默认为 `~/.bun/bin/bun`（Winc 会展开 `~/`），也可写其他绝对路径，例如 `/usr/bin/bun`、`/opt/bun/bin/bun` 或 `/home/gmk/.bun/bin/bun`。
 - `latexmk` 及包含所选引擎的 TeX 发行版。
-- 仅 Evince 模式需要 Linux、Evince、Python 3 与 Python GI/Gio。`inline` 和 `skim` 模式都不需要 Python GI 或后台桥；`skim` 模式需要 macOS 与 Skim（正向用其自带 `displayline`，反向用 Skim 原生自定义命令）。
+- 仅 Evince 模式需要 Linux、Evince、Python 3 与 Python GI/Gio。`inline`、`skim` 和 `sioyek` 模式都不需要 Python GI 或后台桥；`skim` 模式需要 macOS 与 Skim（正向用其自带 `displayline`，反向用 Skim 原生自定义命令）；`sioyek` 模式跨平台，正反向都走 Sioyek 原生 SyncTeX 能力。
 
 Bun 辅助程序按需启动 `latexmk`、`winc`、Evince 和随插件发布的 Python 反向跳转桥。请只安装和运行你信任的本插件源码。
 
@@ -45,7 +45,7 @@ Bun 辅助程序按需启动 `latexmk`、`winc`、Evince 和随插件发布的 P
 | `root` | 必填，项目内的主 `.tex` 相对路径。 |
 | `engine` | `pdf`、`xelatex` 或 `lualatex`。 |
 | `pdf` | 项目内的 PDF 相对路径；省略时由 `root` 推导。 |
-| `viewer` | `inline`、`evince` 或 `skim`；省略时读取插件默认设置，不回写文件。 |
+| `viewer` | `inline`、`evince`、`skim` 或 `sioyek`；省略时读取插件默认设置，不回写文件。 |
 | `args` | build/watch 传给 latexmk 的参数字符串数组；省略时使用上图默认值。clean 不读取此字段。 |
 | `version` | 当前固定为 `1`。 |
 
@@ -58,7 +58,7 @@ Bun 辅助程序按需启动 `latexmk`、`winc`、Evince 和随插件发布的 P
 | LaTeX：清理辅助文件 | 在主文件目录执行 `latexmk -c`，保留 PDF。 |
 | LaTeX：启用 Evince 反向跳转 | 手动启动或复用插件管理的单实例后台桥，不创建项目配置。 |
 | LaTeX：停用 Evince 反向跳转 | 核验 PID、脚本真实路径和启动标识后停止插件桥，不创建项目配置。 |
-| LaTeX：正向搜索到 PDF | `evince` 时调 Evince `SyncView`（Linux），`skim` 时调 Skim `displayline`（macOS）；工具栏按钮 + 默认 `F8`（macOS 媒体键键盘可用 `Fn+F8` 或改绑）。 |
+| LaTeX：正向搜索到 PDF | `evince` 时调 Evince `SyncView`（Linux），`skim` 时调 Skim `displayline`（macOS），`sioyek` 时调 Sioyek 原生 SyncTeX 命令行（跨平台）；工具栏按钮 + 默认 `F8`（macOS 媒体键键盘可用 `Fn+F8` 或改绑）。 |
 | LaTeX：初始化项目配置 (.winc/latex.json) | 只创建/检查 `.winc/latex.json`，不编译。所有 LaTeX 命令在配置缺失时也会自动创建。 |
 
 ## GUI 接口
@@ -82,6 +82,12 @@ Bun 辅助程序按需启动 `latexmk`、`winc`、Evince 和随插件发布的 P
 - 正向跳转按 `F8`（或点工具栏「正向搜索到 PDF」），调用 Skim 的 `displayline -r <行> <PDF> <TEX>`。首次调用若弹出「Winc 想要控制 Skim」请点「允许」（一次后永久生效；若误拒可在 macOS 系统设置 → 隐私与安全性 → 自动化 中重新勾选 Winc → Skim）。
 - 反向跳转在 Skim → Settings → Sync 里把 Preset 设为 **Custom**：Command 填 `/Applications/winc.app/Contents/MacOS/winc`（带 `--highlight` 的补丁版），Arguments 填 `--highlight "%file:%line"`（或执行 `defaults write net.sourceforge.skim-app.skim SKTeXEditorPreset -string ""`、`SKTeXEditorCommand` 为上述路径、`SKTeXEditorArguments -string '--highlight "%file:%line"'` 后重启 Skim）。在 Skim 里按反跳手势（如 `Shift+Command+点击`）即可让运行中的 Winc 跳到对应 `.tex` 并整行高亮。
 - 若与官方 `winc.latex` 出现重复按钮，请在 Winc 设置中禁用官方 `winc.latex`。
+
+## Sioyek 模式（viewer 设为 "sioyek"，跨平台）
+
+- 在 `.winc/latex.json` 中把 `"viewer"` 设为 `"sioyek"`。编译/监视成功后用 Sioyek 打开 PDF（macOS 自动识别 `/Applications/sioyek.app`，其他平台在 PATH 里找 `sioyek`）；Sioyek 是单实例应用，已在运行时新进程经 IPC 转发命令后退出、运行中的实例原位刷新 PDF，**不需要启动任何后台桥**。
+- 正向跳转按 `F8`（或点工具栏「正向搜索到 PDF」），调用 Sioyek 原生 SyncTeX 命令行 `sioyek --forward-search-file <TEX> --forward-search-line <行> <PDF>`；PDF 未打开时 Sioyek 会自动打开并跳到对应行。
+- 反向跳转由 Sioyek 原生 `inverse_search_command` 完成：在 `~/.config/sioyek/prefs_user.config` 写 `inverse_search_command /Applications/winc.app/Contents/MacOS/winc --highlight "%1:%2"`（`%1` 文件、`%2` 行号、`%3` 列号）。默认反跳手势为 `F4` 切换 synctex 模式后**右键**点击 PDF；也可在 `keys_user.config` 绑定 `synctex_under_cursor <快捷键>`，或在 prefs_user.config 设 `control_click_command synctex_under_cursor` 用 Ctrl+点击反跳。
 
 ## 反向跳转高亮与 Winc 版本说明
 

@@ -59,7 +59,7 @@
 |------|---------|------|--------|
 | 编译 PDF | `chuck.winc-latex.build-pdf` | 保存 → `latexmk` 编译 → 打开 PDF | — |
 | 监视并重编 | `chuck.winc-latex.watch` | 持续监听重编并自动打开 PDF | — |
-| 正向搜索到 PDF | `chuck.winc-latex.forward-search` | 从源码光标跳转到配置的 PDF 阅读器对应处（Linux Evince / macOS Skim） | `F8` |
+| 正向搜索到 PDF | `chuck.winc-latex.forward-search` | 从源码光标跳转到配置的 PDF 阅读器对应处（Linux Evince / macOS Skim / Sioyek） | `F8` |
 
 ### 2. 命令面板（`Ctrl+Shift+P`）
 
@@ -70,7 +70,7 @@
 | LaTeX：清理辅助文件 | LaTeX: Clean Auxiliary Files | `chuck.winc-latex.clean` | `latexmk -c` 清理辅助文件 |
 | LaTeX：启用 Evince 反向跳转 | LaTeX: Enable Evince Reverse Search | `chuck.winc-latex.evince-start` | 手动启动反向跳转桥（evince 模式下通常自动启动） |
 | LaTeX：停用 Evince 反向跳转 | LaTeX: Disable Evince Reverse Search | `chuck.winc-latex.evince-stop` | 停止反向跳转桥 |
-| LaTeX：正向搜索到 PDF | LaTeX: Forward Search to PDF | `chuck.winc-latex.forward-search` | 源码 → PDF 跳转（Linux `evince` / macOS `skim`，`F8`） |
+| LaTeX：正向搜索到 PDF | LaTeX: Forward Search to PDF | `chuck.winc-latex.forward-search` | 源码 → PDF 跳转（Linux `evince` / macOS `skim` / `sioyek`，`F8`） |
 | LaTeX：初始化项目配置 (.winc/latex.json) | LaTeX: Initialize Project Config | `chuck.winc-latex.init-config` | 立即生成 `.winc/latex.json`（不编译） |
 
 ### 3. 右键菜单（文件 / 标签 / 编辑器）
@@ -92,7 +92,7 @@
 | 设置键 | 名称 | 可选值 | 默认值 | 说明 |
 |--------|------|--------|--------|------|
 | `engine` | TeX 引擎 | `pdf` / `xelatex` / `lualatex` | `pdf` | 默认编译引擎，可被 `.winc/latex.json` 的 `engine` 覆盖 |
-| `pdfViewer` | PDF 阅读器 | `inline` / `evince` / `skim` | `inline` | 默认阅读器，可被 `.winc/latex.json` 的 `viewer` 覆盖 |
+| `pdfViewer` | PDF 阅读器 | `inline` / `evince` / `skim` / `sioyek` | `inline` | 默认阅读器，可被 `.winc/latex.json` 的 `viewer` 覆盖 |
 | `bunPath` | Bun 路径 | 文件路径 | `~/.bun/bin/bun` | Bun 可执行文件路径 |
 
 ### 6. 项目配置文件 `.winc/latex.json`
@@ -103,7 +103,7 @@
 | `root` | string | 主 `.tex` 文件相对路径 |
 | `engine` | string | `pdf` / `xelatex` / `lualatex` |
 | `pdf` | string | 输出 PDF 相对路径 |
-| `viewer` | string | `inline` / `evince` / `skim` |
+| `viewer` | string | `inline` / `evince` / `skim` / `sioyek` |
 | `args` | string[] | 传给 `latexmk` 的参数 |
 
 支持 JSONC 注释；已存在的配置不会被插件覆盖。
@@ -323,7 +323,7 @@ winc plugin check ~/.config/winc/plugins/chuck.winc-latex
 | `root` | 是 | 项目内主 `.tex` 文件的相对路径。 |
 | `engine` | 否 | `pdf`、`xelatex`、`lualatex` 之一；缺失时使用插件默认。 |
 | `pdf` | 否 | 项目内 PDF 的相对路径；省略时由 `root` 改扩展名得到。 |
-| `viewer` | 否 | `inline`、`evince` 或 `skim`；省略时只在内存中使用插件 `pdfViewer` 默认值，**不回写文件**。 |
+| `viewer` | 否 | `inline`、`evince`、`skim` 或 `sioyek`；省略时只在内存中使用插件 `pdfViewer` 默认值，**不回写文件**。 |
 | `args` | 否 | `build`/`watch` 传给 `latexmk` 的字符串数组；省略时使用上图默认值。 |
 
 ### 首次选择主文件的规则
@@ -378,6 +378,18 @@ winc plugin check ~/.config/winc/plugins/chuck.winc-latex
 - 反跳手势沿用 Skim 自身的设置（默认通常是 **Shift + Command + 点击** 或按 Skim Sync 页显示的手势）。点中 PDF 某处后，Skim 直接执行 `winc --highlight 文件:行`：运行中的补丁版 Winc 单实例收到指令，立即把对应 `.tex` 切到前台并**选中高亮整行**（如果用的是官方未带 `--highlight` 的 Winc，则不会识别该参数——Skim 模式下反向整行高亮需要 `--highlight` 版 Winc）。
 - **正向首次授权提示**：`displayline` 内部通过 AppleScript 调用 Skim，macOS 首次会弹出「Winc 想要控制 Skim」权限框，**点「允许」一次后永久生效**（前提屏幕处于解锁进桌面状态；锁屏界面下弹窗无法显示）。若误点了「不允许」，到 macOS「系统设置 → 隐私与安全性 → 自动化」里把 **Winc** 下的 **Skim** 开关重新打开即可。
 - **禁用重复官方插件**：若工具栏出现两套 LaTeX 按钮，去 Settings → Plugins 禁用官方 `winc.latex`，只保留 `chuck.winc-latex`。
+
+### sioyek（跨平台 Sioyek，支持正反向跳转）
+
+- 适用于 Linux / macOS / Windows。macOS 自动识别 `/Applications/sioyek.app`，其他平台在 PATH 中查找 `sioyek`（插件会自动追加常见安装目录）。需已安装 [Sioyek](https://sioyek.info/) 与 `bun`（默认 `~/.bun/bin/bun`，可在设置里改 `bunPath`）。LaTeX 编译链需已安装 `latexmk` 和 TeX 发行版。
+- 项目 `.winc/latex.json` 中设置 `"viewer": "sioyek"`（或在插件设置里把 `pdfViewer` 默认设为 `sioyek` 后再新建配置）。
+- **编译 / 监视**：用 `latexmk` 编译后启动 Sioyek 打开 PDF。Sioyek 是单实例应用：已在运行时新进程经 IPC 转发命令后退出，由运行中的实例原位打开/刷新 PDF，不需要任何后台桥进程。
+- **正向搜索（源码 → PDF）**：按 `F8` 或点工具栏「正向搜索到 PDF」，插件调用 Sioyek 原生 SyncTeX 命令行 `sioyek --forward-search-file <TEX> --forward-search-line <行号> <PDF>`；PDF 未打开时 Sioyek 会自动打开并跳到对应行。
+- **反向搜索（Sioyek PDF → Winc 源码）**：Sioyek 原生支持 `inverse_search_command`，无需桥。在 `~/.config/sioyek/prefs_user.config`（macOS 与 Linux 的用户配置目录）写入：
+  ```
+  inverse_search_command /Applications/winc.app/Contents/MacOS/winc --highlight "%1:%2"
+  ```
+  `%1` 为文件、`%2` 为行号、`%3` 为列号。默认反跳手势为 `F4` 切换 synctex 模式后**右键**点击 PDF；也可在 `~/.config/sioyek/keys_user.config` 绑定 `synctex_under_cursor <快捷键>`，或在 prefs_user.config 设 `control_click_command synctex_under_cursor` 用 Ctrl+点击反跳。点中后运行中的补丁版 Winc 跳到对应 `.tex` 并整行高亮。
 
 ---
 

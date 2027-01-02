@@ -130,7 +130,7 @@ my-paper/
 | LaTeX：清理辅助文件 | LaTeX: Clean Auxiliary Files | 删除 `.aux`、`.log`、`.synctex.gz` 等辅助文件，保留 PDF。 |
 | LaTeX：启用 Evince 反向搜索 | LaTeX: Enable Evince Reverse Search | 手动启动 Evince 反向跳转桥。 |
 | LaTeX：停用 Evince 反向搜索 | LaTeX: Disable Evince Reverse Search | 安全停止反向跳转桥。 |
-| LaTeX：正向搜索到 PDF | LaTeX: Forward Search to PDF | 从当前光标跳到 PDF 对应处（`evince` 走 Evince / `skim` 走 Skim，快捷键 `F8`）。 |
+| LaTeX：正向搜索到 PDF | LaTeX: Forward Search to PDF | 从当前光标跳到 PDF 对应处（`evince` 走 Evince / `skim` 走 Skim / `sioyek` 走 Sioyek，快捷键 `F8`）。 |
 | LaTeX：初始化项目配置 (.winc/latex.json) | LaTeX: Initialize Project Config (.winc/latex.json) | 只创建/检查配置，不编译；缺配置时首次运行任意命令也会自动创建。 |
 
 最常用的就是 **编译 PDF**；写长文档时可用 **监视并重编** 自动刷新。
@@ -190,6 +190,7 @@ my-paper/
 | 需要中文支持 | `"engine": "xelatex"` 或 `"lualatex"` |
 | 想用 Evince（Linux） | `"viewer": "evince"` |
 | 想用 Skim（macOS） | `"viewer": "skim"`（Skim 里反向点击配 `winc --highlight "%file:%line"`，详见 README 的 `skim` 章节） |
+| 想用 Sioyek（跨平台） | `"viewer": "sioyek"`（Sioyek 里反向跳转配 `inverse_search_command` 调 `winc --highlight "%1:%2"`，详见 README 的 `sioyek` 章节） |
 | 主文件不是最新 `.tex` | 修改 `"root"` 和 `"pdf"` |
 | 需要额外参数 | 在 `"args"` 里追加，例如 `"-shell-escape"` |
 | 生成的 PDF 文件名不同 | 修改 `"pdf"` |
