@@ -11,6 +11,7 @@ import {
   writeTex,
 } from "./latex-helpers"
 import { childEnv } from "../plugins/latex/scripts/skim"
+import { resolveLatexmk } from "../plugins/latex/scripts/runner"
 
 const defaultArgs = ["-interaction=nonstopmode", "-file-line-error", "-synctex=1"]
 
@@ -514,4 +515,66 @@ test("childEnv appends macOS tool directories at the end of PATH without duplica
   expect(parts.filter((p) => p === "/opt/homebrew/bin").length).toBe(1)
   expect(parts).toContain("/usr/local/bin")
   expect(parts).toContain("/Library/TeX/texbin")
+})
+
+test("resolveLatexmk finds binary at known absolute path even when PATH and SHELL lack it", async () => {
+  await withTempDir(async (dir) => {
+    const mk = join(dir, "latexmk")
+    await writeFile(mk, "#!/bin/sh\nexit 0\n")
+    const { chmod } = await import("node:fs/promises")
+    await chmod(mk, 0o755)
+    const found = resolveLatexmk({ PATH: "/nonexistent-dir-only", SHELL: "/bin/sh" }, ["/nonexistent/latexmk", mk])
+    expect(found).toBe(mk)
+  })
+})
+
+test("resolveLatexmk prefers explicit env override then falls back to augmented PATH", async () => {
+  await withTempDir(async (dir) => {
+    const mk1 = join(dir, "custom-latexmk")
+    const { chmod } = await import("node:fs/promises")
+    await writeFile(mk1, "#!/bin/sh\nexit 0\n")
+    await chmod(mk1, 0o755)
+    expect(resolveLatexmk({ LATEX_PLUGIN_LATEXMK: mk1, PATH: "/usr/bin" }, [])).toBe(mk1)
+
+    const binDir = join(dir, "bin")
+    const { mkdir } = await import("node:fs/promises")
+    await mkdir(binDir)
+    const mk2 = join(binDir, "latexmk")
+    await writeFile(mk2, "#!/bin/sh\nexit 0\n")
+    await chmod(mk2, 0o755)
+    expect(resolveLatexmk({ PATH: `${binDir}:/usr/bin` }, [])).toBe(mk2)
+  })
+})
+
+test("resolveLatexmk returns null when nowhere found", () => {
+  expect(resolveLatexmk({ PATH: "/nonexistent-path-a:/nonexistent-path-b" }, [])).toBeNull()
+})
+
+test("build runs even when host PATH and SHELL=/bin/sh omit latexmk directory", async () => {
+  await withTempDir(async (projectRoot) => {
+    await writeTex(projectRoot, "main.tex", 100)
+    await writeProjectConfig(projectRoot, config("main.tex", "pdf", "main.pdf", "skim"))
+    const pdf = join(projectRoot, "main.pdf")
+    await withFakePrograms(projectRoot, { createPdf: pdf, includeEvince: false }, async ({ latexLog }) => {
+      await withFakeSkim(projectRoot, {}, async ({ openLog }) => {
+        const fakeLatexmk = join(projectRoot, ".fake", "bin", "latexmk")
+        const oldOverride = process.env.LATEX_PLUGIN_LATEXMK
+        const oldPath = process.env.PATH
+        const oldShell = process.env.SHELL
+        process.env.LATEX_PLUGIN_LATEXMK = fakeLatexmk
+        process.env.PATH = "/usr/bin:/bin"
+        process.env.SHELL = "/bin/sh"
+        try {
+          expect(await runAction("build", { projectRoot, defaultEngine: "pdf", defaultViewer: "skim" }, async () => ({ pid: 0, alreadyRunning: false }))).toBe(0)
+          const logs = await readFakeLog(latexLog)
+          expect(logs.length).toBe(1)
+          expect(await readFakeLog(openLog)).toEqual([{ argv: ["-a", "Skim", pdf], cwd: projectRoot }])
+        } finally {
+          if (oldOverride === undefined) delete process.env.LATEX_PLUGIN_LATEXMK; else process.env.LATEX_PLUGIN_LATEXMK = oldOverride
+          process.env.PATH = oldPath
+          if (oldShell === undefined) delete process.env.SHELL; else process.env.SHELL = oldShell
+        }
+      })
+    })
+  })
 })

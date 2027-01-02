@@ -5,7 +5,7 @@
   "license": "MIT",
   "id": "chuck.winc-latex",
   "name": "%plugin.name%",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "winc": ">=0.3.978",
   "description": "%plugin.description%",
   "permissions": [
@@ -17,11 +17,6 @@
       "fallback": "bun",
       "message": "%require.bun%",
       "url": "https://bun.sh/docs"
-    },
-    {
-      "program": "latexmk",
-      "message": "%require.latexmk%",
-      "url": "https://ctan.org/pkg/latexmk"
     }
   ],
   "problemPatterns": {

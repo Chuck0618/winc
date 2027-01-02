@@ -1,6 +1,6 @@
-import { watch } from "node:fs"
+import { accessSync, constants, existsSync, statSync, watch } from "node:fs"
 import { mkdir, stat } from "node:fs/promises"
-import { basename, dirname, resolve } from "node:path"
+import { basename, dirname, join, resolve } from "node:path"
 import { ensureEvinceBridge, stopEvinceBridge } from "./bridge"
 import { childEnv, openSkimPdf, skimForwardSearch } from "./skim"
 import {
@@ -12,6 +12,48 @@ import {
 } from "./config"
 
 export type LatexAction = "build" | "watch" | "clean"
+
+const DEFAULT_LATEXMK_PATHS = [
+  "/opt/homebrew/bin/latexmk",
+  "/usr/local/bin/latexmk",
+  "/Library/TeX/texbin/latexmk",
+  "/usr/bin/latexmk",
+]
+
+function isExecutableFile(path: string): boolean {
+  try {
+    if (!existsSync(path) || !statSync(path).isFile()) return false
+    accessSync(path, constants.X_OK)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * 不依赖宿主的 PATH（macOS GUI 启动 Winc 时 SHELL=/bin/sh 会漏掉 Homebrew 路径）：
+ * 依次查环境指定路径、常见绝对路径、补全后的 PATH，返回可执行文件绝对路径。
+ */
+export function resolveLatexmk(
+  env: NodeJS.ProcessEnv = process.env,
+  candidates?: readonly string[],
+): string | null {
+  const override = env.LATEX_PLUGIN_LATEXMK?.trim()
+  if (override) return isExecutableFile(override) ? override : null
+
+  // 先按补全后的 PATH 找（尊重用户自定义 PATH 顺序，childEnv 会补上 /opt/homebrew/bin 等目录）
+  const pathDirs = (childEnv(env).PATH ?? "").split(":")
+  for (const dir of pathDirs) {
+    if (!dir.startsWith("/")) continue
+    const full = join(dir, "latexmk")
+    if (isExecutableFile(full)) return full
+  }
+  // 再按兜底绝对路径找
+  for (const candidate of candidates ?? DEFAULT_LATEXMK_PATHS) {
+    if (isExecutableFile(candidate)) return candidate
+  }
+  return null
+}
 
 interface PdfSnapshot {
   size: number
@@ -139,11 +181,19 @@ export async function runAction(
   const config = ensured.config
   const rootDirectory = resolve(input.projectRoot, dirname(config.root))
   const pdfPath = resolve(input.projectRoot, config.pdf)
+  const latexmkBin = resolveLatexmk()
+  if (!latexmkBin) {
+    console.error(
+      "LaTeX: 未找到 latexmk（已检查常见安装目录与 PATH）。请安装 MacTeX / TeX Live 或 Homebrew TeX，确认 latexmk 已安装且可执行。",
+    )
+    return 127
+  }
+
   const finishOpening = action === "watch"
     ? await watchPdf(input.projectRoot, config, pdfPath, ensureBridge)
     : async () => {}
 
-  const child = Bun.spawn(["latexmk", ...latexArguments(action, config)], {
+  const child = Bun.spawn([latexmkBin, ...latexArguments(action, config)], {
     cwd: rootDirectory,
     env: childEnv(),
     stdin: "inherit",

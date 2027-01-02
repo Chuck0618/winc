@@ -32,7 +32,7 @@ test("routes build watch and clean through the project config helper", async () 
 
 test("declares a configurable Bun path and required toolchain", async () => {
   const manifest = await Bun.file(manifestPath).json()
-  expect(manifest.version).toBe("1.9.0")
+  expect(manifest.version).toBe("1.9.1")
   expect(manifest.permissions).toEqual(["process"])
 
   const bunPath = manifest.contributes.settings.find((setting: any) => setting.key === "bunPath")
@@ -46,6 +46,5 @@ test("declares a configurable Bun path and required toolchain", async () => {
   }))
   expect(requirements).toEqual([
     { program: "${setting:bunPath}", fallback: "bun" },
-    { program: "latexmk" },
   ])
 })
